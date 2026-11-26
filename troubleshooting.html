@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troubleshooting · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html" class="cur">Troubleshooting</a></nav>
+<main>
+
+<h1>Troubleshooting</h1>
+<h2>The web page won't open</h2>
+<ul>
+<li>Try the board's IP address instead of <code>lumenvision.local</code>.</li>
+<li>Check that the laptop and the board are on the same network, and the board has had a minute to boot.</li>
+</ul>
+<h2>No camera picture</h2>
+<ul>
+<li>Is PhotonVision, or another program, using the camera? Only one program can have it.</li>
+<li>Try another USB port, and another resolution or frame rate the camera supports.</li>
+</ul>
+<h2>Robot code gets nothing</h2>
+<ul>
+<li>The detector's <b>name</b> in code must match the web page exactly.</li>
+<li>Is the detector connected to a NetworkTables node, and is that node running?</li>
+<li>Look for a driver-station warning about the node name or the library version.</li>
+<li>Does <code>detector.isConnected()</code> return true? If not, the robot and coprocessor can't see each other. Check the team number in the NetworkTables node.</li>
+</ul>
+<h2>Tags are seen but the robot pose is wrong</h2>
+<ul>
+<li><b>Calibration</b> missing, stale ("Calibration stale" badge) or poor (RMS above 1.0).</li>
+<li><b>Tag size</b> entered wrong.</li>
+<li><code>kRobotToCamera</code> in your code doesn't match how the camera is actually mounted. A few centimetres or degrees matters.</li>
+<li>The field layout year doesn't match the field.</li>
+</ul>
+<h2>Detections lag or the frame rate is low</h2>
+<ul>
+<li>Lower the camera's exposure. This helps both speed and tag detection.</li>
+<li>Use an NPU (<code>.rknn</code>) model instead of ONNX for object detection.</li>
+<li>Disable detectors you aren't using, or cap their FPS.</li>
+</ul>
+<h2>Still stuck?</h2>
+<p>The <b>Settings</b> page has the logs. Include them when you open an issue on <a href="https://github.com/yojobama/LumenVision/issues">GitHub</a>.</p>
+
+<div class="pager"><a href="robot-code.html">&larr; Java & WPILib</a><span></span></div>
+</main></div></body></html>

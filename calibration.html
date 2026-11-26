@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera calibration · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html" class="cur">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Camera calibration</h1>
+<p class="lead">Teaches LumenVision how your specific lens bends the picture. Without it, AprilTag poses are guesses.</p>
+<p>You need to calibrate every camera, and again if you change its resolution or swap the lens. It takes about ten minutes.</p>
+<h2>What you need</h2>
+<ul>
+<li>A printed <b>checkerboard</b>. The default is 6 &times; 9 inner corners with 25&nbsp;mm squares. Glue it to something flat and rigid (a clipboard works). A wobbly sheet ruins the result.</li>
+<li>The camera fixed at the resolution you'll use in matches.</li>
+<li>Good, even light with no glare on the board.</li>
+</ul>
+<div class="note"><b>Measure the squares.</b>Printers scale pages. Measure one square with a ruler and use that number in the web page, not the one you intended.</div>
+<h2>Steps</h2>
+<ol>
+<li>Open the <b>Calibration</b> page, choose your camera and start a camera calibration. If your board isn't the default, enter its rows, columns and square size first.</li>
+<li>Hold the board in front of the camera. When the whole board is visible you'll see the detected corners drawn on the preview.</li>
+<li>Press <b>Capture snapshot</b>. Move the board, tilt it, and capture again. You need at least 4, but 15 to 25 gives a much better result.</li>
+<li>Press <b>Run calibration</b>. Nothing is computed until you do.</li>
+<li>Read the result and press save.</li>
+</ol>
+<h3>Taking good snapshots</h3>
+<ul>
+<li>Cover the whole frame, <b>especially the corners and edges</b>, where lens distortion is worst.</li>
+<li>Vary the angle. Tilt the board left, right, up and down. Don't only hold it flat-on.</li>
+<li>Vary the distance: some close, some far.</li>
+<li>Keep it still when you capture, to avoid motion blur.</li>
+</ul>
+<h2>Reading the result</h2>
+<p>The page shows an error value (RMS, in pixels). Under <b>1.0</b> gets a green tick. Lower is better; around 0.3 to 0.5 is typical for a good run. If it's red, delete the snapshots and redo it, paying attention to a flat board, sharp images, and the correct square size.</p>
+<h2>Where it goes</h2>
+<p>The result is saved on the board against that camera <em>and resolution</em>. Any AprilTag detector fed by that camera picks it up automatically, so there's nothing to connect. If you change resolution, the graph shows a <b>"Calibration stale"</b> badge until you calibrate at the new one. A detector without calibration still runs, but without real-world poses.</p>
+<p>Your robot code can read the same numbers, see <a href="robot-code.html">Java &amp; WPILib</a>.</p>
+<h2>Stereo cameras</h2>
+<p>If you have two cameras on a rig for depth, there is a separate <b>Stereo</b> calibration wizard on the Calibration page. Calibrate each camera on its own first.</p>
+
+<div class="pager"><a href="getting-started.html">&larr; Getting started</a><a href="apriltags.html">AprilTag detection &rarr;</a></div>
+</main></div></body></html>
