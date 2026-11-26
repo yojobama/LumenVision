@@ -1,0 +1,27 @@
+name: Docs site
+
+# Publishes site/ to the root of the gh-pages branch. keep_files leaves /maven (the lumenlib Maven repo that
+# release.yml publishes to the same branch) untouched. Pages source: "Deploy from a branch" -> gh-pages / (root).
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-publish
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: site
+          keep_files: true

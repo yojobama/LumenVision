@@ -19,7 +19,8 @@ It ships as a `.deb` and as flashable images for the Orange Pi 5, 5 Plus, 5B, 5 
 first built, `docs/NATIVE_API_PLAN.md` and `docs/RELEASE_NOTES_native_api.md` the node API and the move away from
 PhotonVision's pipeline model, `docs/RENAME.md` the FRCV to LumenVision rename, and `ROADMAP.md` the plan written when
 the CMake and native-Windows work started (parts of it have since landed). Measurements on the board are in
-`docs/research/hw-accel/IMPLEMENTATION_STATUS.md`. This file is the quick-start.
+`docs/research/hw-accel/IMPLEMENTATION_STATUS.md`. This file is the quick-start; user guides (calibration, AprilTags, object detection, the Java API) are on the
+[documentation site](https://yojobama.github.io/LumenVision/) (source in `site/`).
 
 ## Architecture
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Object detection · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html" class="cur">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Object detection</h1>
+<p class="lead">Spot game pieces, other robots, or anything else you can train a model for.</p>
+<p>LumenVision runs <b>YOLOv8 and YOLOv11</b> models. It can run them on the Orange Pi's NPU (fast) or on the CPU (works anywhere).</p>
+<h2>1. Get a model</h2>
+<p>You train or download a YOLO model, then export it:</p>
+<table>
+<tr><th>Format</th><th>Runs on</th><th>How to get it</th></tr>
+<tr><td><code>.onnx</code></td><td>CPU, any machine</td><td>Ultralytics: <code>yolo export model=best.pt format=onnx</code></td></tr>
+<tr><td><code>.rknn</code></td><td>The Orange Pi's NPU</td><td>Convert an ONNX export on a regular PC with <code>scripts/convert-yolo-rknn.py</code> (instructions at the top of the script). It can't be done on the board itself.</td></tr>
+</table>
+<p>Start with ONNX to check that your model works, then move to RKNN for speed.</p>
+<h2>2. Upload it</h2>
+<p>Open the <b>Models</b> page and upload the file. If you have a labels file listing your class names, upload that too so the names show on screen instead of numbers.</p>
+<h2>3. Use it</h2>
+<ol>
+<li>In the <b>Graph</b>, add an object detector, pick the model, and connect it to your camera.</li>
+<li>Connect it to the NetworkTables node.</li>
+<li>Watch the live view to check that boxes appear on the right things.</li>
+</ol>
+<h2>Confidence and overlap</h2>
+<p>Two sliders matter, and you can change them while it's running:</p>
+<ul>
+<li><b>Confidence</b>: how sure the model must be to report something. Raise it to remove false detections, lower it if real objects are missed.</li>
+<li><b>Overlap (NMS)</b>: how much two boxes can overlap before one is thrown away. Lower it if one object gets two boxes.</li>
+</ul>
+<h2>Tracking</h2>
+<p>Switch on <b>Track objects</b> in the detector's inspector and each object gets a stable ID and a speed, so you can follow "that note" from frame to frame instead of just seeing new detections each time. It's off by default and costs almost nothing when on.</p>
+<h2>Using the results</h2>
+<p>Robot code gets each object's class, confidence and bounding box. See <a href="robot-code.html#objects">Java &amp; WPILib</a>.</p>
+
+<div class="pager"><a href="apriltags.html">&larr; AprilTag detection</a><a href="robot-code.html">Java & WPILib &rarr;</a></div>
+</main></div></body></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AprilTag detection · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html" class="cur">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>AprilTag detection</h1>
+<p class="lead">Find the field's tags, and use them to know where the robot is.</p>
+<h2>Set it up</h2>
+<ol>
+<li>Calibrate the camera first, see <a href="calibration.html">calibration</a>.</li>
+<li>In the <b>Graph</b>, add an AprilTag detector and connect it to your camera. Name it something short; robot code will use this name.</li>
+<li>Set the tag family (the current FRC field uses the 36h11 family) and the real tag size.</li>
+<li>Connect the detector to your NetworkTables node.</li>
+</ol>
+<div class="note"><b>Tag size matters.</b>Poses are scaled by the tag size you enter. A wrong size gives a robot that thinks it's closer or farther than it is. Measure the black square's edge, not the white border.</div>
+<h2>What you get</h2>
+<ul>
+<li><b>Each tag seen</b>: its ID, where it is in the image (yaw, pitch), and, when calibrated, its position relative to the camera.</li>
+<li><b>Multi-tag pose</b>: when several tags are visible, LumenVision solves for the camera's position on the field using the field layout. This is the most accurate and stable option, and what you want for pose estimation.</li>
+<li><b>Floor-constrained pose</b>: assumes the robot sits flat on the floor and solves using even a single tag. Useful when only one tag is in view; it needs a rough starting guess of the robot's position.</li>
+</ul>
+<p>The field layouts for the 2022 to 2026 seasons are built in.</p>
+<h2>CPU or GPU</h2>
+<p>Detection runs on the CPU by default, or on the Orange Pi's GPU through Vulkan. The GPU version is faster; if the board has no usable GPU it falls back to the CPU on its own. You can switch in the detector's settings.</p>
+<h2>Tuning tips</h2>
+<ul>
+<li><b>Lower the exposure.</b> A dark, sharp image with the tags clearly white and black beats a bright blurry one. It's the single best thing for speed and accuracy.</li>
+<li>Use the camera's maximum frame rate at the resolution you calibrated.</li>
+<li>If a detector eats too much CPU, cap its output rate with the FPS limit. The robot can also change it live.</li>
+<li>Poor poses in only some places on the field usually means a tag size or field layout mismatch, not a tuning problem.</li>
+</ul>
+<h2>Using the results</h2>
+<p>On the robot, read them with the Java library: <a href="robot-code.html">Java &amp; WPILib</a>.</p>
+
+<div class="pager"><a href="calibration.html">&larr; Camera calibration</a><a href="object-detection.html">Object detection &rarr;</a></div>
+</main></div></body></html>

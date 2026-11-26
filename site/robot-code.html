@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java & WPILib · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html" class="cur">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Java &amp; WPILib</h1>
+<p class="lead">Install <code>lumenlib</code> in your robot project and use detections in your code.</p>
+<p><code>lumenlib</code> is a normal WPILib vendor library. It reads what the coprocessor publishes on NetworkTables and gives you Java objects, with <code>Pose3d</code>, <code>Transform3d</code> and the other WPILib geometry classes you already know.</p>
+<h2>Install</h2>
+<ol>
+<li>In VS Code with WPILib, open the command palette and run <b>WPILib: Manage Vendor Libraries</b>.</li>
+<li>Choose <b>Install new libraries (online)</b> and paste:
+<pre><code>https://github.com/yojobama/LumenVision/releases/latest/download/lumenlib.json</code></pre></li>
+<li>Build the robot project once so the library downloads.</li>
+</ol>
+<div class="note"><b>Keep versions matched.</b>The library compares its version with the coprocessor's and warns on the driver station if they differ. Update both together.</div>
+<h2>The one thing to remember: names</h2>
+<p>Every detector is opened <b>by the name it has in the web page</b>. If your AprilTag detector is called <code>front</code> there, then:</p>
+<pre><code>LumenAprilTagDetector detector = new LumenAprilTagDetector("front");</code></pre>
+<p>If a name doesn't exist, or is the wrong kind of node, you get a warning on the driver station.</p>
+<h2>AprilTag pose estimation</h2>
+<p>This is the usual setup. It's a subsystem that feeds vision poses to your drivetrain's pose estimator. The numbers for <code>kRobotToCamera</code> describe where the camera is on your robot: forward, left and up from the robot's centre, and how it's tilted.</p>
+<pre><code>import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.apriltag.AprilTagFields;
+import edu.wpi.first.math.geometry.*;
+import edu.wpi.first.math.util.Units;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import java.util.Optional;
+import org.lumenvision.lib.*;
+
+public class VisionSubsystem extends SubsystemBase {
+  // camera 10 in forward, 20 in up, pitched up 15 degrees
+  private static final Transform3d kRobotToCamera = new Transform3d(
+      new Translation3d(Units.inchesToMeters(10), 0, Units.inchesToMeters(20)),
+      new Rotation3d(0, Units.degreesToRadians(-15), 0));
+
+  private final AprilTagFieldLayout m_layout =
+      AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+  private final LumenAprilTagDetector m_detector = new LumenAprilTagDetector("front");
+  private final LumenPoseEstimator m_estimator =
+      new LumenPoseEstimator(m_layout, kRobotToCamera);
+
+  @Override
+  public void periodic() {
+    for (var result : m_detector.getAllUnreadResults()) {
+      Optional&lt;LumenRobotPose&gt; estimate = m_estimator.estimateMultiTag(result);
+      if (estimate.isPresent()) {
+        drivetrain.addVisionMeasurement(
+            estimate.get().getPose().toPose2d(),
+            estimate.get().getTimestampSeconds());
+      }
+    }
+  }
+}</code></pre>
+<h3>Why those details matter</h3>
+<ul>
+<li><b><code>getAllUnreadResults()</code></b> gives every frame since you last asked, so none are missed even if the robot loop is slower than the camera. <code>getLatestResult()</code> gives only the newest.</li>
+<li><b>The timestamp</b> is when the camera took the picture, not when the data arrived. Passing it to <code>addVisionMeasurement</code> lets the pose estimator account for the delay properly. Don't replace it with the current time.</li>
+<li>The pose comes back in the field layout's frame, adjusted for your current alliance, so it can go straight to your pose estimator.</li>
+<li>Always check <code>isPresent()</code>. With no tags in view, there is no estimate.</li>
+</ul>
+<h3>Other things you can read</h3>
+<table>
+<tr><th>Call</th><th>Gives you</th></tr>
+<tr><td><code>result.hasTargets()</code>, <code>result.getBestTarget()</code></td><td>Whether any tag is seen, and the best one.</td></tr>
+<tr><td><code>target.getFiducialId()</code></td><td>The tag's number.</td></tr>
+<tr><td><code>target.getYaw()</code>, <code>getPitch()</code></td><td>Angle to the tag in degrees. <b>Yaw is positive to the left, pitch positive up.</b></td></tr>
+<tr><td><code>target.getBestCameraToTarget()</code></td><td>The tag's position relative to the camera, as a <code>Transform3d</code> (needs calibration).</td></tr>
+<tr><td><code>result.getLatencyMillis()</code></td><td>How old the picture was.</td></tr>
+<tr><td><code>detector.isConnected()</code></td><td>Whether the coprocessor is reachable. Good for a dashboard indicator.</td></tr>
+</table>
+<h3>One tag only</h3>
+<p>With a single tag in view, use the floor-constrained solve. Give the detector a rough starting position, and then ask for that estimate instead:</p>
+<pre><code>m_estimator.publishSeed(m_detector, currentRobotPose3d);   // starting guess
+var estimate = m_estimator.estimateConstrained(result);</code></pre>
+<h2 id="objects">Object detection in robot code</h2>
+<pre><code>LumenObjectDetector notes = new LumenObjectDetector("notes");
+
+public void periodic() {
+  var result = notes.getLatestResult();
+  if (result.hasTargets()) {
+    LumenDetectedObject best = result.getBestTarget().get();
+    double yaw = best.getYaw();             // aim at it
+    float confidence = best.getConfidence();
+    int classId = best.getClassId();
+  }
+}</code></pre>
+<p>Use <code>getTargetsOfClass(id)</code> when your model detects more than one kind of thing. <code>getBoxWidthPixels()</code> and <code>getBoxHeightPixels()</code> give the box size, which is a handy rough distance estimate.</p>
+<h2>Controlling the coprocessor from the robot</h2>
+<ul>
+<li><code>detector.setFpsLimit(30)</code>: cap how many results per second it publishes.</li>
+<li><code>detector.setEnabled(false)</code>: stop a node you don't need, to save CPU.</li>
+<li><code>detector.takeSnapshot()</code>: save the current frame, useful at the end of a match to investigate a mistake.</li>
+<li><code>detector.getCameraMatrix()</code>: the calibration in use.</li>
+</ul>
+<h2>Coming from PhotonVision?</h2>
+<p>If your code already uses PhotonLib, you don't need to rewrite it. LumenVision includes a compatibility layer with the same class names. Change the imports from <code>org.photonvision</code> to <code>org.lumenvision.photoncompat</code> and the rest stays the same:</p>
+<pre><code>import org.lumenvision.photoncompat.PhotonCamera;
+import org.lumenvision.photoncompat.PhotonPoseEstimator;
+import org.lumenvision.photoncompat.PoseStrategy;
+
+PhotonCamera camera = new PhotonCamera("front");
+PhotonPoseEstimator estimator = new PhotonPoseEstimator(
+    layout, PoseStrategy.MULTI_TAG_PNP_ON_COPROCESSOR, kRobotToCamera);
+
+for (var result : camera.getAllUnreadResults()) {
+  estimator.update(result).ifPresent(est -&gt; /* use est */ {});
+}</code></pre>
+<p>Things to know:</p>
+<ul>
+<li>A PhotonVision <em>pipeline</em> is a detector node on the camera. <code>setPipelineIndex</code> turns one on and the camera's others off. Pipelines are numbered by the order detectors were added, or you can name them: <code>new PhotonCamera("front").withPipelines("tags", "notes")</code>.</li>
+<li><b>Driver mode</b> stops all of a camera's detectors; its video keeps streaming.</li>
+<li><code>MULTI_TAG_PNP_ON_RIO</code> is mapped to the coprocessor's multi-tag solve.</li>
+</ul>
+<p>The example project in the repository's <code>robot/</code> folder has both styles side by side.</p>
+<h2>Simulation</h2>
+<p>You can test vision code without a robot or camera. A simulated camera publishes to the same NetworkTables topics as the real coprocessor, so your code runs unchanged:</p>
+<pre><code>VisionSystemSim visionSim = new VisionSystemSim("main");
+visionSim.addAprilTags(m_layout);
+visionSim.addCamera(
+    new PhotonCameraSim(m_detector, SimCameraProperties.OV9281_1280_800()),
+    kRobotToCamera);
+
+// in simulationPeriodic():
+visionSim.update(drivetrainSim.getPose());</code></pre>
+<p>The simulated poses are perfect, so don't use them to judge accuracy. For a more realistic check, you can point a real coprocessor at your simulation's NetworkTables server, and your code will see real detections while running in simulation.</p>
+
+<div class="pager"><a href="object-detection.html">&larr; Object detection</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
+</main></div></body></html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting started · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html" class="cur">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Getting started</h1>
+<p class="lead">From a blank Orange Pi to a live camera view in the browser.</p>
+<h2>1. Flash the board</h2>
+<ol>
+<li>Download the image for your board from the <a href="https://github.com/yojobama/LumenVision/releases/latest">latest release</a>. The file is named <code>lumenvision-&lt;board&gt;_&lt;version&gt;.img.xz</code>.</li>
+<li>Write it to a microSD card or eMMC with a tool like balenaEtcher (it can read <code>.xz</code> directly).</li>
+<li>Boot the board with a camera plugged in, on the robot network via ethernet.</li>
+</ol>
+<div class="note"><b>Already running something else?</b>Both LumenVision and PhotonVision want exclusive access to the camera, so run only one on a board. LumenVision's service stops PhotonVision automatically.</div>
+<h2>2. Open the web page</h2>
+<p>Go to <code>http://lumenvision.local:5800</code> in a browser on the same network. If that name doesn't resolve, use the board's IP address instead. On a competition field network, ports 5800 to 5810 are open to the driver station, so the page works there too.</p>
+<p>The side bar has the pages you'll use:</p>
+<table>
+<tr><th>Page</th><th>What it's for</th></tr>
+<tr><td>Dashboard</td><td>Overview of cameras and nodes, and whether they're running.</td></tr>
+<tr><td>Graph</td><td>Where you add cameras and detectors and connect them.</td></tr>
+<tr><td>Calibration</td><td>Calibrate a camera (<a href="calibration.html">guide</a>).</td></tr>
+<tr><td>Models</td><td>Upload object-detection models (<a href="object-detection.html">guide</a>).</td></tr>
+<tr><td>Recordings / Snapshots</td><td>Video and still frames you saved.</td></tr>
+<tr><td>Settings</td><td>Network, backups, updating the software, logs.</td></tr>
+</table>
+<h2>3. Add your camera</h2>
+<p>Open <b>Graph</b>, add a camera node, and pick your USB camera and a resolution. Give it a clear name. You should see a live picture. Pick the resolution you plan to use during matches, and stick with it: calibration is tied to the resolution.</p>
+<h2>4. Set the team number</h2>
+<p>Add a <b>NetworkTables</b> node, choose "for team", and enter your team number. Connect your detectors to it (see the guides). The coprocessor will then connect to the robot on its own.</p>
+<h2>Updating later</h2>
+<p>Download the new <code>.deb</code> from the releases page and upload it on the <b>Settings</b> page. It checks the file, installs it, and restarts the service.</p>
+<h2>Next</h2>
+<p>If you want tag poses, <a href="calibration.html">calibrate your camera</a> first.</p>
+
+<div class="pager"><a href="index.html">&larr; Home</a><a href="calibration.html">Camera calibration &rarr;</a></div>
+</main></div></body></html>
