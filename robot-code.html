@@ -210,14 +210,17 @@ for (var result : camera.getAllUnreadResults()) {
 <p>The example project in the repository's <code>robot/</code> folder has both styles side by side.</p>
 <h2>Simulation</h2>
 <p>You can test vision code without a robot or camera. A simulated camera publishes to the same NetworkTables topics as the real coprocessor, so your code runs unchanged:</p>
-<pre><code class="language-java">VisionSystemSim visionSim = new VisionSystemSim("main");
-visionSim.addAprilTags(m_layout);
-visionSim.addCamera(
-    new PhotonCameraSim(m_detector, SimCameraProperties.OV9281_1280_800()),
+<pre><code class="language-java">import org.lumenvision.lib.sim.*;
+
+LumenSim sim = new LumenSim("main");
+sim.addAprilTags(m_layout);
+sim.addCamera(
+    new LumenCameraSim(m_detector, LumenCameraProperties.OV9281_1280_800()),
     kRobotToCamera);
 
 // in simulationPeriodic():
-visionSim.update(drivetrainSim.getPose());</code></pre>
+sim.update(drivetrainSim.getPose());</code></pre>
+<p>The simulation covers the whole coprocessor, not only the camera: <code>LumenCoprocessor</code> works too, so a recording request is echoed back as recording, the LED mode is applied, and the board reports an idle, healthy status. The detectors, pose estimator and <code>CoprocessorSubsystem</code> from this page all run in simulation unchanged. It has no PhotonVision dependency. (Teams coming from PhotonLib can keep its names: <code>VisionSystemSim</code>, <code>PhotonCameraSim</code> and <code>SimCameraProperties</code> in <code>org.lumenvision.photoncompat.sim</code> are aliases for these.)</p>
 <p>The simulated poses are perfect, so don't use them to judge accuracy. For a more realistic check, you can point a real coprocessor at your simulation's NetworkTables server, and your code will see real detections while running in simulation.</p>
 
 <div class="pager"><a href="object-detection.html">&larr; Object detection</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
