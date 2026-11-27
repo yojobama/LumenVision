@@ -22,6 +22,7 @@
 <p>Everything runs as a <b>graph</b> in the web page: a <em>camera</em> node feeds one or more <em>detector</em> nodes (AprilTag or object detection). A <em>NetworkTables</em> node publishes each detector's results to the robot. Your robot code then opens a detector <b>by the name you gave it</b> in the web page.</p>
 <pre><code>camera "front"  ──►  AprilTag detector "front-tags"  ──┐
                 └─►  Object detector  "notes"        ──┴──►  NetworkTables  ──►  robot code</code></pre>
+<div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
 <h2>What you'll need</h2>
 <ul>
 <li>An Orange Pi 5 (5, 5 Plus, 5B, 5 Pro or 5 Max) and a USB camera. A global-shutter camera such as the OV9281 is the best choice for AprilTags.</li>
