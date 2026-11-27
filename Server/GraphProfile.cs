@@ -8,7 +8,12 @@ namespace Server
         private const string ProfilesDir = "graph-profiles";
         private const string DataJsonPath = "data.json";
 
+        private readonly ActiveGraphMarker active = new ActiveGraphMarker(ProfilesDir);
+
         private GraphProfile() { }
+
+        // The profile in use: the last one activated or saved from the live graph (the graph may have been edited since); null if none.
+        public string? ActiveName() => active.Get();
 
         private static string PathFor(string name) => Path.Combine(ProfilesDir, SanitizeName(name) + ".json");
 
@@ -38,6 +43,7 @@ namespace Server
             Directory.CreateDirectory(ProfilesDir);
             DB.Instance.Save();
             File.Copy(DataJsonPath, PathFor(name), overwrite: true);
+            active.Set(name);
         }
 
         // Deletes every live sink, then every source, then rebuilds the graph from the snapshot via DB.Load() (the startup path).
@@ -57,6 +63,7 @@ namespace Server
 
             File.Copy(path, DataJsonPath, overwrite: true);
             DB.Instance.Load();
+            active.Set(name);
         }
     }
 }

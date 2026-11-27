@@ -136,6 +136,17 @@ graph.findCamera("front").ifPresent(camera -&gt; {
     System.out.println("front feeds " + detector.getName());
   }
 });</code></pre>
+<h3 id="graphs">Choose which graph runs</h3>
+<p>On the web page's <b>Graph</b> page you can <b>Save graph as...</b> to keep the current set of cameras and detectors under a name, and later pick one from the list and press play to load it. These saved <b>graphs</b> can also be listed and chosen from robot code, for example one graph for autonomous (AprilTags) and another for teleop (game pieces).</p>
+<p>The coprocessor runs <b>one graph at a time</b>. Choosing another stops every camera and detector of the current one and starts the new one's. That takes a few seconds, and the robot loses its NetworkTables connection to the coprocessor for a moment. So choose a graph on an event (a button, the start of a routine), never inside <code>periodic()</code>, and do it off the main thread so the robot loop isn't held up. These calls use the coprocessor's web address, not NetworkTables, so give <code>LumenCoprocessorControl</code> the address you use in your browser.</p>
+<pre><code class="language-java">LumenCoprocessorControl control = new LumenCoprocessorControl("http://lumenvision.local:5800");
+
+List&lt;String&gt; graphs = control.listGraphs();           // ["auto-tags", "teleop-notes"], empty if none or unreachable
+Optional&lt;String&gt; running = control.getActiveGraph();   // the one in use, empty if none was ever chosen
+
+control.useGraph("auto-tags");      // switches only if it isn't already running; true if it is running afterwards
+control.activateGraph("auto-tags"); // always restarts, even if it is already running</code></pre>
+<p>Prefer <code>useGraph</code>: it does nothing when the graph is already the active one, so calling it at the start of every match doesn't needlessly restart the cameras. All of these return an empty list, an empty <code>Optional</code> or <code>false</code> when the coprocessor can't be reached, and never throw. The active graph is the last one chosen or saved; edits you make to the graph afterwards on the web page are not tracked.</p>
 <h3>Turn a node on or off, or take a snapshot</h3>
 <p>Any node can be controlled by name, not only detectors. This is how you save CPU by running only the detector you need in each match phase:</p>
 <pre><code class="language-java">LumenNode notes = new LumenNode(NetworkTableInstance.getDefault(), LumenCoprocessor.DEFAULT_ROOT_TABLE, "notes");

@@ -4,7 +4,11 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.lumenvision.lib.LumenAprilTagDetector;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import org.lumenvision.lib.LumenCoprocessor;
+import org.lumenvision.lib.LumenCoprocessorControl;
 import org.lumenvision.lib.LumenGraph;
 import org.lumenvision.lib.LumenLedMode;
 import org.lumenvision.lib.LumenNode;
@@ -20,8 +24,11 @@ import org.lumenvision.lib.LumenObjectDetector;
 public class CoprocessorSubsystem extends SubsystemBase {
   private static final String kTagDetectorName = "front";
   private static final String kObjectDetectorName = "notes";
+  // the address you use in a browser; use the board's IP address if the name does not resolve on the robot network
+  private static final String kCoprocessorUrl = "http://lumenvision.local:5800";
 
   private final LumenCoprocessor m_coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());
+  private final LumenCoprocessorControl m_control = new LumenCoprocessorControl(kCoprocessorUrl);
   private final LumenAprilTagDetector m_tags = new LumenAprilTagDetector(kTagDetectorName);
   private final LumenObjectDetector m_objects = new LumenObjectDetector(kObjectDetectorName);
   // any node can be controlled by name, not only a detector
@@ -55,6 +62,25 @@ public class CoprocessorSubsystem extends SubsystemBase {
   /** Saves the front camera's latest frame on the coprocessor, for working out afterwards what the robot saw. */
   public void snapshotFrontCamera() {
     m_frontCamera.takeSnapshot();
+  }
+
+  /**
+   * Makes the named saved graph the one the coprocessor runs (it runs one at a time). Switching takes a few seconds and drops the NetworkTables
+   * connection for a moment, so it runs off the robot thread; and nothing happens if that graph is already running. Call it on an event, such
+   * as the start of a routine, not from periodic().
+   */
+  public CompletableFuture<Boolean> useGraph(String name) {
+    return CompletableFuture.supplyAsync(() -> m_control.useGraph(name));
+  }
+
+  /** The names of the graphs saved on the coprocessor. Blocks briefly (HTTP): call it on an event, not every loop. */
+  public List<String> listGraphs() {
+    return m_control.listGraphs();
+  }
+
+  /** The graph the coprocessor is running, if it knows which. Blocks briefly (HTTP). */
+  public Optional<String> getActiveGraph() {
+    return m_control.getActiveGraph();
   }
 
   /** What the coprocessor is running, from its published graph; empty until it has published one. */

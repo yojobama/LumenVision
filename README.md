@@ -156,7 +156,7 @@ between the C++ encoder and the Java decoder.
 ### Robot code: the `lumenlib` vendordep
 
 `lumenlib/` is one Java artefact with two packages. `org.lumenvision.lib` is LumenVision's own API: `LumenCoprocessor`
-(recording, the LED, the node graph), `LumenNode` (start, stop and snapshot any node by name), `LumenAprilTagDetector` (tags
+(recording, the LED, the node graph) and `LumenCoprocessorControl` (over HTTP: `listGraphs`, `getActiveGraph` and `useGraph` list and choose which saved graph the board runs, one at a time), `LumenNode` (start, stop and snapshot any node by name), `LumenAprilTagDetector` (tags
 with their poses, the multi-tag and constrained solves, the constrained-solve seed), `LumenObjectDetector` (objects with their
 class, confidence and bounding box), both with calibration and the FPS limit, and `LumenPoseEstimator` (the coprocessor's
 multi-tag and constrained solves as the robot's pose). A node opened as the wrong kind is reported as a driver-station warning. `org.lumenvision.photoncompat` maps PhotonLib's classes onto it (`PhotonCamera`, `PhotonPoseEstimator`, `PhotonUtils`,
