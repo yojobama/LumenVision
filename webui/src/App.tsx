@@ -167,6 +167,7 @@ function App() {
     streamingSinks,
     loading,
     error,
+    alerts,
     systemStats,
     deviceStats,
     toast,
@@ -206,6 +207,15 @@ function App() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <Header systemStats={systemStats} darkMode={darkMode} onToggleDarkMode={toggleDarkMode} onRefresh={loadData} />
         <Navigation streamingCount={streamingSinks.size} />
+
+        {alerts.map(message => (
+          <div key={message} role="alert" className="bg-amber-100 dark:bg-amber-900 border-l-4 border-amber-500 p-4 mx-6 mt-4 rounded">
+            <div className="flex">
+              <div className="flex-shrink-0"><AlertTriangle className="w-5 h-5 text-amber-600" /></div>
+              <div className="ml-3"><p className="text-sm text-amber-800 dark:text-amber-100">{message}</p></div>
+            </div>
+          </div>
+        ))}
 
         {error && (
           <div className="bg-red-100 dark:bg-red-900 border-l-4 border-red-500 p-4 mx-6 mt-4 rounded">

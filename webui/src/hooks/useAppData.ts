@@ -186,7 +186,10 @@ export const useAppData = () => {
   // no-op: data is live-derived from the socket snapshot
   const loadData = () => {};
 
+  const alerts = snapshot?.Alerts ?? [];
+
   return {
+    alerts,
     sources,
     sinks,
     streamingSinks,

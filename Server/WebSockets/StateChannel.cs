@@ -15,7 +15,7 @@ namespace Server.WebSockets
     public record struct NodeStatsDto(double Fps, long LatencyUs);
     public record struct DeviceStatsDto(int CpuUsagePercent, int RamUsageMb, int DiskUsagePercent, int TemperatureC, AcceleratorInfo[] Accelerators);
     public record struct SinkStateDto(Sink Sink, bool IsRunning);
-    public record struct StateSnapshotDto(Source[] Sources, SinkStateDto[] Sinks, DeviceStatsDto Device, Dictionary<int, NodeStatsDto> NodeStats);
+    public record struct StateSnapshotDto(Source[] Sources, SinkStateDto[] Sinks, DeviceStatsDto Device, Dictionary<int, NodeStatsDto> NodeStats, string[] Alerts);
 
     // Pushes one consolidated state snapshot to every connected client on a fixed tick, computed once per tick regardless of client count.
     // HandleAsync (/ws/state) registers a socket and parks on its receive loop; StateChannelBroadcaster drives RunAsync as the single sender.
@@ -194,7 +194,7 @@ namespace Server.WebSockets
                 ManagerWrapper.Instance.GetCpuTemperature(),
                 AcceleratorMonitor.Instance.Latest);
 
-            return new StateSnapshotDto(sources, sinks, device, nodeStats);
+            return new StateSnapshotDto(sources, sinks, device, nodeStats, CoexistenceMonitor.Instance.Alerts);
         }
     }
 

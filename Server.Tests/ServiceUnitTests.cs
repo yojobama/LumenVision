@@ -22,4 +22,11 @@ public class ServiceUnitTests
         // Every thread must run at one priority, so the unit sets Nice=-19 for the whole service.
         Assert.Contains("\nNice=-19", UnitText().Replace("\r\n", "\n"));
     }
+
+    [Fact]
+    public void TheServiceDoesNotConflictWithPhotonVision()
+    {
+        // both may be installed; the server warns (CoexistenceMonitor) instead of systemd stopping one of them
+        Assert.DoesNotContain("Conflicts=", UnitText());
+    }
 }

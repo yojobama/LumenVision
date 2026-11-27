@@ -86,6 +86,7 @@ namespace Server
 
             builder.Services.AddHostedService<AcceleratorMonitor>(_ => AcceleratorMonitor.Instance);
             builder.Services.AddHostedService<MjpegPreviewJanitor>(_ => MjpegPreviewJanitor.Instance);
+            builder.Services.AddHostedService<CoexistenceMonitor>(_ => CoexistenceMonitor.Instance);
             builder.Services.AddHostedService<StateChannelBroadcaster>();
             builder.Services.AddHostedService<NetworkTablesControlService>();
 

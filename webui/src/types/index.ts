@@ -392,6 +392,8 @@ export interface StateSnapshot {
   Sinks: WsSinkState[];
   Device: WsDeviceStats;
   NodeStats: Record<string, WsNodeStats>;
+  // problems worth a banner (for example another vision program running on the board); empty when all is well
+  Alerts?: string[];
 }
 
 // mirrors Server/Controllers/sinks/RecordSinkController.cs's RecordSegmentDto.

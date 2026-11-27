@@ -4,8 +4,8 @@ After=network-online.target
 Wants=network-online.target
 # Armbian's own boot-time optimisation writes its configured CPU governor (ondemand) to every cluster; the governor step below has to come after it
 After=armbian-hardware-optimize.service
-# PhotonVision and LumenVision both need exclusive access to the camera devices and CPU/NPU
-Conflicts=photonvision.service
+# PhotonVision may be installed alongside: it is deliberately not declared as conflicting. Both want the cameras and the NPU, so the server
+# (CoexistenceMonitor) logs a warning and shows an alert in the web UI while PhotonVision is running, instead of one forcing the other off.
 
 [Service]
 Type=simple
