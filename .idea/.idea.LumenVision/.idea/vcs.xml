@@ -2,5 +2,9 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="$PROJECT_DIR$/.." vcs="Git" />
+    <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/third_party/codec-stereo" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/third_party/vkapriltag" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/third_party/vkapriltag/apriltags_vulkan/build/_deps/apriltag-src" vcs="Git" />
   </component>
 </project>
