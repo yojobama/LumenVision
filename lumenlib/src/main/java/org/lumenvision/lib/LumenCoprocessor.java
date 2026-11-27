@@ -41,6 +41,7 @@ public class LumenCoprocessor {
     private final IntegerSubscriber ledModeSub;
     private final StringSubscriber graphSub;
     private final IntegerSubscriber protocolSub;
+    private final StringSubscriber versionSub;
     private final StringSubscriber statusSub;
     // the last status parsed and the NT timestamp it was published with, so a loop reading it every 20 ms parses each one once
     private long statusTimestamp = 0;
@@ -63,6 +64,7 @@ public class LumenCoprocessor {
         ledModeSub = root.getSubTable("status").getIntegerTopic("ledMode").subscribe(-1);
         graphSub = root.getStringTopic(".graph").subscribe("");
         protocolSub = root.getIntegerTopic(".protocol").subscribe(-1);
+        versionSub = root.getStringTopic(".version").subscribe("");
         statusSub = root.getStringTopic(".status").subscribe("");
     }
 
@@ -119,5 +121,37 @@ public class LumenCoprocessor {
     /** The topic-layout version the coprocessor reports, or -1 before it has published one. */
     public int getProtocol() {
         return (int) protocolSub.get();
+    }
+
+    /** This library's own version (the lumenlib-java jar the robot code was built with); "unknown" if it cannot be read. */
+    public String getLibraryVersion() {
+        return LumenVersionCheck.jarVersion();
+    }
+
+    /** The version the coprocessor reports for its LumenVision install; empty until it has published one. */
+    public Optional<String> getCoprocessorVersion() {
+        String version = versionSub.get();
+        return version.isEmpty() ? Optional.empty() : Optional.of(version);
+    }
+
+    /**
+     * Whether this library's version equals the coprocessor's: empty until the coprocessor has published its version, then true or
+     * false. Use it for a dashboard indicator, for example
+     * {@code SmartDashboard.putBoolean("Vision/versionOk", coprocessor.getVersionMatch().orElse(true))}. A mismatch is also reported
+     * as a driver-station warning by the detectors; this lets robot code check it itself.
+     */
+    public Optional<Boolean> getVersionMatch() {
+        return getCoprocessorVersion().map(v -> v.equals(getLibraryVersion()));
+    }
+
+    /**
+     * A one-line description of both versions, for logging or a dashboard, such as {@code "lumenlib 1.2.0, coprocessor 1.2.0 (match)"},
+     * {@code "lumenlib 1.2.0, coprocessor 1.3.0 (MISMATCH)"} or {@code "lumenlib 1.2.0, coprocessor not reporting"}.
+     */
+    public String describeVersions() {
+        String lib = "lumenlib " + getLibraryVersion();
+        return getCoprocessorVersion()
+                .map(v -> lib + ", coprocessor " + v + (v.equals(getLibraryVersion()) ? " (match)" : " (MISMATCH)"))
+                .orElse(lib + ", coprocessor not reporting");
     }
 }

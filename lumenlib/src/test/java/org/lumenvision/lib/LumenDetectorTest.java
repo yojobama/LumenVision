@@ -442,4 +442,21 @@ class LumenDetectorTest {
             assertEquals(0.0, dist.get(7, 0), 1e-9);
         }
     }
+
+    @Test
+    void theCoprocessorsVersionIsComparedWithTheLibrarys() {
+        assertTrue(lumenCoprocessor.getCoprocessorVersion().isEmpty());
+        assertTrue(lumenCoprocessor.getVersionMatch().isEmpty());
+        assertTrue(lumenCoprocessor.describeVersions().endsWith("coprocessor not reporting"));
+        try (StringPublisher versionPub = coprocessor.getStringTopic("/" + ROOT + "/.version").publish()) {
+            versionPub.set(lumenCoprocessor.getLibraryVersion());
+            assertTrue(waitFor(() -> lumenCoprocessor.getVersionMatch().isPresent()));
+            assertTrue(lumenCoprocessor.getVersionMatch().orElseThrow());
+            assertTrue(lumenCoprocessor.describeVersions().endsWith("(match)"));
+            versionPub.set("0.0.0-other");
+            assertTrue(waitFor(() -> lumenCoprocessor.getVersionMatch().equals(java.util.Optional.of(false))));
+            assertEquals("0.0.0-other", lumenCoprocessor.getCoprocessorVersion().orElseThrow());
+            assertTrue(lumenCoprocessor.describeVersions().endsWith("(MISMATCH)"));
+        }
+    }
 }
