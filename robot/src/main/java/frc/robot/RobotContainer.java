@@ -7,6 +7,7 @@ package frc.robot;
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.commands.Autos;
 import frc.robot.commands.ExampleCommand;
+import frc.robot.subsystems.CoprocessorSubsystem;
 import frc.robot.subsystems.ExampleSubsystem;
 import frc.robot.subsystems.VisionSubsystem;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -23,6 +24,7 @@ public class RobotContainer {
   // The robot's subsystems and commands are defined here...
   private final ExampleSubsystem m_exampleSubsystem = new ExampleSubsystem();
   private final VisionSubsystem m_vision = new VisionSubsystem();
+  private final CoprocessorSubsystem m_coprocessor = new CoprocessorSubsystem();
 
   // Replace with CommandPS4Controller or CommandJoystick if needed
   private final CommandXboxController m_driverController =
@@ -30,6 +32,10 @@ public class RobotContainer {
 
   public VisionSubsystem getVision() {
     return m_vision;
+  }
+
+  public CoprocessorSubsystem getCoprocessor() {
+    return m_coprocessor;
   }
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
