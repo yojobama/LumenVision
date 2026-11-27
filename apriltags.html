@@ -14,11 +14,11 @@
 <h2>Set it up</h2>
 <ol>
 <li>Calibrate the camera first, see <a href="calibration.html">calibration</a>.</li>
-<li>In the <b>Graph</b>, add an AprilTag detector and connect it to your camera. Name it something short; robot code will use this name.</li>
-<li>Set the tag family (the current FRC field uses the 36h11 family) and the real tag size.</li>
-<li>Connect the detector to your NetworkTables node.</li>
+<li>In the <b>Graph</b>, add a sink. Give it a name (robot code will use this name), set <b>Sink Type</b> to <b>AprilTag Detection</b>, and fill in <b>Tag Size (meters)</b> and <b>Backend</b>. Connect it to your camera.</li>
+<li>Click the detector to open its settings. <b>Tag family</b> should be the 36h11 family that FRC uses.</li>
+<li>Check that tags are being found in the live view, then switch on <b>Publish to NT4</b> (the team number is set once in Settings, see <a href="getting-started.html">getting started</a>).</li>
 </ol>
-<div class="note"><b>Tag size matters.</b>Poses are scaled by the tag size you enter. A wrong size gives a robot that thinks it's closer or farther than it is. Measure the black square's edge, not the white border.</div>
+<div class="note"><b>Tag size matters.</b>Poses are scaled by the tag size you enter. A wrong size gives a robot that thinks it's closer or farther than it is. The default, 0.1651 m, is the 6.5 inch tag FRC normally uses; measure the black square's edge, not the white border, if yours differ.</div>
 <h2>What you get</h2>
 <ul>
 <li><b>Each tag seen</b>: its ID, where it is in the image (yaw, pitch), and, when calibrated, its position relative to the camera.</li>
@@ -27,14 +27,17 @@
 </ul>
 <p>The field layouts for the 2022 to 2026 seasons are built in.</p>
 <h2>CPU or GPU</h2>
-<p>Detection runs on the CPU by default, or on the Orange Pi's GPU through Vulkan. The GPU version is faster; if the board has no usable GPU it falls back to the CPU on its own. You can switch in the detector's settings.</p>
+<p>The <b>Backend</b> is <b>CPU (apriltag)</b> by default, or <b>Vulkan (vkapriltag)</b> to use the board's GPU. The GPU one is faster, and if the board has no usable GPU it falls back to the CPU on its own. You can change it later in the detector's settings.</p>
 <h2>Tuning tips</h2>
+<p>Click the detector in the graph for its tuning options. Change them, then press <b>Apply Tuning</b>. The ones worth knowing:</p>
 <ul>
-<li><b>Lower the exposure.</b> A dark, sharp image with the tags clearly white and black beats a bright blurry one. It's the single best thing for speed and accuracy.</li>
-<li>Use the camera's maximum frame rate at the resolution you calibrated.</li>
-<li>If a detector eats too much CPU, cap its output rate with the FPS limit. The robot can also change it live.</li>
-<li>Poor poses in only some places on the field usually means a tag size or field layout mismatch, not a tuning problem.</li>
+<li><b>Multi-tag pose</b> and <b>Single-tag poses</b> switch the two kinds of pose on or off.</li>
+<li><b>Decision margin</b> drops weak detections. 0 keeps everything; raise it if you see phantom tags.</li>
+<li><b>Max hamming</b> is how many damaged bits a tag may have and still be read. Higher finds more tags, and more false ones.</li>
+<li><b>Decimation</b> trades accuracy for speed. Raise it if the detector is too slow.</li>
 </ul>
+<p>The biggest improvement is usually in the camera, not the detector: click the camera and turn <b>Auto Exposure</b> off, then lower the exposure until the image is dark and sharp, with the tags clearly black and white. That helps both speed and accuracy. Use the camera's maximum frame rate at the resolution you calibrated.</p>
+<p>If poses are poor only in some places on the field, suspect the tag size or field layout (the detector has a <b>Field layout</b> picker) before tuning.</p>
 <h2>Using the results</h2>
 <p>On the robot, read them with the Java library: <a href="robot-code.html">Java &amp; WPILib</a>.</p>
 

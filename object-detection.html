@@ -21,21 +21,27 @@
 </table>
 <p>Start with ONNX to check that your model works, then move to RKNN for speed.</p>
 <h2>2. Upload it</h2>
-<p>Open the <b>Models</b> page and upload the file. If you have a labels file listing your class names, upload that too so the names show on screen instead of numbers.</p>
+<p>Open the <b>Models</b> page and fill in <b>Upload a model</b>:</p>
+<ul>
+<li><b>Model name</b>, and whether it's <b>YOLOv8</b> or <b>YOLOv11</b>.</li>
+<li><b>Input size (px)</b>: this must match the size the model was exported with, and can't be changed afterwards.</li>
+<li><b>Weights</b>: the <code>.onnx</code> or <code>.rknn</code> file. Which one decides where it runs.</li>
+<li><b>Class labels</b> (optional): a <code>.txt</code> file with one class name per line, so names show instead of numbers.</li>
+</ul>
 <h2>3. Use it</h2>
 <ol>
-<li>In the <b>Graph</b>, add an object detector, pick the model, and connect it to your camera.</li>
-<li>Connect it to the NetworkTables node.</li>
+<li>In the <b>Graph</b>, add a sink, set <b>Sink Type</b> to <b>Object Detection</b>, and pick the <b>Model</b>. Connect it to your camera.</li>
 <li>Watch the live view to check that boxes appear on the right things.</li>
+<li>Switch on <b>Publish to NT4</b> in the detector's settings.</li>
 </ol>
 <h2>Confidence and overlap</h2>
-<p>Two sliders matter, and you can change them while it's running:</p>
+<p>Click the detector in the graph. Two sliders matter; change them, then press <b>Apply cutoffs</b>. They take effect while it's running:</p>
 <ul>
-<li><b>Confidence</b>: how sure the model must be to report something. Raise it to remove false detections, lower it if real objects are missed.</li>
-<li><b>Overlap (NMS)</b>: how much two boxes can overlap before one is thrown away. Lower it if one object gets two boxes.</li>
+<li><b>Confidence cutoff</b>: how sure the model must be to report something. Raise it to remove false detections, lower it if real objects are missed.</li>
+<li><b>Overlap cutoff (NMS)</b>: how much two boxes can overlap before one is thrown away. Lower it if one object gets two boxes.</li>
 </ul>
 <h2>Tracking</h2>
-<p>Switch on <b>Track objects</b> in the detector's inspector and each object gets a stable ID and a speed, so you can follow "that note" from frame to frame instead of just seeing new detections each time. It's off by default and costs almost nothing when on.</p>
+<p>Switch on <b>Track objects</b> in the detector's settings and each object gets a stable ID and a speed, so you can follow "that note" from frame to frame instead of just seeing new detections each time. It's off by default and costs almost nothing when on. Three settings tune it (press <b>Apply tracking</b> after changing them): <b>Min overlap</b> (how much a new box must overlap an object's predicted position to continue it), <b>Frames to confirm</b> (sightings in a row before it gets an ID, which filters out one-frame false detections), and <b>Keep (ms)</b> (how long an object can be hidden and keep its ID).</p>
 <h2>Using the results</h2>
 <p>Robot code gets each object's class, confidence and bounding box. See <a href="robot-code.html#objects">Java &amp; WPILib</a>.</p>
 

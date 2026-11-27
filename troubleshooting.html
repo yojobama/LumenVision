@@ -22,10 +22,11 @@
 </ul>
 <h2>Robot code gets nothing</h2>
 <ul>
-<li>The detector's <b>name</b> in code must match the web page exactly.</li>
-<li>Is the detector connected to a NetworkTables node, and is that node running?</li>
+<li>The detector's <b>name</b> in code must match the name in the web page exactly.</li>
+<li>Is <b>Publish to NT4</b> switched on for that detector? The graph shows an <b>NT4</b> badge on it when it is.</li>
+<li>Is the team number set in <b>Settings</b> under <b>NetworkTables connection</b>?</li>
 <li>Look for a driver-station warning about the node name or the library version.</li>
-<li>Does <code>detector.isConnected()</code> return true? If not, the robot and coprocessor can't see each other. Check the team number in the NetworkTables node.</li>
+<li>Does <code>detector.isConnected()</code> return true? If not, the robot and coprocessor can't see each other. Check the team number again.</li>
 </ul>
 <h2>Tags are seen but the robot pose is wrong</h2>
 <ul>
@@ -36,13 +37,13 @@
 </ul>
 <h2>Detections lag or the frame rate is low</h2>
 <ul>
-<li>Lower the camera's exposure. This helps both speed and tag detection.</li>
+<li>Turn <b>Auto Exposure</b> off and lower the exposure in the camera's settings. This helps both speed and tag detection.</li>
 <li>Use an NPU (<code>.rknn</code>) model instead of ONNX for object detection.</li>
 <li>Disable detectors you aren't using, or cap their FPS.</li>
 </ul>
 <div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
 <h2>Still stuck?</h2>
-<p>The <b>Settings</b> page has the logs. Include them when you open an issue on <a href="https://github.com/yojobama/LumenVision/issues">GitHub</a>.</p>
+<p>Press the <b>Logs</b> button (or the <code>`</code> key) and download the log files from the panel. Include them when you open an issue on <a href="https://github.com/yojobama/LumenVision/issues">GitHub</a>.</p>
 
 <div class="pager"><a href="robot-code.html">&larr; Java & WPILib</a><span></span></div>
 </main></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
