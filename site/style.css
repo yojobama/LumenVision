@@ -32,3 +32,5 @@ th{background:var(--side)}
 .card span{color:var(--muted);font-size:.93rem}
 .pager{display:flex;justify-content:space-between;margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line)}
 @media(max-width:760px){.layout{display:block}nav.side{width:auto;min-height:0;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.2rem;padding:.6rem}main{padding:1.25rem 1rem 3rem}}
+/* let the site's own code background show through the highlight.js theme */
+pre code.hljs{background:transparent;padding:0}

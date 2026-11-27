@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Java & WPILib · LumenVision</title><link rel="stylesheet" href="style.css"></head>
+<title>Java & WPILib · LumenVision</title><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
 <header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
@@ -14,17 +16,17 @@
 <ol>
 <li>In VS Code with WPILib, open the command palette and run <b>WPILib: Manage Vendor Libraries</b>.</li>
 <li>Choose <b>Install new libraries (online)</b> and paste:
-<pre><code>https://github.com/yojobama/LumenVision/releases/latest/download/lumenlib.json</code></pre></li>
+<pre><code class="language-plaintext">https://github.com/yojobama/LumenVision/releases/latest/download/lumenlib.json</code></pre></li>
 <li>Build the robot project once so the library downloads.</li>
 </ol>
 <div class="note"><b>Keep versions matched.</b>The library compares its version with the coprocessor's and warns on the driver station if they differ. Update both together.</div>
 <h2>The one thing to remember: names</h2>
 <p>Every detector is opened <b>by the name it has in the web page</b>. If your AprilTag detector is called <code>front</code> there, then:</p>
-<pre><code>LumenAprilTagDetector detector = new LumenAprilTagDetector("front");</code></pre>
+<pre><code class="language-java">LumenAprilTagDetector detector = new LumenAprilTagDetector("front");</code></pre>
 <p>If a name doesn't exist, or is the wrong kind of node, you get a warning on the driver station.</p>
 <h2>AprilTag pose estimation</h2>
 <p>This is the usual setup. It's a subsystem that feeds vision poses to your drivetrain's pose estimator. The numbers for <code>kRobotToCamera</code> describe where the camera is on your robot: forward, left and up from the robot's centre, and how it's tilted.</p>
-<pre><code>import edu.wpi.first.apriltag.AprilTagFieldLayout;
+<pre><code class="language-java">import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.*;
 import edu.wpi.first.math.util.Units;
@@ -76,10 +78,10 @@ public class VisionSubsystem extends SubsystemBase {
 </table>
 <h3>One tag only</h3>
 <p>With a single tag in view, use the floor-constrained solve. Give the detector a rough starting position, and then ask for that estimate instead:</p>
-<pre><code>m_estimator.publishSeed(m_detector, currentRobotPose3d);   // starting guess
+<pre><code class="language-java">m_estimator.publishSeed(m_detector, currentRobotPose3d);   // starting guess
 var estimate = m_estimator.estimateConstrained(result);</code></pre>
 <h2 id="objects">Object detection in robot code</h2>
-<pre><code>LumenObjectDetector notes = new LumenObjectDetector("notes");
+<pre><code class="language-java">LumenObjectDetector notes = new LumenObjectDetector("notes");
 
 public void periodic() {
   var result = notes.getLatestResult();
@@ -100,7 +102,7 @@ public void periodic() {
 </ul>
 <h2>Coming from PhotonVision?</h2>
 <p>If your code already uses PhotonLib, you don't need to rewrite it. LumenVision includes a compatibility layer with the same class names. Change the imports from <code>org.photonvision</code> to <code>org.lumenvision.photoncompat</code> and the rest stays the same:</p>
-<pre><code>import org.lumenvision.photoncompat.PhotonCamera;
+<pre><code class="language-java">import org.lumenvision.photoncompat.PhotonCamera;
 import org.lumenvision.photoncompat.PhotonPoseEstimator;
 import org.lumenvision.photoncompat.PoseStrategy;
 
@@ -120,7 +122,7 @@ for (var result : camera.getAllUnreadResults()) {
 <p>The example project in the repository's <code>robot/</code> folder has both styles side by side.</p>
 <h2>Simulation</h2>
 <p>You can test vision code without a robot or camera. A simulated camera publishes to the same NetworkTables topics as the real coprocessor, so your code runs unchanged:</p>
-<pre><code>VisionSystemSim visionSim = new VisionSystemSim("main");
+<pre><code class="language-java">VisionSystemSim visionSim = new VisionSystemSim("main");
 visionSim.addAprilTags(m_layout);
 visionSim.addCamera(
     new PhotonCameraSim(m_detector, SimCameraProperties.OV9281_1280_800()),
@@ -131,4 +133,6 @@ visionSim.update(drivetrainSim.getPose());</code></pre>
 <p>The simulated poses are perfect, so don't use them to judge accuracy. For a more realistic check, you can point a real coprocessor at your simulation's NetworkTables server, and your code will see real detections while running in simulation.</p>
 
 <div class="pager"><a href="object-detection.html">&larr; Object detection</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
-</main></div></body></html>
+</main></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body></html>
