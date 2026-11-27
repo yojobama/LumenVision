@@ -21,11 +21,11 @@
 <div class="note"><b>Measure the squares.</b>Printers scale pages. Measure one square with a ruler and use that number in the web page, not the one you intended.</div>
 <h2>Steps</h2>
 <ol>
-<li>Open the <b>Calibration</b> page, choose your camera and start a camera calibration. If your board isn't the default, enter its rows, columns and square size first.</li>
-<li>Hold the board in front of the camera. When the whole board is visible you'll see the detected corners drawn on the preview.</li>
-<li>Press <b>Capture snapshot</b>. Move the board, tilt it, and capture again. You need at least 4, but 15 to 25 gives a much better result.</li>
+<li>Open the <b>Calibration</b> page. Under <b>Camera calibration</b>, choose your <b>Camera</b>. It says "Not calibrated yet" or "Calibrated at 1280×800".</li>
+<li>Set up the board: <b>Checkerboard (interior corners)</b> or <b>ChArUco</b>, then <b>Rows</b>, <b>Cols</b> and <b>Square (m)</b> (the square size in metres, so 25 mm is 0.025). Press <b>Start calibration</b>.</li>
+<li>Hold the board in front of the camera and press <b>Capture snapshot</b>. Move the board, tilt it, and capture again. The page counts them ("N snapshots saved (need 4+)"). 15 to 25 gives a much better result than 4. <b>Clear all</b> starts over.</li>
 <li>Press <b>Run calibration</b>. Nothing is computed until you do.</li>
-<li>Read the result and press save.</li>
+<li>Read the result, then press <b>Finish</b>.</li>
 </ol>
 <h3>Taking good snapshots</h3>
 <ul>
@@ -35,13 +35,12 @@
 <li>Keep it still when you capture, to avoid motion blur.</li>
 </ul>
 <h2>Reading the result</h2>
-<p>The page shows an error value (RMS, in pixels). Under <b>1.0</b> gets a green tick. Lower is better; around 0.3 to 0.5 is typical for a good run. If it's red, delete the snapshots and redo it, paying attention to a flat board, sharp images, and the correct square size.</p>
+<p>After running, the page shows an error value (<code>rms</code>, in pixels) and the lens numbers. Under <b>1.0</b> gets a green tick; over that, a red cross. Lower is better; around 0.3 to 0.5 is typical for a good run. If it's red, redo it, paying attention to a flat board, sharp images, and the correct square size.</p>
 <h2>Where it goes</h2>
-<p>The result is saved on the board against that camera <em>and resolution</em>. Any AprilTag detector fed by that camera picks it up automatically, so there's nothing to connect. If you change resolution, the graph shows a <b>"Calibration stale"</b> badge until you calibrate at the new one. A detector without calibration still runs, but without real-world poses.</p>
+<p>The result is saved on the board against that camera <em>and resolution</em>. The result is saved when you run the calibration; there is no separate save button. Any AprilTag detector fed by that camera picks it up automatically, so there's nothing to connect. If you change resolution, the camera in the graph shows a <b>"Calibration stale"</b> badge (and the Calibration page shows an amber warning) until you calibrate at the new one. A detector without calibration still runs, but without real-world poses.</p>
 <p>Your robot code can read the same numbers, see <a href="robot-code.html">Java &amp; WPILib</a>.</p>
 <h2>Stereo cameras</h2>
-<p>If you have two cameras on a rig for depth, there is a separate <b>Stereo</b> calibration wizard on the Calibration page. Calibrate each camera on its own first.</p>
-
+<p>For two cameras on a rig (or one camera split into two views), the Calibration page also has a <b>Stereo calibration</b> card with its own wizard. Calibrate each camera on its own first.</p>
 <div class="pager"><a href="getting-started.html">&larr; Getting started</a><a href="apriltags.html">AprilTag detection &rarr;</a></div>
 </main></div><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
