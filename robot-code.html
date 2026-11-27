@@ -94,11 +94,98 @@ public void periodic() {
 }</code></pre>
 <p>Use <code>getTargetsOfClass(id)</code> when your model detects more than one kind of thing. <code>getBoxWidthPixels()</code> and <code>getBoxHeightPixels()</code> give the box size, which is a handy rough distance estimate.</p>
 <h2>Controlling the coprocessor from the robot</h2>
+<p>Besides detectors, <code>lumenlib</code> has a <code>LumenCoprocessor</code> for things that belong to the whole board rather than one camera: recording, the LED, its health, and the list of what's running. Every call is a quick NetworkTables read or write, so it's safe to call from <code>periodic()</code>.</p>
+<pre><code class="language-java">import edu.wpi.first.networktables.NetworkTableInstance;
+import org.lumenvision.lib.*;
+
+LumenCoprocessor coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());</code></pre>
+<h3>Record a match</h3>
+<p>Recording is a request: the coprocessor records every camera while it's on, and carries on after a reboot. Each recording has a file of per-frame data next to the video.</p>
+<pre><code class="language-java">@Override public void autonomousInit() { coprocessor.startRecording(); }
+@Override public void disabledInit()   { coprocessor.stopRecording(); }
+
+// somewhere in periodic(): is it really recording?
+SmartDashboard.putBoolean("Vision/recording", coprocessor.isRecording());</code></pre>
+<h3>The LED ring</h3>
+<pre><code class="language-java">coprocessor.setLed(LumenLedMode.ON);      // AUTO (lit while a detector runs), OFF, ON or BLINK
+LumenLedMode applied = coprocessor.getLed();   // what the coprocessor says it is doing</code></pre>
+<p>This only does something if you set up the LED ring on the web page's <b>Settings</b>.</p>
+<h3>Watch the board's health</h3>
+<p>The coprocessor publishes its status several times a second. It is empty until the first one arrives, so check for that. A throttling board (too hot, so it slows down) is a common cause of slow or laggy detection.</p>
+<pre><code class="language-java">coprocessor.getBoardStatus().ifPresent(status -&gt; {
+  SmartDashboard.putNumber("Vision/cpuTempC", status.getMaxTemperatureCelsius());
+  SmartDashboard.putNumber("Vision/cpuPercent", status.getCpuUsagePercent());
+  SmartDashboard.putNumber("Vision/ramPercent", status.getRamUsagePercent());
+  SmartDashboard.putBoolean("Vision/throttled", status.isThrottled());
+});</code></pre>
+<p>The same object also has disk space, uptime, and how many nodes are active. Check <code>status.getTimestampSeconds()</code> if you want to be sure it's fresh.</p>
+<h3>Check the versions match</h3>
+<pre><code class="language-java">SmartDashboard.putString("Vision/versions", coprocessor.describeVersions());
+SmartDashboard.putBoolean("Vision/versionOk", coprocessor.getVersionMatch().orElse(true));</code></pre>
+<h3>See what's running</h3>
+<p><code>getGraph()</code> is the list of cameras and detectors from the web page. It is empty until the coprocessor has published it.</p>
+<pre><code class="language-java">LumenGraph graph = coprocessor.getGraph();
+
+for (LumenGraph.Node node : graph.getNodes()) {
+  System.out.println(node.getName() + " (" + node.getKind() + ") enabled=" + node.isEnabled());
+}
+
+// which detectors are fed by the camera called "front"?
+graph.findCamera("front").ifPresent(camera -&gt; {
+  for (LumenGraph.Node detector : graph.detectorsOf(camera.getId())) {
+    System.out.println("front feeds " + detector.getName());
+  }
+});</code></pre>
+<h3>Turn a node on or off, or take a snapshot</h3>
+<p>Any node can be controlled by name, not only detectors. This is how you save CPU by running only the detector you need in each match phase:</p>
+<pre><code class="language-java">LumenNode notes = new LumenNode(NetworkTableInstance.getDefault(), LumenCoprocessor.DEFAULT_ROOT_TABLE, "notes");
+
+notes.setEnabled(false);            // stop it (it stays stopped after a reboot)
+boolean running = notes.isEnabled();
+notes.takeSnapshot();               // save its latest frame on the coprocessor
+
+// a detector you already have is a node too
+detector.setEnabled(true);</code></pre>
+<h3>Match phases in one place</h3>
+<p>Putting it together as a small subsystem: tags in autonomous, game pieces in teleop, recording the whole time.</p>
+<pre><code class="language-java">public class CoprocessorSubsystem extends SubsystemBase {
+  private final LumenCoprocessor m_coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());
+  private final LumenAprilTagDetector m_tags = new LumenAprilTagDetector("front");
+  private final LumenObjectDetector m_notes = new LumenObjectDetector("notes");
+
+  /** Call from Robot.autonomousInit(). */
+  public void autonomousStarted() {
+    m_coprocessor.startRecording();
+    m_tags.setEnabled(true);
+    m_notes.setEnabled(false);
+  }
+
+  /** Call from Robot.teleopInit(). */
+  public void teleopStarted() {
+    m_tags.setEnabled(true);
+    m_notes.setEnabled(true);
+  }
+
+  /** Call from Robot.disabledInit(). */
+  public void disabled() {
+    m_coprocessor.stopRecording();
+  }
+
+  @Override
+  public void periodic() {
+    SmartDashboard.putBoolean("Vision/connected", m_tags.isConnected());
+    SmartDashboard.putString("Vision/versions", m_coprocessor.describeVersions());
+    m_coprocessor.getBoardStatus().ifPresent(status -&gt; {
+      SmartDashboard.putNumber("Vision/tempC", status.getMaxTemperatureCelsius());
+      SmartDashboard.putBoolean("Vision/throttled", status.isThrottled());
+    });
+  }
+}</code></pre>
+<h3>Other useful calls</h3>
 <ul>
-<li><code>detector.setFpsLimit(30)</code>: cap how many results per second it publishes.</li>
-<li><code>detector.setEnabled(false)</code>: stop a node you don't need, to save CPU.</li>
-<li><code>detector.takeSnapshot()</code>: save the current frame, useful at the end of a match to investigate a mistake.</li>
-<li><code>detector.getCameraMatrix()</code>: the calibration in use.</li>
+<li><code>detector.setFpsLimit(30)</code> caps how many results per second a detector publishes.</li>
+<li><code>detector.getCameraMatrix()</code> gives the calibration in use (empty if none).</li>
+<li><code>LumenCoprocessorControl</code> saves a snapshot to a file on the board over HTTP, for example <code>new LumenCoprocessorControl("http://lumenvision.local:5800").saveSnapshot(sourceId, "match17-auto.png")</code>. Each call waits for a reply, so call it from an event such as a button press, not from <code>periodic()</code>.</li>
 </ul>
 <h2>Coming from PhotonVision?</h2>
 <p>If your code already uses PhotonLib, you don't need to rewrite it. LumenVision includes a compatibility layer with the same class names. Change the imports from <code>org.photonvision</code> to <code>org.lumenvision.photoncompat</code> and the rest stays the same:</p>
