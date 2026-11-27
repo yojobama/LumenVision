@@ -1,4 +1,4 @@
-package org.lumenvision.photoncompat.sim;
+package org.lumenvision.lib.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,7 +35,7 @@ import org.lumenvision.photoncompat.PoseStrategy;
 
 // The simulated camera and a PhotonCamera share one NT instance, as they do in a robot simulation, so what the robot code reads is
 // exactly what the simulation published.
-class VisionSystemSimTest {
+class LumenSimTest {
     private static final String ROOT = "lumenvision";
     private static final Transform3d ROBOT_TO_CAMERA = new Transform3d(new Translation3d(0.3, 0.0, 0.5), new Rotation3d(0, -0.1, 0));
     // tag 1 faces -X on the far wall; tag 2 is beside it, angled towards the robot
@@ -47,8 +47,8 @@ class VisionSystemSimTest {
     private NetworkTableInstance nt;
     private PhotonCamera camera;
     private LumenDetector<LumenPipelineResult> detector;
-    private PhotonCameraSim cameraSim;
-    private VisionSystemSim system;
+    private LumenCameraSim cameraSim;
+    private LumenSim system;
 
     @BeforeEach
     void start() {
@@ -57,8 +57,8 @@ class VisionSystemSimTest {
         LumenDetector.setVersionCheckEnabled(false);
         camera = new PhotonCamera(nt, ROOT, "front");
         detector = camera.getLumenDetector();
-        cameraSim = new PhotonCameraSim(camera, new SimCameraProperties().setFPS(1000));
-        system = new VisionSystemSim("test");
+        cameraSim = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setFPS(1000));
+        system = new LumenSim("test");
         system.addCamera(cameraSim, ROBOT_TO_CAMERA);
     }
 
@@ -117,7 +117,7 @@ class VisionSystemSimTest {
 
     @Test
     void yawIsPositiveToTheLeftAndPitchPositiveUp() {
-        system.addVisionTargets(new VisionTargetSim(new Pose3d(6.0, 2.0, 2.0, new Rotation3d(0, 0, Math.PI)), TargetModel.kAprilTag36h11, 9));
+        system.addVisionTargets(new LumenSimTarget(new Pose3d(6.0, 2.0, 2.0, new Rotation3d(0, 0, Math.PI)), LumenTargetModel.kAprilTag36h11, 9));
         LumenPipelineResult result = step(new Pose2d(3.0, 1.0, new Rotation2d()));
 
         LumenTrackedTarget target = result.getBestTarget().orElseThrow();
@@ -127,11 +127,11 @@ class VisionSystemSimTest {
 
     @Test
     void aTagSeenFromBehindOrOutsideTheViewIsNotDetected() {
-        system.addVisionTargets(new VisionTargetSim(new Pose3d(6.0, 1.0, 0.8, new Rotation3d()), TargetModel.kAprilTag36h11, 1)); // faces away
+        system.addVisionTargets(new LumenSimTarget(new Pose3d(6.0, 1.0, 0.8, new Rotation3d()), LumenTargetModel.kAprilTag36h11, 1)); // faces away
         assertFalse(step(new Pose2d(3.0, 1.0, new Rotation2d())).hasTargets());
 
         system.clearVisionTargets();
-        system.addVisionTargets(new VisionTargetSim(TAG1, TargetModel.kAprilTag36h11, 1)); // in front, but the robot faces away from it
+        system.addVisionTargets(new LumenSimTarget(TAG1, LumenTargetModel.kAprilTag36h11, 1)); // in front, but the robot faces away from it
         assertFalse(step(new Pose2d(3.0, 1.0, Rotation2d.fromDegrees(180))).hasTargets());
     }
 
@@ -175,7 +175,7 @@ class VisionSystemSimTest {
     void severalSimulatedCamerasShareOneGraph() {
         system.addAprilTags(LAYOUT);
         try (LumenAprilTagDetector rear = new LumenAprilTagDetector(nt, ROOT, "rear cam");
-                PhotonCameraSim rearSim = new PhotonCameraSim(rear, new SimCameraProperties().setFPS(1000));
+                LumenCameraSim rearSim = new LumenCameraSim(rear, new LumenCameraProperties().setFPS(1000));
                 LumenAprilTagDetector front = new LumenAprilTagDetector(nt, ROOT, "front")) {
             system.addCamera(rearSim, ROBOT_TO_CAMERA);
             step(new Pose2d(3.0, 1.2, new Rotation2d()));
@@ -234,7 +234,7 @@ class VisionSystemSimTest {
 
     @Test
     void theFrameIntervalAndFpsLimitGateHowOftenResultsAreProduced() {
-        PhotonCameraSim slow = new PhotonCameraSim(camera, new SimCameraProperties().setFPS(10));
+        LumenCameraSim slow = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setFPS(10));
         try {
             long now = NetworkTablesJNI.now();
             assertTrue(slow.update(now, new Pose3d(), List.of()));
@@ -247,7 +247,7 @@ class VisionSystemSimTest {
 
     @Test
     void resultsAreStampedWithTheCaptureTimeAndCarryTheLatency() {
-        PhotonCameraSim laggy = new PhotonCameraSim(camera, new SimCameraProperties().setAvgLatencyMs(80));
+        LumenCameraSim laggy = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setAvgLatencyMs(80));
         try {
             long before = detector.getLatestResult().getSequenceId();
             long now = NetworkTablesJNI.now();
@@ -264,11 +264,11 @@ class VisionSystemSimTest {
 
     @Test
     void cornerNoiseMovesTheReportedCornersOnly() {
-        PhotonCameraSim noisy = new PhotonCameraSim(camera, new SimCameraProperties().setCalibError(2.0, 0.0));
+        LumenCameraSim noisy = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setCalibError(2.0, 0.0));
         noisy.setRandomSeed(1);
         try {
             long before = detector.getLatestResult().getSequenceId();
-            assertTrue(noisy.update(NetworkTablesJNI.now(), new Pose3d(3.0, 1.0, 0.8, new Rotation3d()), List.of(new VisionTargetSim(TAG1, TargetModel.kAprilTag36h11, 1))));
+            assertTrue(noisy.update(NetworkTablesJNI.now(), new Pose3d(3.0, 1.0, 0.8, new Rotation3d()), List.of(new LumenSimTarget(TAG1, LumenTargetModel.kAprilTag36h11, 1))));
             assertTrue(waitFor(() -> detector.getLatestResult().getSequenceId() > before));
 
             LumenTrackedTarget target = detector.getLatestResult().getBestTarget().orElseThrow();
@@ -281,7 +281,7 @@ class VisionSystemSimTest {
     @Test
     void theMinAreaRectOfAnAxisAlignedSquareIsThatSquare() {
         double[] rect = new double[8];
-        double angle = PhotonCameraSim.minAreaRect(new double[] { 0, 10, 10, 10, 10, 0, 0, 0 }, rect);
+        double angle = LumenCameraSim.minAreaRect(new double[] { 0, 10, 10, 10, 10, 0, 0, 0 }, rect);
         assertEquals(0.0, angle, 1e-9);
         double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE;
         for (int i = 0; i < 4; i++) {

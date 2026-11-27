@@ -1,4 +1,4 @@
-package org.lumenvision.photoncompat.sim;
+package org.lumenvision.lib.sim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,8 +37,8 @@ class EdgeSimGraphTest {
     void G7_aCameraNameWithAQuoteOrBackslashKeepsTheGraphReadable() {
         try (LumenAprilTagDetector front = new LumenAprilTagDetector(nt, ROOT, "front");
                 LumenAprilTagDetector odd = new LumenAprilTagDetector(nt, ROOT, "Bob's \"back\" cam\\2");
-                PhotonCameraSim frontSim = new PhotonCameraSim(front, new SimCameraProperties());
-                PhotonCameraSim oddSim = new PhotonCameraSim(odd, new SimCameraProperties())) {
+                LumenCameraSim frontSim = new LumenCameraSim(front, new LumenCameraProperties());
+                LumenCameraSim oddSim = new LumenCameraSim(odd, new LumenCameraProperties())) {
             frontSim.update(new Pose3d(), List.of());
             oddSim.update(new Pose3d(), List.of());
 

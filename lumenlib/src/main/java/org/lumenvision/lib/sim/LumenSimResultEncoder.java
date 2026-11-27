@@ -1,4 +1,4 @@
-package org.lumenvision.photoncompat.sim;
+package org.lumenvision.lib.sim;
 
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Quaternion;
@@ -11,10 +11,10 @@ import java.util.List;
  * Encoder for the binary result packet, schema version 2: the inverse of {@code LumenResultPacket}'s decoder, so a simulated camera
  * publishes bytes indistinguishable from the coprocessor's. The layout is documented in LumenCore/ResultPacket.h.
  */
-final class SimResultEncoder {
+final class LumenSimResultEncoder {
     static final int SCHEMA_VERSION = 2;
 
-    private SimResultEncoder() {}
+    private LumenSimResultEncoder() {}
 
     /** The camera's field pose (in the layout's frame) from a multi-tag solve. */
     record MultiTag(Pose3d cameraInLayout, double reprojErrorPixels) {}

@@ -15,9 +15,9 @@ import java.util.Optional;
 import org.lumenvision.lib.LumenAprilTagDetector;
 import org.lumenvision.lib.LumenPoseEstimator;
 import org.lumenvision.lib.LumenRobotPose;
-import org.lumenvision.photoncompat.sim.PhotonCameraSim;
-import org.lumenvision.photoncompat.sim.SimCameraProperties;
-import org.lumenvision.photoncompat.sim.VisionSystemSim;
+import org.lumenvision.lib.sim.LumenCameraProperties;
+import org.lumenvision.lib.sim.LumenCameraSim;
+import org.lumenvision.lib.sim.LumenSim;
 
 /**
  * Reads a LumenVision AprilTag detector node and estimates the robot's field pose from it. In simulation a simulated camera stands in for the
@@ -36,7 +36,7 @@ public class VisionSubsystem extends SubsystemBase {
   private final LumenPoseEstimator m_estimator = new LumenPoseEstimator(m_layout, kRobotToCamera);
   private final Field2d m_field = new Field2d();
 
-  private VisionSystemSim m_visionSim;
+  private LumenSim m_visionSim;
 
   private Optional<LumenRobotPose> m_latest = Optional.empty();
 
@@ -64,9 +64,9 @@ public class VisionSubsystem extends SubsystemBase {
   /** Simulates the camera seeing the field's tags from the robot's simulated pose. */
   public void simulate(Pose2d simulatedRobotPose) {
     if (m_visionSim == null) {
-      m_visionSim = new VisionSystemSim("main");
+      m_visionSim = new LumenSim("main");
       m_visionSim.addAprilTags(m_layout);
-      m_visionSim.addCamera(new PhotonCameraSim(m_detector, SimCameraProperties.OV9281_1280_800()), kRobotToCamera);
+      m_visionSim.addCamera(new LumenCameraSim(m_detector, LumenCameraProperties.OV9281_1280_800()), kRobotToCamera);
     }
     m_visionSim.update(simulatedRobotPose);
   }

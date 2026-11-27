@@ -174,10 +174,15 @@ the simulation), so a team migrating changes its imports:
 - **Install from a checkout:** `cd lumenlib && ./gradlew installIntoRobot` publishes to `lumenlib/build/maven-repo` and
   writes `robot/vendordeps/lumenlib.json` pointing at it (git-ignored). `robot/` is an example project: see
   `subsystems/VisionSubsystem.java` (the native API) and `PhotonCompatVisionSubsystem.java` (PhotonLib names).
-- **Simulation:** `org.lumenvision.photoncompat.sim` has `VisionSystemSim`, `PhotonCameraSim`, `SimCameraProperties`,
-  `VisionTargetSim` and `TargetModel`. A simulated camera projects targets through a pinhole model and publishes the same
-  topics as the coprocessor, so `PhotonCamera` and the estimators read it unchanged. Poses are ground truth (zero
+- **Simulation:** `org.lumenvision.lib.sim` has `LumenSim` (the world: tags, targets, the robot and its cameras),
+  `LumenCameraSim`, `LumenCameraProperties` (with presets such as `OV9281_1280_800()`), `LumenSimTarget` and
+  `LumenTargetModel`. It has no PhotonVision dependency. A simulated camera projects targets through a pinhole model and
+  publishes the same topics as the coprocessor, so `LumenAprilTagDetector`, `LumenPoseEstimator` and `PhotonCamera` read
+  it unchanged. It simulates the coprocessor as a whole too, so `LumenCoprocessor` works: a recording request is echoed
+  back, the LED mode is applied and the board reports an idle, healthy status. Poses are ground truth (zero
   ambiguity) and pixel noise moves the reported corners only; targets do not occlude each other.
+  `org.lumenvision.photoncompat.sim` keeps PhotonLib's names (`VisionSystemSim`, `PhotonCameraSim`, `SimCameraProperties`,
+  `VisionTargetSim`, `TargetModel`) as thin subclasses of these, so a migrating team changes only imports.
 - **Hardware in the loop:** no code is needed. Point the real coprocessor at the simulation's NT server
   (`createForServer`) and the robot code sees real detections in simulation.
 - **Tests:** `cd lumenlib && ./gradlew test` (an in-process NT server and ntcore's JNI, unpacked from WPILib's native zips).
