@@ -16,6 +16,7 @@
 <li>Boot the board with a camera plugged in, on the robot network via ethernet.</li>
 </ol>
 <div class="note"><b>Already running something else?</b>Both LumenVision and PhotonVision want exclusive access to the camera, so run only one on a board. LumenVision's service stops PhotonVision automatically.</div>
+<div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
 <h2>2. Open the web page</h2>
 <p>Go to <code>http://lumenvision.local:5800</code> in a browser on the same network. If that name doesn't resolve, use the board's IP address instead. On a competition field network, ports 5800 to 5810 are open to the driver station, so the page works there too.</p>
 <p>The side bar has the pages you'll use:</p>
