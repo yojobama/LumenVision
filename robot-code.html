@@ -71,6 +71,7 @@ public class VisionSubsystem extends SubsystemBase {
 <tr><td><code>target.getYaw()</code>, <code>getPitch()</code></td><td>Angle to the tag in degrees. <b>Yaw is positive to the left, pitch positive up.</b></td></tr>
 <tr><td><code>target.getBestCameraToTarget()</code></td><td>The tag's position relative to the camera, as a <code>Transform3d</code> (needs calibration).</td></tr>
 <tr><td><code>result.getLatencyMillis()</code></td><td>How old the picture was.</td></tr>
+<tr><td><code>coprocessor.getVersionMatch()</code>, <code>describeVersions()</code></td><td>Whether the library and the coprocessor are on the same version (empty until the coprocessor reports one). <code>coprocessor</code> is a <code>LumenCoprocessor</code>.</td></tr>
 <tr><td><code>detector.isConnected()</code></td><td>Whether the coprocessor is reachable. Good for a dashboard indicator.</td></tr>
 </table>
 <h3>One tag only</h3>
