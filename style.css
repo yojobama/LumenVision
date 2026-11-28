@@ -34,3 +34,8 @@ th{background:var(--side)}
 @media(max-width:760px){.layout{display:block}nav.side{width:auto;min-height:0;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.2rem;padding:.6rem}main{padding:1.25rem 1rem 3rem}}
 /* let the site's own code background show through the highlight.js theme */
 pre code.hljs{background:transparent;padding:0}
+header.top .brand{display:flex;align-items:center;gap:.6rem}
+img.logo{width:32px;height:32px;border-radius:7px;display:block}
+.credit{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:10px}
+.credit img{width:96px;height:96px;border-radius:14px;flex:none}
+.credit p{margin:0}
