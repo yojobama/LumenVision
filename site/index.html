@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LumenVision · LumenVision</title><link rel="stylesheet" href="style.css">
+<title>LumenVision · LumenVision</title><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
-<header class="top"><a class="brand" href="index.html">Lumen<span>Vision</span> docs</a>
+<header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Team logo: a brain and gears" width="32" height="32">Lumen<span>Vision</span> docs</a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
 <div class="layout"><nav class="side"><a href="index.html" class="cur">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
 <main>
@@ -25,6 +26,7 @@
 <pre><code class="nohighlight">camera "front"  ──►  AprilTag detector "front-tags"  ──┐
                 └─►  Object detector  "notes"        ──┴──►  Publish to NT4  ──►  robot code</code></pre>
 <div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
+<div class="credit"><img src="assets/logo.jpg" alt="Team logo: a brain and gears" width="96" height="96"><p>LumenVision is built by our FRC team. It is open source, and the code is on <a href="https://github.com/yojobama/LumenVision">GitHub</a>.</p></div>
 <h2>What you'll need</h2>
 <ul>
 <li>An Orange Pi 5 (5, 5 Plus, 5B, 5 Pro or 5 Max) and a USB camera. A global-shutter camera such as the OV9281 is the best choice for AprilTags.</li>
