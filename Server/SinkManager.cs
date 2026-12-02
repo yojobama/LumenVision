@@ -169,6 +169,17 @@ namespace Server
             return id;
         }
 
+        // Gives an AprilTag sink explicit camera intrinsics, for a source with no calibration of its own (a video or image file, such as a rendered
+        // test video). A camera source's detectors are refreshed from its saved calibration (RefreshDetectorCalibrations), which replaces this.
+        public void SetApriltagCalibration(int sinkId, CameraCalibrationResult calibration)
+        {
+            Sink sink = GetSinkById(sinkId) ?? throw Server.Web.ApiException.NotFound($"no sink with id {sinkId}");
+            if (sink.Type != SinkType.ApriltagSink) throw Server.Web.ApiException.BadRequest($"sink {sinkId} is not an AprilTag sink");
+            if (!(calibration.fx > 0 && calibration.fy > 0) || calibration.imageWidth <= 0 || calibration.imageHeight <= 0)
+                throw Server.Web.ApiException.BadRequest("the focal lengths and the image size must be positive");
+            ManagerWrapper.Instance.SetApriltagDetectorCalibration(sinkId, calibration);
+        }
+
         // creates an ApriltagSink with an explicit backend (CPU or Vulkan) and no calibration data.
         // frameWidth/frameHeight are a hint (0 is fine); nthreads/quadDecimate <= 0 mean the backend default (see ApriltagTuning).
         public int AddApriltagSinkWithBackend(string name, double tagSize, ApriltagBackendKind backend, int frameWidth, int frameHeight,

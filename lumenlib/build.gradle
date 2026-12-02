@@ -92,6 +92,11 @@ test {
     if (System.getProperty("lumen.hil") != null) {
         systemProperty "lumen.hil", System.getProperty("lumen.hil")
     }
+    // the simulated-field test (LumenSimFieldTest) listens for a real coprocessor and runs only when given the rendered ground truth: -Dlumen.simfield.csv=...
+    for (String key : ["lumen.simfield.csv", "lumen.simfield.seconds", "lumen.simfield.layout", "lumen.simfield.port"]) {
+        if (System.getProperty(key) != null) systemProperty key, System.getProperty(key)
+    }
+    if (System.getProperty("lumen.simfield.csv") != null) testLogging.showStandardStreams = true
     if (System.getProperty("lumen.hil") != null || System.getProperty("lumen.hil.watch") != null) testLogging.showStandardStreams = true
 }
 

@@ -102,6 +102,15 @@ namespace Server.Controllers.sinks
             return Task.FromResult(ManagerWrapper.Instance.GetApriltagGpuDevices().ToList());
         }
 
+        // PUT: set the camera intrinsics of an AprilTag sink from a JSON body (Fx, Fy, Cx, Cy, DistCoeffs, ImageWidth, ImageHeight), so tags are posed.
+        // For file sources; a camera source uses its saved calibration instead.
+        [HttpPut("apriltagSink/calibration")]
+        public async Task SetCalibration([FromQuery] int sinkId)
+        {
+            var dto = await Request.ReadFromJsonAsync<CameraCalibrationResultDto>(HttpContext.RequestAborted);
+            SinkManager.Instance.SetApriltagCalibration(sinkId, dto.ToNative());
+        }
+
         // PATCH: switch an existing sink between CPU/Vulkan in place, keeping its id, settings and bindings.
         // nthreads/quadDecimate/refineEdges/refineMode are optional; when omitted the current tuning is carried over.
         [HttpPatch("apriltagSink/backend")]
