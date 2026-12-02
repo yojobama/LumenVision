@@ -116,4 +116,35 @@ public class RebuiltNetworkTablesSinkTests
         NetworkTablesControlService.ForgetSink(4343);
         NetworkTablesControlService.ApplyForgottenSinks();
     }
+
+    // Regression: a graph profile deletes every sink and restores them under their old ids; the control service kept "node 7 is already named
+    // front" for the deleted sink, so the restored sink was never given its node names and published no results.
+    [Fact]
+    public void DeletingANetworkTablesSinkMakesTheControlServiceForgetItsAliases()
+    {
+        DeviceSettingsData original = DeviceSettings.Instance.Data;
+        int id = -1;
+        bool deleted = false;
+        try
+        {
+            DeviceSettings.Instance.Replace(new DeviceSettingsData
+            {
+                NetworkTables = new NetworkTablesSettings { Mode = "server", ServerAddress = "127.0.0.1", Port = 5898, RootTable = "forget" },
+            });
+            id = SinkManager.Instance.AddNetworkTablesSinkFromSettings("nt");
+            NetworkTablesControlService.RecordAppliedAliasForTest(id, 7, "front");
+            Assert.True(NetworkTablesControlService.HasAppliedAlias(id, 7));
+
+            SinkManager.Instance.DeleteSink(id);
+            deleted = true;
+            NetworkTablesControlService.ApplyForgottenSinks();
+
+            Assert.False(NetworkTablesControlService.HasAppliedAlias(id, 7));
+        }
+        finally
+        {
+            if (id >= 0 && !deleted) SinkManager.Instance.DeleteSink(id);
+            DeviceSettings.Instance.Replace(original);
+        }
+    }
 }
