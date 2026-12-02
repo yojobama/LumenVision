@@ -9,6 +9,11 @@
 #include <iterator>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
+#include <windows.h>
+#include <timeapi.h>
+#pragma comment(lib, "winmm.lib")
+#endif
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -303,6 +308,10 @@ TEST_CASE("a recording measures the source's frame rate and drops a stale first 
 	const std::string logFile = (std::filesystem::temp_directory_path() / "lumencore-test-record-measured.log").string();
 	std::filesystem::remove(logFile, ignored);
 
+#ifdef _WIN32
+	// Windows sleeps in 15.6 ms ticks unless asked otherwise, which makes the 15 ms pacing below (and the sink's wake-ups) ragged enough to drop frames
+	struct FineTimer { FineTimer() { timeBeginPeriod(1); } ~FineTimer() { timeEndPeriod(1); } } fineTimer;
+#endif
 	auto logger = std::make_shared<Logger>(logFile);
 	RecordSinkConfig config;
 	config.dstFolder = folder.string();

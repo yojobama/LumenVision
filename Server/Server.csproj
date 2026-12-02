@@ -35,6 +35,9 @@
     <LumenCoreConfigTitle Condition="'$(Configuration)'!='Release'">Debug</LumenCoreConfigTitle>
 
     <LumenCorePreset Condition="'$(LumenCorePreset)'==''">$(LumenCorePresetBase)-$(LumenCoreConfigLower)</LumenCorePreset>
+    <!-- The CMake build preset to run before building; defaults to the configure preset's own name (a configure preset such as windows-x64-vs that
+         serves both configurations can name a build preset per configuration, e.g. -p:LumenCoreBuildPreset=windows-x64-vs-release) -->
+    <LumenCoreBuildPreset Condition="'$(LumenCoreBuildPreset)'==''">$(LumenCorePreset)</LumenCoreBuildPreset>
     <LumenCoreStageDir>$(MSBuildThisFileDirectory)..\out\build\$(LumenCorePreset)\stage\$(LumenCoreConfigTitle)</LumenCoreStageDir>
   </PropertyGroup>
 
@@ -109,7 +112,7 @@
       <LumenCoreConfigured>false</LumenCoreConfigured>
       <LumenCoreConfigured Condition="Exists('$(MSBuildThisFileDirectory)..\out\build\$(LumenCorePreset)\CMakeCache.txt')">true</LumenCoreConfigured>
     </PropertyGroup>
-    <Exec Command="cmake --build --preset $(LumenCorePreset)"
+    <Exec Command="cmake --build --preset $(LumenCoreBuildPreset)"
           WorkingDirectory="$(MSBuildThisFileDirectory).."
           Condition="'$(CMakeCheckExitCode)'=='0' And '$(LumenCoreConfigured)'=='true'" />
     <Warning Text="cmake not found on PATH; using whatever LumenCore build already exists for preset '$(LumenCorePreset)'."

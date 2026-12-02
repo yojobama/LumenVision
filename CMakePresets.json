@@ -177,6 +177,7 @@
         { "name": "windows-x64-debug",   "configurePreset": "windows-x64-debug",   "configuration": "Debug" },
         { "name": "windows-x64-release", "configurePreset": "windows-x64-release", "configuration": "Release" },
         { "name": "windows-x64-vs",      "configurePreset": "windows-x64-vs",      "configuration": "Debug" },
+        { "name": "windows-x64-vs-release", "configurePreset": "windows-x64-vs",   "configuration": "Release" },
         { "name": "wsl-x64-debug",       "configurePreset": "wsl-x64-debug",       "configuration": "Debug" },
         { "name": "wsl-x64-release",     "configurePreset": "wsl-x64-release",     "configuration": "Release" },
         { "name": "pi-arm64-debug",      "configurePreset": "pi-arm64-debug",      "configuration": "Debug" },
