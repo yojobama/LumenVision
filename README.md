@@ -62,6 +62,12 @@ project that builds LumenCore for you.
    an hour or more, longer on the Pi's cores. From Windows, `scripts/install-deps.ps1 -Target wsl|pi` runs it over WSL or
    SSH. **LumenCore requires OpenCV 5.1 or later.** On native Windows the dependencies are built or unpacked by hand; copy
    `CMakeUserPresets.json.example` to `CMakeUserPresets.json` and point it at them (OpenCV, ONNX Runtime, WPILib, vcpkg).
+   A Windows build that was run end to end: OpenCV 5.1 built with MSVC from the same source as on Linux (Ninja, Release,
+   `-DBUILD_opencv_gapi=OFF -DENABLE_SIMD=OFF`; a Release-only OpenCV means a Release-only LumenCore), the vcpkg packages
+   (nlohmann-json, openssl, libdatachannel, pthreads, ffmpeg), the ONNX Runtime release zip and the WPILib native zips, then
+   `cmake --preset windows-x64-vs -DOpenCV_DIR=... -DLUMEN_WITH_ONNX=ON -DONNXRUNTIME_ROOT=... -DLUMEN_BUILD_TESTS=ON`,
+   `cmake --build out/build/windows-x64-vs --config Release`, and `dotnet build Server -c Release
+   -p:LumenCorePreset=windows-x64-vs -p:LumenCoreBuildPreset=windows-x64-vs-release`.
 2. **LumenCore:** `cmake --preset wsl-x64-release && cmake --build --preset wsl-x64-release`. The library lands in
    `out/build/<preset>/stage/<config>/`. `-DLUMEN_TARGET_CPU=cortex-a76.cortex-a55` tunes an arm64 build for the RK3588.
 3. **Server:** `dotnet build Server -c Release` (or `dotnet publish -r linux-arm64`). It runs `cmake --build --preset`
