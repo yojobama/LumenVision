@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Gauge, Wifi, WifiOff, Thermometer, Cpu, HardDrive, MemoryStick, Circle, Square } from 'lucide-react';
-import { useStateSocket } from '../hooks/useStateSocket';
+import { useSnapshot } from '../hooks/StateContext';
 import { ApiService } from '../services/ApiService';
 import { sinkTypeName } from '../graph/model';
 import { AcceleratorCards } from '../components/AcceleratorCards';
@@ -11,7 +11,7 @@ const api = new ApiService();
 // Read-only per-camera FPS/latency/NT4/temperature view. FPS/latency/device stats come from
 // /ws/state; NT4 connection state is fetched over REST.
 export const MatchPage: React.FC = () => {
-  const { snapshot, connected } = useStateSocket();
+  const { snapshot, connected } = useSnapshot();
   const [nt4Status, setNt4Status] = useState<Record<number, NetworkTablesStatus>>({});
   const [togglingRecording, setTogglingRecording] = useState(false);
 

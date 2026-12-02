@@ -5,7 +5,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Plus, Camera as CameraIcon, Target } from 'lucide-react';
-import { useStateSocket } from '../hooks/useStateSocket';
+import { useSnapshot } from '../hooks/StateContext';
 import { ApiService } from '../services/ApiService';
 import { buildGraph, edgesEqual, type PipelineNode } from '../graph/model';
 import { nodeTypes } from '../graph/PipelineNode';
@@ -25,7 +25,7 @@ const api = new ApiService();
 // The pipeline graph: sources and graph-shaped sinks are nodes, edges are live bindings from
 // /ws/state, and dragging a connection performs the bind via REST.
 const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info') => void; darkMode: boolean }> = ({ onToast, darkMode }) => {
-  const { snapshot, connected } = useStateSocket();
+  const { snapshot, connected } = useSnapshot();
   const [capabilities, setCapabilities] = useState<NodeTypesResponse | null>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<PipelineNode>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
@@ -275,7 +275,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
   };
 
   return (
-    <div className="flex h-[calc(100vh-140px)] -m-6">
+    <div className="flex h-full">
       <LeftRail snapshot={snapshot} onToast={onToast} />
       {/* flex column so BottomStrip sits below the canvas without overlapping its controls */}
       <div className="flex-1 flex flex-col min-h-0">

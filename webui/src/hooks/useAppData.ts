@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Source, Sink, SystemStats, Toast, DeviceStats, NT4Defaults } from '../types';
-import { ApiService } from '../services/ApiService';
-import { useStateSocket } from './useStateSocket';
+import type { Source, Sink, SystemStats, DeviceStats } from '../types';
+import { api } from '../services/ApiService';
+import { useSnapshot } from './StateContext';
+import { useToast } from '../contexts/ToastContext';
 
 // Maps the SinkType enum ordinal to this UI's label; mirrors Server/Sink.cs (2 is reserved):
 // ApriltagSink=0, ObjectDetectionSink=1, CameraCalibrationSink=3, NetworkTablesSink=4, WebRTCSink=5,
 // StereoCalibrationSink=6, StereoDepthSink=7, DepthFusionSink=8, MjpegSink=9, RecordSink=10.
-export const mapSinkType = (type: any): string => {
+export const mapSinkType = (type: number | string): string => {
   if (typeof type === 'string') return type;
   switch (type) {
     case 0: return 'apriltag';
@@ -24,7 +25,7 @@ export const mapSinkType = (type: any): string => {
 };
 
 // Same for Server/Source.cs's SourceType: Camera=0, ImageFile=1, VideoFile=2, SinkOutput=3, Crop=4.
-const mapSourceType = (type: any): string => {
+const mapSourceType = (type: number | string): string => {
   if (typeof type === 'string') return type;
   switch (type) {
     case 0: return 'camera';
@@ -38,12 +39,10 @@ const mapSourceType = (type: any): string => {
 
 // Data comes from the /ws/state push channel (useStateSocket); the REST calls here are actions.
 export const useAppData = () => {
-  const { snapshot, connected } = useStateSocket();
+  const { snapshot, connected } = useSnapshot();
+  const showToast = useToast();
   const [streamingSinks, setStreamingSinks] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
-
-  const api = new ApiService();
 
   // derived from the latest snapshot, not stored separately
   const sources: Source[] = useMemo(() => {
@@ -109,10 +108,6 @@ export const useAppData = () => {
     showToast(`Stream error for Sink ${sinkId}: ${error}`, 'error');
   };
 
-  const showToast = (message: string, type: 'success' | 'error' | 'info') => {
-    setToast({ message, type });
-  };
-
   // "Live Preview" toggle for a Source or detector Sink; creates a dedicated WebRTCSink bound to it on first use.
   const handleTogglePreview = async (node: { id: number; name: string }) => {
     try {
@@ -135,36 +130,6 @@ export const useAppData = () => {
       setStreamingSinks(prev => new Set(prev).add(sinkId));
     } catch (error) {
       showToast(`Failed to start preview: ${error}`, 'error');
-    }
-  };
-
-  // "Publish to NetworkTables" toggle for a detector sink; creates a dedicated NetworkTablesSink on first use,
-  // reusing the connection details from Settings.
-  const handleToggleNT4Publish = async (node: { id: number; name: string }, nt4: NT4Defaults) => {
-    try {
-      const companion = sinks.find(s => s.type === 'networktables' && s.sourceId === node.id);
-      if (companion) {
-        await handleToggleSink(companion.id, !companion.isEnabled);
-        return;
-      }
-
-      if (nt4.mode === 'team' && !nt4.teamNumber) {
-        showToast('Set a NetworkTables team number in Settings first', 'error');
-        return;
-      }
-      if (nt4.mode === 'server' && !nt4.serverAddress) {
-        showToast('Set a NetworkTables server address in Settings first', 'error');
-        return;
-      }
-
-      const sinkId = nt4.mode === 'server'
-        ? await api.createNetworkTablesSinkForServer(`${node.name}-nt4`, nt4.serverAddress!, nt4.port ?? 0, nt4.rootTable)
-        : await api.createNetworkTablesSinkForTeam(`${node.name}-nt4`, nt4.teamNumber!, nt4.rootTable);
-      await api.bindSinkToSource(sinkId, node.id);
-      await api.toggleSink(sinkId, true);
-      showToast(`Publishing "${node.name}" to NetworkTables`, 'success');
-    } catch (error) {
-      showToast(`Failed to toggle NetworkTables publishing: ${error}`, 'error');
     }
   };
 
@@ -197,16 +162,13 @@ export const useAppData = () => {
     error,
     systemStats,
     deviceStats,
-    toast,
     loadData,
     stopStream,
     handleStreamError,
     showToast,
     handleToggleSink,
     handleTogglePreview,
-    handleToggleNT4Publish,
     setStreamingSinks,
-    setError,
-    setToast
+    setError
   };
 };

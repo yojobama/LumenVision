@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, NavLink, useNavigate } from 'react-router-dom';
+import { Routes, Route, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Settings,
   Sun,
@@ -20,7 +20,6 @@ import {
   Box,
   ScrollText,
 } from 'lucide-react';
-import './App.css';
 import StereoPage from './components/StereoPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -36,8 +35,8 @@ import { StereoCalibrationWizardPage } from './pages/StereoCalibrationWizardPage
 
 import type { SystemStats } from './types';
 
-import { Toast } from './components/Toast';
 import { useAppData } from './hooks/useAppData';
+import { useToast } from './contexts/ToastContext';
 
 const useDarkMode = () => {
   const [darkMode, setDarkMode] = useState(() => {
@@ -147,6 +146,7 @@ const Navigation: React.FC<{ streamingCount: number }> = ({ streamingCount }) =>
 
 function App() {
   const navigate = useNavigate();
+  const isGraph = useLocation().pathname.startsWith('/graph');
   const [darkMode, setDarkMode] = useDarkMode();
   const [logsOpen, setLogsOpen] = useState(false);
   // the backtick key opens and closes the log drawer, except while typing in a field
@@ -170,22 +170,18 @@ function App() {
     alerts,
     systemStats,
     deviceStats,
-    toast,
     loadData,
     stopStream,
     handleStreamError,
-    showToast,
     handleToggleSink,
     handleTogglePreview,
-    handleToggleNT4Publish,
     setStreamingSinks,
-    setError,
-    setToast
+    setError
   } = useAppData();
+  const showToast = useToast();
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
-    showToast('Theme updated successfully', 'success');
   };
 
   if (loading) {
@@ -203,8 +199,8 @@ function App() {
   }
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 ${darkMode ? 'dark' : ''}`}>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className={`h-screen transition-colors duration-200 ${darkMode ? 'dark' : ''}`}>
+      <div className="h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
         <Header systemStats={systemStats} darkMode={darkMode} onToggleDarkMode={toggleDarkMode} onRefresh={loadData} />
         <Navigation streamingCount={streamingSinks.size} />
 
@@ -229,7 +225,7 @@ function App() {
           </div>
         )}
 
-        <main className="p-6">
+        <main className={`flex-1 min-h-0 ${isGraph ? 'overflow-hidden' : 'overflow-auto p-6'}`}>
           <Routes>
             <Route path="/" element={
               <DashboardPage
@@ -269,8 +265,6 @@ function App() {
             <ScrollText className="w-3.5 h-3.5" />Logs
           </button>
         )}
-
-        {toast && <Toast message={toast.message} type={toast.type} onClose={()=>setToast(null)} />}
       </div>
     </div>
   );

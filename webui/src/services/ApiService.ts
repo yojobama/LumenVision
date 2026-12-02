@@ -1153,3 +1153,6 @@ export class ApiService {
   }
 
 }
+
+// The one shared instance; the class holds no per-instance state.
+export const api = new ApiService();

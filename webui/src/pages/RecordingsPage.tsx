@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Film, Download, FolderInput, Trash2, RefreshCw } from 'lucide-react';
-import { useStateSocket } from '../hooks/useStateSocket';
+import { useSnapshot } from '../hooks/StateContext';
 import { ApiService } from '../services/ApiService';
 import { sinkTypeName } from '../graph/model';
 import type { RecordSegment } from '../types';
@@ -10,7 +10,7 @@ const api = new ApiService();
 // Every RecordSink's segments in one place: snapshot from /ws/state, segment listing per sink
 // via REST.
 export const RecordingsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
-  const { snapshot, connected } = useStateSocket();
+  const { snapshot, connected } = useSnapshot();
   const [segmentsBySink, setSegmentsBySink] = useState<Record<number, RecordSegment[]>>({});
   const [promoting, setPromoting] = useState<string | null>(null);
 
