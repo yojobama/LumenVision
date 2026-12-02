@@ -14,6 +14,10 @@ jobs:
         with:
           submodules: recursive
 
+      # LumenCore is written against the vkapriltag 2.x API (single Detector, no libapriltag dependency)
+      - name: Check the vkapriltag submodule is 2.x
+        run: grep -q '#define VKAPRILTAG_VERSION_MAJOR 2' third_party/vkapriltag/apriltags_vulkan/library/include/vkapriltag/Version.h
+
       # install-deps.sh skips dependencies already present, so a cache hit avoids the from-source
       # build; keyed on the script contents
       # the cache restore (tar, as the runner user) fails on root-owned files when the runner image changes; make the cached prefixes writable first

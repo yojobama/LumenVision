@@ -24,7 +24,7 @@
                 "comment": "Pinning cl explicitly matters: MinGW's g++/ninja are ahead of any MSVC cl.exe on PATH on this machine, and an unqualified Ninja preset would silently build with the wrong compiler and the wrong ABI - confirmed by checking `Get-Command g++`/`Get-Command cl` directly. This preset still needs to be launched from an environment where cl.exe's own INCLUDE/LIB/PATH are already set (a Developer PowerShell, VS's integrated terminal, or after vcvars64.bat) - see windows-x64-vs below for a preset that doesn't require that."
             },
             "vendor": {
-                "comment": "FETCHCONTENT_TRY_FIND_PACKAGE_MODE=ALWAYS matches linux-base's rationale (see there) plus a Windows-specific reason: without it, vkapriltag's own FetchContent_MakeAvailable(apriltag) builds a *fresh* apriltag from source with library/CMakeLists.txt:43's unconditional target_compile_options(apriltag PRIVATE -std=gnu17) - a GCC/Clang-only flag cl.exe rejects outright. With this mode on, that resolves to the apriltag installed via apriltagConfig.cmake instead (an ALIAS target); LumenCore/CMakeLists.txt's target_compile_options override skips the flag for ALIAS targets, since the vkapriltag submodule is pinned to an unmodified upstream commit."
+                "comment": "FETCHCONTENT_TRY_FIND_PACKAGE_MODE=ALWAYS makes FetchContent (Catch2 in tests/) prefer an installed package over a fresh download. vkapriltag 2.0 has its own decoder and no libapriltag dependency, so the installed apriltag is the only one in the process."
             }
         },
         {
@@ -67,7 +67,7 @@
                 "FETCHCONTENT_TRY_FIND_PACKAGE_MODE": "ALWAYS"
             },
             "vendor": {
-                "comment": "Enforces 'exactly one apriltag in the system' at configure time (ROADMAP.md Phase A2's stated goal) rather than by hand discipline: vkapriltag's FetchContent_MakeAvailable(apriltag) resolves to the SAME installed apriltag::apriltag LumenCore/CMakeLists.txt finds, instead of a second private copy with identical (patched v3.4.5) content at a different path - which otherwise produces real 'redefinition of struct quad' compiler errors the moment a single translation unit reaches both (ApriltagDetector.cpp does, once LUMEN_WITH_VULKAN_APRILTAG is on: its own #include <apriltag/apriltag.h> resolves via the system install's implicit default search path regardless of this setting, while vkapriltag's headers pull in whatever FetchContent actually populated). Works with the unmodified upstream vkapriltag only because LumenCore/CMakeLists.txt overrides target_compile_options to skip ALIAS targets (target_compile_options() can't be called on an ALIAS target, which is what 'apriltag' becomes once this resolves to the installed package rather than a fresh build, and vkapriltag's library/CMakeLists.txt calls it unconditionally) - worth upstreaming a guard so the override can go."
+                "comment": "FETCHCONTENT_TRY_FIND_PACKAGE_MODE=ALWAYS makes FetchContent (Catch2 in tests/) prefer an installed package over a fresh download. vkapriltag 2.0 has its own decoder and no libapriltag dependency, so the installed apriltag is the only one in the process."
             }
         },
         {

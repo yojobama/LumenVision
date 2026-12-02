@@ -70,6 +70,8 @@ or similar) is left to the vendordep phase rather than invented here.
 
 ### A2. Move LumenCore to CMake + CMakePresets — in progress
 
+> **Update:** vkapriltag is now pinned at `v2.0.0-pre2` (single `Detector`, no libapriltag dependency, one profile-fit refinement). The LumenCore backend is ported; this item's remaining work is unrelated to that migration.
+
 `LumenCore.vcxproj` is the only component in the whole tree that is not already CMake — OpenCV,
 apriltag, vkapriltag, codec-stereo, libdatachannel and ntcore are all built by `install-deps.sh`
 with `cmake -G Ninja`. The vcxproj hardcodes `/usr/local/include;...` include lists and

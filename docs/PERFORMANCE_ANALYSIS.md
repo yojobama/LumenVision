@@ -67,11 +67,11 @@ auto quads = m_QuadDecode->Decode(...);            // CPU tail
 return m_TagDecoder->Decode(quads, ...);           // CPU tail
 ```
 
-- The library's own measurements on this exact SoC ([PERFORMANCE.md](../third_party/vkapriltag/apriltags_vulkan/PERFORMANCE.md)): **5.00ms serial vs 3.52ms with `FramePipeline`** at 1280×800 decimation 2. `FramePipeline` (GPU frame N overlapping CPU tail of frame N−1) exists in the library ([FramePipeline.h](../third_party/vkapriltag/apriltags_vulkan/library/include/vkapriltag/FramePipeline.h)) but is **not used** — VkApriltagBackend composes the three stages serially.
+- The library's own measurements on this exact SoC ([PERFORMANCE.md](../third_party/vkapriltag/apriltags_vulkan/PERFORMANCE.md)): **5.00ms serial vs 3.52ms with `FramePipeline`** at 1280×800 decimation 2. `FramePipeline` (GPU frame N overlapping CPU tail of frame N−1) was the 1.x mechanism; **vkapriltag 2.0 removed it** (and `QuadDecode`/`TagDecoder`) in favour of the single `Detector`, whose pipelined mode is `Mode::kPipelined`. VkApriltagBackend uses the synchronous mode only. *(Written against vkapriltag 1.x; figures here are not re-measured on 2.0.)*
 - Scaling the library's model to 1920×1080: GPU ≈ 560µs + 3.3µs/1k px ≈ **7.4ms** + ~1.3ms CPU tail ≈ **9ms serial**. So detection itself should be ~9ms, not 60.
 - **Threading mismatch:** `config.cpu_threads` defaults to `hardware_concurrency()` = **8**, so the QuadDecode/TagDecoder worker pool spawns 8 threads. LumenCore pins *its own* capture/sink threads to the 4 A76 cores ([CpuAffinity.cpp](../LumenCore/CpuAffinity.cpp)), but the library's pool threads are **unpinned** — the scheduler is free to park them on the 4 slow A55s (~2.5× slower) or timeshare the A76s against the pinned capture-decode thread, the detector thread, and the H264 encoder thread. Straggler A55 scheduling on the CPU tail directly lengthens the critical path.
 
-**Fix:** pass `nthreads=4` for the vkapriltag backend; pin the library's worker threads to the A76 set (or at least exclude A55s); adopt `FramePipeline` for the ~30% throughput overlap win (note: pipelining adds one frame of latency in exchange for throughput — for lowest latency, keep serial but fix threading; for headroom at 30fps+, pipeline).
+**Fix:** pass `nthreads=4` for the vkapriltag backend; pin the library's worker threads to the A76 set (or at least exclude A55s); adopt the 2.0 `Mode::kPipelined` for the ~30% throughput overlap win (note: pipelining adds one frame of latency in exchange for throughput — for lowest latency, keep serial but fix threading; for headroom at 30fps+, pipeline).
 
 ## 5. V4L2 queue can hide stale frames; timestamps are optimistic
 
