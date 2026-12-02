@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
+import { Button, Field, Input, useConfirm } from './ui';
 import type { DeviceLogSettings, LogUsage } from '../types';
-
-const api = new ApiService();
-const field = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white';
 
 const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 
@@ -15,6 +13,7 @@ export const LogRetentionSection: React.FC<{
   onToast: (m: string, t: 'success' | 'error' | 'info') => void;
 }> = ({ logs, onChange, onToast }) => {
   const [usage, setUsage] = useState<LogUsage | null>(null);
+  const confirm = useConfirm();
 
   const refresh = useCallback(() => {
     api.getLogUsage().then(setUsage).catch(() => setUsage(null));
@@ -25,7 +24,8 @@ export const LogRetentionSection: React.FC<{
   }, [refresh]);
 
   const clear = async () => {
-    if (!confirm('Erase every log on this device? Rotated copies are deleted and the current files are emptied.')) return;
+    const ok = await confirm({ title: 'Erase every log?', message: 'Rotated copies are deleted and the current files are emptied. This cannot be undone.', confirmLabel: 'Erase logs', danger: true });
+    if (!ok) return;
     try {
       const count = await api.clearLogs();
       onToast(`Cleared ${count} log files`, 'success');
@@ -36,16 +36,15 @@ export const LogRetentionSection: React.FC<{
   };
 
   const number = (label: string, key: keyof DeviceLogSettings, min: number, max: number, hint: string) => (
-    <label className="text-xs text-gray-500 dark:text-gray-400" title={hint}>
-      {label}
-      <input type="number" min={min} max={max} value={logs[key]} className={field}
+    <Field label={label} hint={hint}>
+      <Input type="number" min={min} max={max} value={logs[key]}
         onChange={e => onChange({ ...logs, [key]: Math.min(max, Math.max(min, parseInt(e.target.value) || min)) })} />
-    </label>
+    </Field>
   );
 
   return (
-    <SettingsSection title="Logs" hint="Every log call is kept; what is limited is how much history stays on disk. Saved with the other settings above.">
-      <div className="grid grid-cols-2 gap-2">
+    <SettingsSection title="Logs & storage" hint="Every log call is kept; what is limited is how much history stays on disk. The retention numbers are saved with the form at the bottom of the page; the live log viewer is the Logs button in the header.">
+      <div className="grid grid-cols-2 gap-3">
         {number('File size (MB)', 'MaxFileMb', 1, 1024, 'A log file is rotated once it reaches this size.')}
         {number('Rotated copies kept', 'FilesKept', 0, 20, 'How many older copies of LumenCore\'s and the store\'s logs are kept next to the live file.')}
         {number('Server log budget (MB)', 'ServerBudgetMb', 1, 10240, 'Everything under logs/ together; the oldest files go first.')}
@@ -56,8 +55,8 @@ export const LogRetentionSection: React.FC<{
           {usage ? `${megabytes(usage.TotalBytes)} in ${usage.Files} files (LumenCore ${megabytes(usage.CoreBytes)}, server ${megabytes(usage.ServerBytes)}, store ${megabytes(usage.DatabaseBytes)})` : 'Reading disk use...'}
         </span>
         <span className="flex gap-2">
-          <button onClick={refresh} className="px-2 py-1 bg-gray-200 dark:bg-gray-700 rounded text-xs">Refresh</button>
-          <button onClick={clear} className="px-2 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700">Clear logs</button>
+          <Button size="sm" onClick={refresh}>Refresh</Button>
+          <Button size="sm" variant="danger" onClick={clear}>Clear logs</Button>
         </span>
       </div>
     </SettingsSection>
