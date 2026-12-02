@@ -65,7 +65,9 @@ project that builds LumenCore for you.
    A Windows build that was run end to end: OpenCV 5.1 built with MSVC from the same source as on Linux (Ninja, Release,
    `-DBUILD_opencv_gapi=OFF -DENABLE_SIMD=OFF`; a Release-only OpenCV means a Release-only LumenCore), the vcpkg packages
    (nlohmann-json, openssl, libdatachannel, pthreads, ffmpeg), the ONNX Runtime release zip and the WPILib native zips, then
-   `cmake --preset windows-x64-vs -DOpenCV_DIR=... -DLUMEN_WITH_ONNX=ON -DONNXRUNTIME_ROOT=... -DLUMEN_BUILD_TESTS=ON`,
+   `scripts\configure-windows.ps1 -Preset windows-x64-vs '-DOpenCV_DIR=...' '-DLUMEN_WITH_ONNX=ON' '-DONNXRUNTIME_ROOT=...' '-DLUMEN_BUILD_TESTS=ON'`
+   (it finds the installed Visual Studio with vswhere, picks the matching generator, loads `vcvars64` for the Ninja presets, and
+   throws away a build directory whose MSVC toolset has since been updated, so no toolset version is written down anywhere),
    `cmake --build out/build/windows-x64-vs --config Release`, and `dotnet build Server -c Release
    -p:LumenCorePreset=windows-x64-vs -p:LumenCoreBuildPreset=windows-x64-vs-release`.
 2. **LumenCore:** `cmake --preset wsl-x64-release && cmake --build --preset wsl-x64-release`. The library lands in
