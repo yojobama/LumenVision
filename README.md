@@ -106,8 +106,9 @@ A manual `workflow_dispatch` run builds the same artefacts without publishing; i
 To update a running board, upload the `.deb` on the **Settings** page (it is checked, then installed by a systemd unit that
 survives the server restarting), or `sudo dpkg -i lumenvision-backend_*_arm64.deb`. `scripts/deploy.ps1` is the older
 route for a development board: it publishes the server self-contained for `linux-arm64`, builds the WebUI and copies both,
-with a `libLumenCore.so` built on the Pi, to `/opt/lumenvision`. The unit `Conflicts=photonvision.service`, since both want
-exclusive access to the same cameras.
+with a `libLumenCore.so` built on the Pi, to `/opt/lumenvision`. LumenVision can run beside
+PhotonVision on the same board: the unit no longer conflicts with `photonvision.service`, but both want exclusive access to
+a camera, so the server logs a warning and the WebUI shows an alert when PhotonVision is running.
 
 ## NetworkTables
 
@@ -173,7 +174,8 @@ the simulation), so a team migrating changes its imports:
   in the WPILib "Manage Vendor Libraries" dialog.
 - **Install from a checkout:** `cd lumenlib && ./gradlew installIntoRobot` publishes to `lumenlib/build/maven-repo` and
   writes `robot/vendordeps/lumenlib.json` pointing at it (git-ignored). `robot/` is an example project: see
-  `subsystems/VisionSubsystem.java` (the native API) and `PhotonCompatVisionSubsystem.java` (PhotonLib names).
+  `subsystems/VisionSubsystem.java` (the native API), `PhotonCompatVisionSubsystem.java` (PhotonLib names) and
+  `CoprocessorSubsystem.java` (board status and graph control).
 - **Simulation:** `org.lumenvision.lib.sim` has `LumenSim` (the world: tags, targets, the robot and its cameras),
   `LumenCameraSim`, `LumenCameraProperties` (with presets such as `OV9281_1280_800()`), `LumenSimTarget` and
   `LumenTargetModel`. It has no PhotonVision dependency. A simulated camera projects targets through a pinhole model and
@@ -186,6 +188,14 @@ the simulation), so a team migrating changes its imports:
 - **Hardware in the loop:** no code is needed. Point the real coprocessor at the simulation's NT server
   (`createForServer`) and the robot code sees real detections in simulation.
 - **Tests:** `cd lumenlib && ./gradlew test` (an in-process NT server and ntcore's JNI, unpacked from WPILib's native zips).
+
+## Graph profiles
+
+A graph profile is a saved copy of the whole graph (`graph-profiles/` ships examples). Over HTTP:
+`GET /api/graphProfile/list`, `POST /api/graphProfile/saveCurrentAs`, `POST /api/graphProfile/activate?name=` and
+`GET /api/graphProfile/active` (the profile the board is running, tracked by `ActiveGraphMarker`). Robot code uses
+`LumenCoprocessorControl.listGraphs/getActiveGraph/activateGraph/useGraph`. `LumenGraph` and `LumenBoardStatus` read the graph and board health, and `LumenCoprocessor.getLibraryVersion/getVersionMatch/describeVersions`
+tell you whether the library and the coprocessor agree.
 
 ## Calibration
 
@@ -225,7 +235,7 @@ pinned to tag `v2.0.0-pre2`); Vulkan falls back to CPU when no usable device exi
 - **Frame ingest**: pooled grey frames are page-aligned so a GPU with `VK_EXT_external_memory_host` reads them in place
   (`ingestMode` is `host-import`; `LUMEN_APRILTAG_FRAME_IMPORT=0` forces the upload path). The Orange Pi's Mali driver does not
   offer that extension, but its unified memory already takes the frame as a direct write, so it reports `copy`.
-- **vkapriltag 1.10** turns its accuracy work on by default (a profile-fit edge refinement, retries for quads with a grey
+- **vkapriltag 1.10** (historical; the repo now pins **2.0.0-pre2**, which has a single profile-fit refinement and no refine modes) turned its accuracy work on by default (a profile-fit edge refinement, retries for quads with a grey
   margin or fitted a cell too far out, a third corrected bit, per-family limits, early rejection of dark quads, block-averaging
   decimation, a noise-adaptive contrast floor) and is faster; each can be switched off with an environment variable
   (for example `APRILTAG_VK_BOX_DECIMATE=0`; see the library's CHANGELOG). Measurements are under [Performance](#performance).
@@ -404,8 +414,8 @@ robot network or put it behind something that authenticates.
 ## Performance
 
 On the Orange Pi 5 Plus (RK3588, Mali-G610), with the harness in `docs/research/hw-accel/profiles/harness/` (Vulkan detectors with
-the ultrafast refine preset, `probeMargin` 4), release `imagetest42` (vkapriltag 1.9.0, OpenCV 5.0) against the current
-branch (vkapriltag 1.10.1, OpenCV 5.1):
+the ultrafast refine preset, `probeMargin` 4), release `imagetest42` (vkapriltag 1.9.0, OpenCV 5.0) against a later
+branch (vkapriltag 1.10.1, OpenCV 5.1; these predate the move to vkapriltag 2.0.0-pre2 and have not been re-measured):
 
 | workload | detect time | service CPU | GPU load |
 |---|---|---|---|
