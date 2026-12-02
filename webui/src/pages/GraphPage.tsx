@@ -8,16 +8,16 @@ import { Plus, Camera as CameraIcon, Target } from 'lucide-react';
 import { useSnapshot } from '../hooks/StateContext';
 import { api } from '../services/ApiService';
 import { buildGraph, edgesEqual, type PipelineNode } from '../graph/model';
-import { nodeTypes } from '../graph/PipelineNode';
 import { graphPositions } from '../graph/positionStore';
-import { edgeTypes, type BoundEdgeData } from '../graph/BoundEdge';
+import { type BoundEdgeData } from '../graph/BoundEdge';
+import { nodeTypes, edgeTypes } from '../graph/flowTypes';
 import { Inspector } from '../graph/Inspector';
 import { GraphProfileBar } from '../graph/GraphProfileBar';
 import { BottomStrip } from '../graph/BottomStrip';
 import { AddSourceModal } from '../components/AddSourceModal';
 import { AddSinkModal } from '../components/AddSinkModal';
 import { deleteNode, duplicateNode } from '../graph/nodeActions';
-import { useConfirm } from '../components/ui';
+import { useConfirm, useChoose } from '../components/ui';
 import type { AddSinkOptions, NodeTypesResponse, CameraHardwareInfo } from '../types';
 
 // The pipeline graph: sources and graph-shaped sinks are nodes, edges are live bindings from
@@ -32,6 +32,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
   const [showAddSource, setShowAddSource] = useState(false);
   const [showAddSink, setShowAddSink] = useState(false);
   const confirm = useConfirm();
+  const choose = useChoose();
 
   useEffect(() => {
     api.getNodeTypeCapabilities().then(setCapabilities).catch(() => onToast('Failed to load node capabilities', 'error'));
@@ -121,8 +122,9 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
         const targetNode = nodes.find(n => n.id === connection.target);
         if (targetNode?.data.capability?.SourceRoles) {
           // stereo sink: ask which role this connection fills
-          const role = prompt(`Bind as "left" or "right" camera?`, 'left');
-          if (role !== 'left' && role !== 'right') return;
+          const picked = await choose({ title: 'Bind this camera as the…', message: 'A stereo sink needs a left and a right camera.', choices: ['Left camera', 'Right camera'] });
+          if (!picked) return;
+          const role = picked === 'Left camera' ? 'left' : 'right';
           // the bind call needs both ids: reuse the already-bound role, if any, as the other side
           const existingEdge = edges.find(e => e.target === connection.target);
           const existingSourceId = existingEdge ? Number(existingEdge.source.split('-')[1]) : undefined;
@@ -145,7 +147,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
     } catch {
       onToast('Failed to connect - check the connection is valid for these node types', 'error');
     }
-  }, [nodes, edges, onToast]);
+  }, [nodes, edges, onToast, choose]);
 
   // Detaches what an edge draws. Edge ids come from graph/model.ts: "<sink>" (one source), "<sink>-left"/"-right" (stereo cameras;
   // the server unbinds both) and "<sink>-depth" (a DepthFusionSink's depth source).
@@ -268,11 +270,11 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
   };
 
   return (
-    <div className="flex h-full">
+    <div className="relative flex h-full">
       {/* flex column so BottomStrip sits below the canvas without overlapping its controls */}
       <div className="flex-1 flex flex-col min-h-0">
         <div className="flex-1 relative min-h-0">
-          <div className="absolute top-4 left-4 z-10 flex gap-2">
+          <div className="absolute top-4 left-4 right-4 z-10 flex flex-wrap gap-2 pointer-events-none [&>*]:pointer-events-auto">
             <button onClick={() => setShowAddSource(true)} className="px-3 py-2 bg-blue-600 text-white rounded shadow hover:bg-blue-700 flex items-center gap-2 text-sm">
               <CameraIcon className="w-4 h-4" /><Plus className="w-3 h-3" />Source
             </button>

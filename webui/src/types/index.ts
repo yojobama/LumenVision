@@ -1,28 +1,3 @@
-// Types
-export interface Source {
-  id: number;
-  name: string;
-  type: string;
-  status: 'active' | 'inactive' | 'error';
-  lastUpdate?: Date;
-  filePath?: string; // For video/image file sources
-  fps?: number; // For video file sources
-  cameraHardwareInfo?: CameraHardwareInfo; // For camera sources
-}
-
-export interface Sink {
-  id: number;
-  name: string;
-  type: string;
-  status: 'active' | 'inactive' | 'error';
-  isStreaming?: boolean;
-  lastUpdate?: Date;
-  sourceId?: number;
-  // stereo sinks only: sourceId is the LEFT camera, this is the RIGHT one
-  source2Id?: number;
-  isEnabled?: boolean; // Track whether sink is enabled/disabled
-}
-
 // mirrors Server/Dtos.cs's CameraHardwareInfoDto (PascalCase)
 export interface CameraHardwareInfo {
   Name: string;
@@ -153,17 +128,6 @@ export interface NT4Defaults {
   rootTable: string;
 }
 
-export interface SystemStats {
-  sources: number;
-  sinks: number;
-  activeStreams: number;
-  uptime: string;
-  serverStatus: 'online' | 'offline' | 'error';
-  cpuUsage?: number;
-  ramUsage?: number;
-  diskUsage?: number;
-}
-
 export interface Settings {
   serverUrl: string;
   nt4: NT4Defaults;
@@ -201,14 +165,6 @@ export interface ToastProps {
   message: string;
   type: 'success' | 'error' | 'info';
   onClose: () => void;
-}
-
-// Device monitoring types, sourced from /ws/state's WsDeviceStats; ramUsage is in megabytes.
-export interface DeviceStats {
-  cpuUsage: number;
-  ramUsage: number;
-  diskUsage: number;
-  accelerators: AcceleratorInfo[];
 }
 
 // --- Stereo depth ---
@@ -340,7 +296,7 @@ export interface NodeProfile {
 
 // mirrors Server/Sink.cs
 export interface WsSink {
-  Type: number; // SinkType ordinal - see mapSinkType in hooks/useAppData.ts for the string labels
+  Type: number; // SinkType ordinal - see sinkTypeName in graph/model.ts
   Id: number;
   Name: string;
   Source: WsSource | null;

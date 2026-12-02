@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { usePolling } from '../hooks/usePolling';
 import { api } from '../services/ApiService';
 import type { NodeProfile, StageStat } from '../types';
 
@@ -22,6 +23,7 @@ const ms = (value: number) => (value >= 100 ? value.toFixed(0) : value >= 10 ? v
 export const TimingSection: React.FC<{ nodeId: number }> = ({ nodeId }) => {
   const [stages, setStages] = useState<StageStat[] | null>(null);
   const [open, setOpen] = useState(false);
+  const loadRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!open) return;
@@ -30,9 +32,10 @@ export const TimingSection: React.FC<{ nodeId: number }> = ({ nodeId }) => {
       .then((nodes: NodeProfile[]) => { if (!cancelled) setStages(nodes.find(n => n.Id === nodeId)?.Stages ?? []); })
       .catch(() => { if (!cancelled) setStages(null); });
     load();
-    const timer = setInterval(load, 2000);
-    return () => { cancelled = true; clearInterval(timer); };
+    loadRef.current = load;
+    return () => { cancelled = true; };
   }, [nodeId, open]);
+  usePolling(() => loadRef.current(), 2000, open);
 
   const sorted = (stages ?? []).slice().sort((a, b) => stageOrder(a.Stage) - stageOrder(b.Stage) || a.Stage.localeCompare(b.Stage));
   const slowest = Math.max(0.001, ...sorted.filter(s => s.Stage !== 'interval').map(s => s.MeanMs));

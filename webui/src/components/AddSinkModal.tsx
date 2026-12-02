@@ -4,6 +4,9 @@ import { Modal } from './Modal';
 import type { AddSinkOptions, Model } from '../types';
 import { api } from '../services/ApiService';
 import { ThresholdFields } from './ThresholdFields';
+import { ModelUploadFields } from './ModelUploadFields';
+import { emptyModelDraft, modelDraftValid } from './modelDraft';
+import type { ModelDraft } from './modelDraft';
 import { StereoDepthForm, DepthFusionForm } from './StereoSinkForms';
 
 export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAdd: (name: string, type: string, options?: AddSinkOptions) => void; }> = ({ isOpen, onClose, onAdd }) => {
@@ -19,13 +22,9 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelId, setModelId] = useState<number | ''>('');
   const [uploadingNewModel, setUploadingNewModel] = useState(false);
-  const [newModelName, setNewModelName] = useState('');
-  const [newModelVariant, setNewModelVariant] = useState(0); // 0 = YOLOv8, 1 = YOLOv11
-  const [newModelInputSize, setNewModelInputSize] = useState(640);
+  const [draft, setDraft] = useState<ModelDraft>(emptyModelDraft);
   // cutoffs for the detector (and, for an uploaded model, its defaults); null until the user touches them = the model's own
   const [thresholds, setThresholds] = useState<{ confThreshold: number; nmsThreshold: number } | null>(null);
-  const [newModelFile, setNewModelFile] = useState<File | null>(null);
-  const [newModelLabelsFile, setNewModelLabelsFile] = useState<File | null>(null);
 
   const resetForm = () => {
     setName('');
@@ -34,12 +33,8 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
     setApriltagBackend(0);
     setModelId('');
     setUploadingNewModel(false);
-    setNewModelName('');
-    setNewModelVariant(0);
-    setNewModelInputSize(640);
+    setDraft(emptyModelDraft());
     setThresholds(null);
-    setNewModelFile(null);
-    setNewModelLabelsFile(null);
   };
 
   // Refresh the model list each time the dialog opens on Object Detection.
@@ -65,7 +60,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
     if (!name.trim()) return false;
     if (type === 'ApriltagSink') return tagSize > 0;
     if (type === 'object') {
-      if (uploadingNewModel) return !!newModelName.trim() && !!newModelFile;
+      if (uploadingNewModel) return modelDraftValid(draft);
       return modelId !== '';
     }
     return true;
@@ -80,7 +75,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
       options = { tagSize, backend: apriltagBackend };
     } else if (type === 'object') {
       options = uploadingNewModel
-        ? { newModel: { name: newModelName.trim(), variant: newModelVariant, inputSize: newModelInputSize, confThreshold: thresholds?.confThreshold ?? 0.25, nmsThreshold: thresholds?.nmsThreshold ?? 0.45, modelFile: newModelFile!, labelsFile: newModelLabelsFile ?? undefined } }
+        ? { newModel: { name: draft.name.trim(), variant: draft.variant, inputSize: draft.inputSize, confThreshold: draft.confThreshold, nmsThreshold: draft.nmsThreshold, modelFile: draft.modelFile!, labelsFile: draft.labelsFile ?? undefined } }
         : { modelId: modelId as number, ...(thresholds ?? {}) };
     }
 
@@ -195,39 +190,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
                     </button>
                   )}
                 </div>
-                <input
-                  type="text"
-                  value={newModelName}
-                  onChange={(e) => setNewModelName(e.target.value)}
-                  placeholder="Model name"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white"
-                />
-                <select
-                  value={newModelVariant}
-                  onChange={(e) => setNewModelVariant(parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white"
-                >
-                  <option value={0}>YOLOv8</option>
-                  <option value={1}>YOLOv11</option>
-                </select>
-                <div className="grid grid-cols-1 gap-2">
-                  <label className="block text-xs text-gray-500 dark:text-gray-400">Input size (px; what the network was exported with)
-                    <input type="number" min={32} step={32} value={newModelInputSize} onChange={(e) => setNewModelInputSize(parseInt(e.target.value) || 640)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white" />
-                  </label>
-                  <ThresholdFields confThreshold={thresholds?.confThreshold ?? 0.25} nmsThreshold={thresholds?.nmsThreshold ?? 0.45} onChange={setThresholds} />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Model weights (.onnx or .rknn)</label>
-                  <input type="file" accept=".onnx,.rknn" onChange={(e) => setNewModelFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-sm text-gray-700 dark:text-gray-300" />
-                  <p className="text-xs text-gray-400 mt-1">The backend (ONNX Runtime or RKNN/NPU) is picked automatically from the file extension. A .rknn export is produced offline (rknn-toolkit2, on an x86 host) - there's no on-device converter.</p>
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Class labels (optional, one per line)</label>
-                  <input type="file" accept=".txt" onChange={(e) => setNewModelLabelsFile(e.target.files?.[0] ?? null)}
-                    className="w-full text-sm text-gray-700 dark:text-gray-300" />
-                </div>
+                <ModelUploadFields draft={draft} onChange={setDraft} />
               </>
             )}
           </div>

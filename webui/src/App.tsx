@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, NavLink, useLocation } from 'react-router-dom';
 import {
   Settings,
   Sun,
@@ -24,12 +24,11 @@ import { MediaPage } from './pages/MediaPage';
 import { ModelsPage } from './pages/ModelsPage';
 import { CalibrationPage } from './pages/CalibrationPage';
 import { CalibrationWizardPage } from './pages/CalibrationWizardPage';
-import { StereoCalibrationWizardPage } from './pages/StereoCalibrationWizardPage';
 
-import { useAppData } from './hooks/useAppData';
 import { useSnapshot } from './hooks/StateContext';
 import { Button } from './components/ui';
 import { LogPanel } from './components/LogPanel';
+import { sinkTypeName } from './graph/model';
 import type { LogPanelTab } from './components/LogPanel';
 import { useToast } from './contexts/ToastContext';
 
@@ -126,10 +125,9 @@ const Navigation: React.FC<{ streamingCount: number }> = ({ streamingCount }) =>
 );
 
 function App() {
-  const navigate = useNavigate();
   const isGraph = useLocation().pathname.startsWith('/graph');
   const [darkMode, setDarkMode] = useDarkMode();
-  const { connected } = useSnapshot();
+  const { snapshot, connected } = useSnapshot();
   const [logsOpen, setLogsOpen] = useState(false);
   const [logsTab, setLogsTab] = useState<LogPanelTab>('logs');
   // the backtick key opens and closes the log drawer, except while typing in a field
@@ -144,18 +142,11 @@ function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const {
-    sources,
-    sinks,
-    streamingSinks,
-    loading,
-    alerts,
-    stopStream,
-    handleStreamError,
-    handleToggleSink,
-    handleTogglePreview,
-    setStreamingSinks
-  } = useAppData();
+  const alerts = snapshot?.Alerts ?? [];
+  // the Dashboard's badge: how many live previews are streaming
+  const streamingCount = (snapshot?.Sinks ?? []).filter(s => sinkTypeName(s.Sink.Type) === 'WebRTCSink' && s.IsRunning).length;
+  // true only until the first snapshot; the last one is kept across reconnects
+  const loading = snapshot === null;
   const showToast = useToast();
 
   const toggleDarkMode = () => {
@@ -188,24 +179,11 @@ function App() {
           onToggleLogs={() => setLogsOpen(open => !open)}
           onShowAlerts={() => { setLogsTab('alerts'); setLogsOpen(true); }}
         />
-        <Navigation streamingCount={streamingSinks.size} />
+        <Navigation streamingCount={streamingCount} />
 
         <main className={`flex-1 min-h-0 ${isGraph ? 'overflow-hidden' : 'overflow-auto p-6'}`}>
           <Routes>
-            <Route path="/" element={
-              <DashboardPage
-                streamingSinks={streamingSinks}
-                sources={sources}
-                sinks={sinks}
-                onStopAllStreams={()=>setStreamingSinks(new Set())}
-                onStopStream={stopStream}
-                onStreamError={handleStreamError}
-                onTogglePreview={handleTogglePreview}
-                onGoToSinks={()=>navigate('/graph')}
-                onGoToSources={()=>navigate('/graph')}
-                onToggleSink={handleToggleSink}
-              />
-            } />
+            <Route path="/" element={<DashboardPage />} />
             <Route path="/graph" element={<GraphPage onToast={showToast} darkMode={darkMode} />} />
             <Route path="/media/*" element={<MediaPage />} />
             {/* the old addresses keep working */}
@@ -215,9 +193,9 @@ function App() {
             <Route path="/snapshots" element={<Navigate to="/media/snapshots" replace />} />
             <Route path="/models" element={<ModelsPage onToast={showToast} />} />
             <Route path="/settings" element={<SettingsPage onToast={showToast} />} />
-            <Route path="/calibration" element={<CalibrationPage sources={sources} onToast={showToast} />} />
-            <Route path="/calibration/stereo/:sessionId" element={<StereoCalibrationWizardPage onToast={showToast} />} />
-            <Route path="/calibration/camera/:sessionId" element={<CalibrationWizardPage onToast={showToast} />} />
+            <Route path="/calibration" element={<CalibrationPage onToast={showToast} />} />
+            <Route path="/calibration/stereo/:sessionId" element={<CalibrationWizardPage mode="stereo" />} />
+            <Route path="/calibration/camera/:sessionId" element={<CalibrationWizardPage mode="camera" />} />
           </Routes>
         </main>
 

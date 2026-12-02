@@ -1,152 +1,120 @@
 import React from 'react';
-import {
-  Camera,
-  Target,
-    MonitorSpeaker,
-  Activity,
-  StopCircle,
-  PlayCircle,
-  ExternalLink,
-} from 'lucide-react';
-import type { Source, Sink } from '../types';
+import { Camera, Target, Activity, MonitorSpeaker, StopCircle, PlayCircle, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useSnapshot } from '../hooks/StateContext';
+import { useSinkActions } from '../hooks/useSinkActions';
+import { useToast } from '../contexts/ToastContext';
+import { sinkTypeName, sourceTypeName } from '../graph/model';
 import { StreamView } from '../components/StreamView';
 import { SystemStatsCards } from '../components/SystemStatsCards';
 import { CamerasTable } from '../components/CamerasTable';
 import { ToggleSwitch } from '../components/ToggleSwitch';
+import { Button, Card, EmptyState, Page, Spinner } from '../components/ui';
 
-export const DashboardPage: React.FC<{
-  streamingSinks: Set<number>;
-  sources: Source[];
-  sinks: Sink[];
-  onStopAllStreams: () => void;
-  onStopStream: (id: number) => void;
-  onStreamError: (id: number, error: string) => void;
-  onTogglePreview: (node: { id: number; name: string }) => void;
-  onGoToSinks: () => void;
-  onGoToSources: () => void;
-  onToggleSink: (id: number, enabled: boolean) => void;
-}> = ({ streamingSinks, sources, sinks, onStopAllStreams, onStopStream, onStreamError, onTogglePreview, onGoToSinks, onGoToSources, onToggleSink }) => {
-  // WebRTC/NetworkTables sinks are auto-created by the preview/publish toggles, so they are omitted
-  const visibleSinks = sinks.filter(s => s.type !== 'webrtc' && s.type !== 'networktables');
+// Sinks the UI creates for you (preview, NT4 publish) are not listed; they are controlled from the node they belong to.
+const HIDDEN_SINKS = new Set(['WebRTCSink', 'NetworkTablesSink']);
+const SOURCE_LABEL: Record<string, string> = { Camera: 'camera', ImageFile: 'image file', VideoFile: 'video file', SinkOutput: 'sink output', Crop: 'crop' };
+
+const OpenInGraph: React.FC = () => {
+  const navigate = useNavigate();
   return (
-  <div className="space-y-6">
-    <SystemStatsCards />
+    <Button size="sm" variant="ghost" onClick={() => navigate('/graph')} className="text-blue-600 dark:text-blue-400">
+      Open in graph <ExternalLink className="w-3 h-3" aria-hidden="true" />
+    </Button>
+  );
+};
 
-    <CamerasTable />
+export const DashboardPage: React.FC = () => {
+  const { snapshot, connected } = useSnapshot();
+  const toast = useToast();
+  const actions = useSinkActions();
+  const navigate = useNavigate();
+  if (!snapshot) return <Spinner label={connected ? 'Waiting for the first state snapshot' : 'Connecting to the coprocessor'} />;
 
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Sources Widget */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Camera className="w-5 h-5 text-blue-600" />Recent Sources</h2>
-          <button onClick={onGoToSources} className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1">Open in graph <ExternalLink className="w-3 h-3" /></button>
-        </div>
-        {sources.length === 0 ? (
-          <div className="text-center py-8">
-            <Camera className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-            <p className="text-gray-500 dark:text-gray-400">No sources available</p>
-            <button onClick={onGoToSources} className="mt-2 text-blue-600 hover:text-blue-700 text-sm">Add your first source</button>
-          </div>
-        ) : (
-          <div className="space-y-3 max-h-64 overflow-y-auto">
-            {sources.slice(0,4).map(source => (
-              <div key={source.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="flex items-center gap-3">
+  const visibleSinks = snapshot.Sinks.filter(s => !HIDDEN_SINKS.has(sinkTypeName(s.Sink.Type)));
+  const previews = snapshot.Sinks.filter(s => sinkTypeName(s.Sink.Type) === 'WebRTCSink');
+  const live = previews.filter(s => s.IsRunning);
+
+  return (
+    <Page>
+      <SystemStatsCards />
+      <CamerasTable />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card title="Sources" actions={<OpenInGraph />}>
+          {snapshot.Sources.length === 0 ? (
+            <EmptyState icon={Camera} title="No sources yet" action={<Button variant="primary" onClick={() => navigate('/graph')}>Add one in the graph</Button>} />
+          ) : (
+            <div className="space-y-3 max-h-64 overflow-y-auto">
+              {snapshot.Sources.map(source => (
+                <div key={source.Id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div>
-                    <p className="font-medium text-gray-900 dark:text-white">{source.name}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{source.type}</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{source.Name || `Source ${source.Id}`}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{SOURCE_LABEL[sourceTypeName(source.Type)] ?? 'source'}</p>
                   </div>
+                  <span className="text-xs text-gray-400">#{source.Id}</span>
                 </div>
-                <div className="text-xs text-gray-400">ID: {source.id}</div>
-              </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card title="Processing sinks" actions={<OpenInGraph />}>
+          {visibleSinks.length === 0 ? (
+            <EmptyState icon={Target} title="No sinks yet" action={<Button variant="primary" onClick={() => navigate('/graph')}>Add one in the graph</Button>} />
+          ) : (
+            <div className="space-y-3 max-h-64 overflow-y-auto">
+              {visibleSinks.map(({ Sink: sink, IsRunning }) => {
+                const preview = previews.find(p => p.Sink.Source?.Id === sink.Id);
+                const previewing = preview?.IsRunning ?? false;
+                return (
+                  <div key={sink.Id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <div>
+                      <p className="font-medium text-gray-900 dark:text-white">{sink.Name || `Sink ${sink.Id}`}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{sinkTypeName(sink.Type)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ToggleSwitch enabled={IsRunning} onChange={enabled => actions.setEnabled(sink.Id, enabled)} />
+                      {previewing && <span className="px-2 py-1 bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 rounded text-xs font-medium">LIVE</span>}
+                      <button onClick={() => actions.togglePreview({ id: sink.Id, name: sink.Name })}
+                        className={`p-1 ${previewing ? 'text-red-600 hover:text-red-700' : 'text-green-600 hover:text-green-700'}`}
+                        aria-label={previewing ? `Stop the preview of ${sink.Name}` : `Start a preview of ${sink.Name}`}
+                        title={previewing ? 'Stop preview' : 'Start preview'}>
+                        {previewing ? <StopCircle className="w-4 h-4" aria-hidden="true" /> : <PlayCircle className="w-4 h-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {live.length > 0 ? (
+        <section className="space-y-4" aria-label="Live streams">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Activity className="w-5 h-5" aria-hidden="true" />Live streams</h2>
+            <Button variant="danger" size="sm" onClick={() => live.forEach(s => actions.setEnabled(s.Sink.Id, false))} className="gap-1">
+              <StopCircle className="w-4 h-4" aria-hidden="true" />Stop all streams
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {live.map(s => (
+              <StreamView
+                key={s.Sink.Id}
+                sinkId={s.Sink.Id}
+                sourceId={s.Sink.Source?.Id ?? null}
+                onStop={() => actions.setEnabled(s.Sink.Id, false)}
+                onError={error => { actions.setEnabled(s.Sink.Id, false); toast(`Stream error for ${s.Sink.Name}: ${error}`, 'error'); }}
+              />
             ))}
-            {sources.length > 4 && (
-              <div className="text-center pt-2">
-                <button onClick={onGoToSources} className="text-blue-600 hover:text-blue-700 text-sm">+{sources.length - 4} more sources</button>
-              </div>
-            )}
           </div>
-        )}
-      </div>
-      {/* Sinks Widget */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Target className="w-5 h-5 text-green-600" />Processing Sinks</h2>
-          <button onClick={onGoToSinks} className="text-blue-600 hover:text-blue-700 text-sm font-medium flex items-center gap-1">Open in graph <ExternalLink className="w-3 h-3" /></button>
-        </div>
-        {visibleSinks.length === 0 ? (
-          <div className="text-center py-8">
-            <Target className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-            <p className="text-gray-500 dark:text-gray-400">No sinks available</p>
-            <button onClick={onGoToSinks} className="mt-2 text-blue-600 hover:text-blue-700 text-sm">Add your first sink</button>
-          </div>
-        ) : (
-          <div className="space-y-3 max-h-64 overflow-y-auto">
-            {visibleSinks.slice(0,4).map(sink => {
-              const preview = sinks.find(s => s.type === 'webrtc' && s.sourceId === sink.id);
-              const isStreaming = preview != null && streamingSinks.has(preview.id);
-              return (
-              <div key={sink.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p className="font-medium text-gray-900 dark:text-white">{sink.name}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{sink.type}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ToggleSwitch
-                    enabled={sink.isEnabled ?? false}
-                    onChange={(enabled) => onToggleSink(sink.id, enabled)}
-                  />
-                  {isStreaming ? (
-                    <>
-                      <span className="px-2 py-1 bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 rounded text-xs font-medium">LIVE</span>
-                      <button onClick={()=>onTogglePreview({id: sink.id, name: sink.name})} className="p-1 text-red-600 hover:text-red-700" title="Stop preview"><StopCircle className="w-4 h-4" /></button>
-                    </>
-                  ) : (
-                    <button onClick={()=>onTogglePreview({id: sink.id, name: sink.name})} className="p-1 text-green-600 hover:text-green-700" title="Start preview" ><PlayCircle className="w-4 h-4" /></button>
-                  )}
-                </div>
-              </div>
-              );
-            })}
-            {visibleSinks.length > 4 && (
-              <div className="text-center pt-2">
-                <button onClick={onGoToSinks} className="text-blue-600 hover:text-blue-700 text-sm">+{visibleSinks.length - 4} more sinks</button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-
-    {streamingSinks.size > 0 && (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Activity className="w-5 h-5" />Live Streams</h2>
-          <button onClick={onStopAllStreams} className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 flex items-center gap-1" title="Stop all streams"><StopCircle className="w-4 h-4" />Stop All Streams</button>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {Array.from(streamingSinks).map(sinkId => (
-            <StreamView
-              key={sinkId}
-              sinkId={sinkId}
-              sourceId={sinks.find(s => s.id === sinkId)?.sourceId ?? null}
-              onStop={() => onStopStream(sinkId)}
-              onError={(error) => onStreamError(sinkId, error)}
-            />
-          ))}
-        </div>
-      </div>
-    )}
-    {streamingSinks.size === 0 && (
-      <div className="text-center py-12">
-        <MonitorSpeaker className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">No Active Streams</h3>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">Activate Live Preview on a node from the Graph editor to see it here.</p>
-        <button onClick={onGoToSinks} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center gap-2 mx-auto"><Target className="w-4 h-4" />Go to Graph</button>
-      </div>
-    )}
-  </div>
+        </section>
+      ) : (
+        <EmptyState icon={MonitorSpeaker} title="No active streams" hint="Start a live preview from a node in the Graph, or with the play button on a sink above."
+          action={<Button variant="primary" onClick={() => navigate('/graph')}><Target className="w-4 h-4" aria-hidden="true" />Go to the graph</Button>} />
+      )}
+    </Page>
   );
 };

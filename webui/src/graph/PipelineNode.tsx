@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import type { PipelineNode as PipelineNodeType } from './model';
 import type { WsSource } from '../types';
-import { api } from '../services/ApiService';
+import { useCalibrationStatus } from '../hooks/useCalibrationStatus';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   camera: Camera,
@@ -20,22 +20,9 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   combine: Combine,
 };
 
-// Polls calibration status per camera node (not part of the /ws/state snapshot); renders
-// nothing unless a mismatch is confirmed.
+// Re-checks the calibration per camera node (not part of the /ws/state snapshot); renders nothing unless a mismatch is confirmed.
 const CalibrationWarningBadge: React.FC<{ sourceId: number }> = ({ sourceId }) => {
-  const [stale, setStale] = React.useState(false);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    const poll = () => {
-      api.getCalibrationStatus(sourceId)
-        .then(status => { if (!cancelled) setStale(status.HasCalibration && !status.MatchesCurrentResolution); })
-        .catch(() => { /* transient fetch failure - keep showing whatever was last known */ });
-    };
-    poll();
-    const interval = setInterval(poll, 5000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [sourceId]);
+  const { stale } = useCalibrationStatus(sourceId, 15000);
 
   if (!stale) return null;
   return (
@@ -124,5 +111,3 @@ function pipelineNodePropsEqual(prev: NodeProps<PipelineNodeType>, next: NodePro
 }
 
 export const PipelineNode = React.memo(PipelineNodeImpl, pipelineNodePropsEqual);
-
-export const nodeTypes = { pipelineNode: PipelineNode };

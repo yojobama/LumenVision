@@ -3,6 +3,7 @@ import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
 import type { NetworkConnectionInfo, NetworkStatus } from '../types';
 import { useConfirm } from './ui';
+import { usePolling } from '../hooks/usePolling';
 
 const field = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white';
 
@@ -79,11 +80,7 @@ export const NetworkSection: React.FC<{ onToast: (m: string, t: 'success' | 'err
 
   // count down a pending change while it waits
   const pending = status?.Pending ?? null;
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(refresh, 2000);
-    return () => clearInterval(timer);
-  }, [pending, refresh]);
+  usePolling(refresh, 2000, !!pending);
 
   const saveHostname = async () => {
     try {

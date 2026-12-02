@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Trash2, Upload, Save } from 'lucide-react';
 import { api } from '../services/ApiService';
+import { ModelUploadFields } from '../components/ModelUploadFields';
+import { MODEL_VARIANTS, emptyModelDraft, modelDraftValid } from '../components/modelDraft';
+import type { ModelDraft } from '../components/modelDraft';
 import { ThresholdFields } from '../components/ThresholdFields';
 import type { Model } from '../types';
 import { Card, EmptyState, Page, PageHeader, useConfirm } from '../components/ui';
 
-const VARIANTS = ['YOLOv8', 'YOLOv11'];
 
 const input = 'w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white';
 
@@ -43,7 +45,7 @@ const ModelCard: React.FC<{ model: Model; onChanged: () => void; onToast: (m: st
         <button onClick={remove} className="text-red-600 hover:text-red-700" title="Delete"><Trash2 className="w-4 h-4" /></button>
       </div>
       <div className="text-xs text-gray-500 dark:text-gray-400">
-        {VARIANTS[model.variant] ?? 'Unknown'} - {model.inputSize}px input - {model.provider === 0 ? 'RKNN (NPU)' : 'ONNX Runtime'}
+        {MODEL_VARIANTS[model.variant] ?? 'Unknown'} - {model.inputSize}px input - {model.provider === 0 ? 'RKNN (NPU)' : 'ONNX Runtime'}
       </div>
       <ThresholdFields {...thresholds} onChange={setThresholds} />
       <button onClick={save} disabled={!dirty || !name.trim()}
@@ -57,13 +59,10 @@ const ModelCard: React.FC<{ model: Model; onChanged: () => void; onToast: (m: st
 // Models are uploaded once here (or from the Add Sink dialog) and then picked by detectors and pipelines.
 export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
   const [models, setModels] = useState<Model[] | null>(null);
-  const [name, setName] = useState('');
-  const [variant, setVariant] = useState(0);
-  const [inputSize, setInputSize] = useState(640);
-  const [thresholds, setThresholds] = useState({ confThreshold: 0.25, nmsThreshold: 0.45 });
-  const [modelFile, setModelFile] = useState<File | null>(null);
-  const [labelsFile, setLabelsFile] = useState<File | null>(null);
+  const [draft, setDraft] = useState<ModelDraft>(emptyModelDraft);
   const [uploading, setUploading] = useState(false);
+  // bumped after an upload so the file pickers clear
+  const [uploadCount, setUploadCount] = useState(0);
 
   const refresh = () => api.getAllModels().then(setModels).catch(() => setModels([]));
 
@@ -73,14 +72,13 @@ export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' 
 
   const upload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!modelFile || !name.trim()) return;
+    if (!modelDraftValid(draft)) return;
     setUploading(true);
     try {
-      await api.uploadModel({ name: name.trim(), variant, inputSize, ...thresholds, modelFile, labelsFile: labelsFile ?? undefined });
-      onToast(`Model "${name.trim()}" uploaded`, 'success');
-      setName('');
-      setModelFile(null);
-      setLabelsFile(null);
+      await api.uploadModel({ name: draft.name.trim(), variant: draft.variant, inputSize: draft.inputSize, confThreshold: draft.confThreshold, nmsThreshold: draft.nmsThreshold, modelFile: draft.modelFile!, labelsFile: draft.labelsFile ?? undefined });
+      onToast(`Model "${draft.name.trim()}" uploaded`, 'success');
+      setDraft(emptyModelDraft());
+      setUploadCount(n => n + 1);
       refresh();
     } catch {
       onToast('Failed to upload the model', 'error');
@@ -97,26 +95,8 @@ export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' 
       <Card className="space-y-3 xl:sticky xl:top-0">
       <form onSubmit={upload} className="space-y-3">
         <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2"><Upload className="w-4 h-4" />Upload a model</h2>
-        <div className="grid grid-cols-1 gap-3">
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Model name" className={input} required />
-          <select value={variant} onChange={e => setVariant(parseInt(e.target.value))} className={input}>
-            {VARIANTS.map((label, value) => <option key={label} value={value}>{label}</option>)}
-          </select>
-          <label className="text-xs text-gray-500 dark:text-gray-400">Input size (px)
-            <input type="number" min={32} step={32} value={inputSize} onChange={e => setInputSize(parseInt(e.target.value) || 640)} className={input} />
-          </label>
-        </div>
-        <ThresholdFields {...thresholds} onChange={setThresholds} />
-        <div className="grid grid-cols-1 gap-3 text-sm text-gray-700 dark:text-gray-300">
-          <label>Weights (.onnx or .rknn)
-            <input type="file" accept=".onnx,.rknn" onChange={e => setModelFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
-          </label>
-          <label>Class labels (optional, one per line)
-            <input type="file" accept=".txt" onChange={e => setLabelsFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
-          </label>
-        </div>
-        <p className="text-xs text-gray-400">The backend (ONNX Runtime or RKNN/NPU) follows the file extension. The input size must match what the network was exported with; it cannot be changed afterwards.</p>
-        <button type="submit" disabled={uploading || !modelFile || !name.trim()}
+        <ModelUploadFields key={uploadCount} draft={draft} onChange={setDraft} />
+        <button type="submit" disabled={uploading || !modelDraftValid(draft)}
           className="px-3 py-1.5 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50">{uploading ? 'Uploading...' : 'Upload'}</button>
       </form>
       </Card>

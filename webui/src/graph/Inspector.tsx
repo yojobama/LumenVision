@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { X, Trash2, Radio, Play, Square, Code, AlertTriangle, Circle, Download, FolderInput } from 'lucide-react';
+import { X, Trash2, Radio, Play, Square, Code, AlertTriangle, Circle } from 'lucide-react';
 import type { PipelineNode } from './model';
-import type { WsSource, WsSink, CameraMode, CalibrationStatus, RecordSegment, ApriltagAdvancedSettings, ObjectTracking } from '../types';
+import type { WsSource, WsSink, CameraMode, ApriltagAdvancedSettings, ObjectTracking } from '../types';
 import { REFINE_EDGES_MODES, APRILTAG_FAMILIES, DEFAULT_APRILTAG_ADVANCED } from '../types';
 import { api } from '../services/ApiService';
 import { ToggleSwitch } from '../components/ToggleSwitch';
@@ -13,6 +13,10 @@ import { ThresholdFields } from '../components/ThresholdFields';
 import { StreamSettingsPanel } from '../components/StreamSettingsPanel';
 import { deleteNode } from './nodeActions';
 import { useConfirm } from '../components/ui';
+import { useCalibrationStatus } from '../hooks/useCalibrationStatus';
+import { useSinkActions } from '../hooks/useSinkActions';
+import { useRecordSegments } from '../hooks/useRecordSegments';
+import { RecordingSegmentRow } from '../components/RecordingSegmentRow';
 import { StreamView } from '../components/StreamView';
 
 // LumenCore/FrameFormat.h's declaration order - see CameraMode's own comment in types/index.ts.
@@ -32,11 +36,8 @@ export const Inspector: React.FC<{
   const { kind, raw, webrtcSink, mjpegSink, nt4Sink, recordSink, isRunning } = node.data;
   const [name, setName] = useState(node.data.label);
   const [resultJson, setResultJson] = useState<string | null>(null);
-  const [segments, setSegments] = useState<RecordSegment[]>([]);
-  const [promotingSegment, setPromotingSegment] = useState<string | null>(null);
   const [cameraModes, setCameraModes] = useState<CameraMode[]>([]);
   const [currentMode, setCurrentMode] = useState<CameraMode | null>(null);
-  const [calibrationStatus, setCalibrationStatus] = useState<CalibrationStatus | null>(null);
   const [sinkBackend, setSinkBackend] = useState<number | null>(null);
   const [switchingBackend, setSwitchingBackend] = useState(false);
   // threads/quadDecimate/refineEdges are user-adjustable; Vulkan decimation is an integer that must
@@ -62,12 +63,12 @@ export const Inspector: React.FC<{
     setResultJson(null);
     setCameraModes([]);
     setCurrentMode(null);
-    setCalibrationStatus(null);
   }, [node.id]);
 
   const source = kind === 'source' ? (raw as WsSource) : null;
   const sink = kind === 'sink' ? (raw as WsSink) : null;
   const isCamera = source != null && source.Type === 0;
+  const { status: calibrationStatus, stale, refresh: refreshCalibration } = useCalibrationStatus(isCamera ? source.Id : null);
   // Live Preview binds a WebRTCSink to the selected node, whether a Source or a Sink output.
   const previewTarget = sink ?? source;
 
@@ -76,12 +77,11 @@ export const Inspector: React.FC<{
   useEffect(() => {
     if (!isCamera || !source) return;
     let cancelled = false;
-    Promise.all([api.getCameraModes(source.Id), api.getCameraCurrentMode(source.Id), api.getCalibrationStatus(source.Id)])
-      .then(([modes, mode, calibration]) => {
+    Promise.all([api.getCameraModes(source.Id), api.getCameraCurrentMode(source.Id)])
+      .then(([modes, mode]) => {
         if (cancelled) return;
         setCameraModes(modes);
         setCurrentMode(mode);
-        setCalibrationStatus(calibration);
       })
       .catch(() => { if (!cancelled) onToast('Failed to load camera modes', 'error'); });
     return () => { cancelled = true; };
@@ -96,7 +96,7 @@ export const Inspector: React.FC<{
       setCurrentMode(applied);
       onToast(applied.IsNative ? 'Mode applied' : 'Camera substituted the nearest supported mode', applied.IsNative ? 'success' : 'info');
       // re-check calibration staleness immediately
-      api.getCalibrationStatus(source.Id).then(setCalibrationStatus).catch(() => {});
+      refreshCalibration();
     } catch {
       onToast('Failed to set camera mode', 'error');
     }
@@ -233,98 +233,12 @@ export const Inspector: React.FC<{
     }
   };
 
-  const toggleEnabled = async (enabled: boolean) => {
-    if (!sink) return;
-    try {
-      await api.toggleSink(sink.Id, enabled);
-    } catch {
-      onToast('Failed to toggle sink', 'error');
-    }
-  };
-
-  const togglePreview = async () => {
-    if (!previewTarget) return;
-    try {
-      if (webrtcSink) {
-        await api.toggleSink(webrtcSink.Sink.Id, !webrtcSink.IsRunning);
-      } else {
-        const previewId = await api.createWebRTCSink(`${previewTarget.Name}-preview`);
-        await api.bindSinkToSource(previewId, previewTarget.Id);
-        await api.toggleSink(previewId, true);
-      }
-    } catch {
-      onToast('Failed to toggle preview', 'error');
-    }
-  };
-
-  // a RecordSink bound to the selected node, like the preview sink
-  const toggleRecording = async () => {
-    if (!previewTarget) return;
-    try {
-      if (recordSink) {
-        await api.toggleSink(recordSink.Sink.Id, !recordSink.IsRunning);
-      } else {
-        const recordId = await api.createRecordSink(`${previewTarget.Name}-recording`);
-        await api.bindSinkToSource(recordId, previewTarget.Id);
-        await api.toggleSink(recordId, true);
-      }
-    } catch {
-      onToast('Failed to toggle recording', 'error');
-    }
-  };
-
-  const refreshSegments = async () => {
-    if (!recordSink) { setSegments([]); return; }
-    try {
-      setSegments(await api.getRecordSinkSegments(recordSink.Sink.Id));
-    } catch {
-      onToast('Failed to load recorded segments', 'error');
-    }
-  };
-
-  // re-fetch when recording starts/stops (segment finalised on stop) or the node changes
-  useEffect(() => {
-    refreshSegments();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordSink?.Sink.Id, recordSink?.IsRunning]);
-
-  const promoteSegment = async (fileName: string) => {
-    if (!recordSink) return;
-    setPromotingSegment(fileName);
-    try {
-      await api.promoteRecordSinkSegment(recordSink.Sink.Id, fileName);
-      onToast(`"${fileName}" is now available as a Video File source`, 'success');
-    } catch {
-      onToast(`Failed to use "${fileName}" as a source`, 'error');
-    } finally {
-      setPromotingSegment(null);
-    }
-  };
-
-  const deleteSegment = async (fileName: string) => {
-    if (!recordSink) return;
-    try {
-      await api.deleteRecordSinkSegment(recordSink.Sink.Id, fileName);
-      await refreshSegments();
-    } catch {
-      onToast(`Failed to delete "${fileName}"`, 'error');
-    }
-  };
-
-  const toggleNT4 = async () => {
-    if (!sink) return;
-    try {
-      if (nt4Sink) {
-        await api.toggleSink(nt4Sink.Sink.Id, !nt4Sink.IsRunning);
-        return;
-      }
-      const ntId = await api.createNetworkTablesSinkFromSettings(`${sink.Name}-nt4`);
-      await api.bindSinkToSource(ntId, sink.Id);
-      await api.toggleSink(ntId, true);
-    } catch (error) {
-      onToast(error instanceof Error && error.message ? error.message : 'Failed to toggle NT4 publish', 'error');
-    }
-  };
+  const actions = useSinkActions();
+  const toggleEnabled = (enabled: boolean) => { if (sink) actions.setEnabled(sink.Id, enabled); };
+  const togglePreview = () => { if (previewTarget) actions.togglePreview({ id: previewTarget.Id, name: previewTarget.Name }); };
+  const toggleRecording = () => { if (previewTarget) actions.toggleRecording({ id: previewTarget.Id, name: previewTarget.Name }); };
+  const toggleNT4 = () => { if (sink) actions.toggleNt4({ id: sink.Id, name: sink.Name }); };
+  const { segments, promoting: promotingSegment, promote: promoteSegment, remove: deleteSegment } = useRecordSegments(recordSink?.Sink.Id ?? null, recordSink?.IsRunning ?? false);
 
   const fetchResult = async () => {
     if (!sink) return;
@@ -358,7 +272,7 @@ export const Inspector: React.FC<{
   };
 
   return (
-    <div className="w-96 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col h-full overflow-y-auto">
+    <aside aria-label="Node settings" className="absolute inset-y-0 right-0 z-20 w-96 max-w-full shadow-2xl xl:static xl:z-auto xl:shrink-0 xl:shadow-none bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col h-full overflow-y-auto">
       <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
         <h3 className="font-semibold text-gray-900 dark:text-white">{node.data.typeName}</h3>
         <button onClick={onClose} className="text-gray-500 hover:text-gray-700"><X className="w-4 h-4" /></button>
@@ -397,7 +311,7 @@ export const Inspector: React.FC<{
           <div className="pt-2 border-t border-gray-200 dark:border-gray-700 space-y-3">
             <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400">Camera Controls</h4>
 
-            {calibrationStatus?.HasCalibration && !calibrationStatus.MatchesCurrentResolution && (
+            {calibrationStatus && stale && (
               <div className="flex items-start gap-1.5 text-xs px-2 py-1.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span>
@@ -708,19 +622,8 @@ export const Inspector: React.FC<{
             {recordSink && segments.length > 0 && (
               <div className="mt-2 space-y-1">
                 {segments.map(seg => (
-                  <div key={seg.FileName} className="flex items-center justify-between text-xs bg-gray-50 dark:bg-gray-700 rounded px-2 py-1 gap-2">
-                    <span className="truncate flex-1" title={seg.FileName}>{seg.FileName}</span>
-                    <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">{(seg.SizeBytes / (1024 * 1024)).toFixed(1)} MB</span>
-                    <a href={recordSink ? api.getRecordSinkDownloadUrl(recordSink.Sink.Id, seg.FileName) : '#'}
-                      className="text-blue-600 hover:text-blue-700" title="Download"><Download className="w-3.5 h-3.5" /></a>
-                    <button onClick={() => promoteSegment(seg.FileName)} disabled={promotingSegment === seg.FileName}
-                      className="text-blue-600 hover:text-blue-700 disabled:opacity-50" title="Use as a Video File source">
-                      <FolderInput className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => deleteSegment(seg.FileName)} className="text-red-600 hover:text-red-700" title="Delete">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <RecordingSegmentRow key={seg.FileName} sinkId={recordSink.Sink.Id} segment={seg} promoting={promotingSegment === seg.FileName}
+                    onPromote={() => promoteSegment(seg.FileName)} onDelete={() => deleteSegment(seg.FileName)} />
                 ))}
               </div>
             )}
@@ -736,6 +639,6 @@ export const Inspector: React.FC<{
           </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };

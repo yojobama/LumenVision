@@ -53,5 +53,3 @@ export const BoundEdge: React.FC<EdgeProps> = ({
     </g>
   );
 };
-
-export const edgeTypes = { bound: BoundEdge };

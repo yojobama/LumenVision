@@ -5,21 +5,15 @@ import { useSnapshot } from '../hooks/StateContext';
 import { useToast } from '../contexts/ToastContext';
 import { sinkTypeName, sourceTypeName } from '../graph/model';
 import { Button, Field, Input, Select } from './ui';
+import { CameraSelect } from './CameraSelect';
 import type { StoredStereoCalibration } from '../types';
 import { StereoDepthBackendKind, StereoFrameOutput, STEREO_BACKEND_LABELS, STEREO_FRAME_OUTPUT_LABELS } from '../types';
 
 // A camera, or one half of a split side-by-side camera (a crop source), can be one eye of a stereo pair.
-const CameraSelect: React.FC<{ label: string; value: number | ''; onChange: (id: number | '') => void }> = ({ label, value, onChange }) => {
+const EyeSelect: React.FC<{ label: string; value: number | ''; onChange: (id: number | '') => void }> = ({ label, value, onChange }) => {
   const { snapshot } = useSnapshot();
-  const eyes = (snapshot?.Sources ?? []).filter(s => ['Camera', 'Crop'].includes(sourceTypeName(s.Type)));
-  return (
-    <Field label={label}>
-      <Select value={value} onChange={e => onChange(e.target.value ? Number(e.target.value) : '')}>
-        <option value="">Select a camera or a split half…</option>
-        {eyes.map(s => <option key={s.Id} value={s.Id}>{s.Name} (#{s.Id})</option>)}
-      </Select>
-    </Field>
-  );
+  const sources = (snapshot?.Sources ?? []).map(s => ({ id: s.Id, name: s.Name, type: sourceTypeName(s.Type).toLowerCase() }));
+  return <CameraSelect sources={sources} value={value} onChange={onChange} label={label} includeSplitHalves />;
 };
 
 // Creates a stereo depth sink bound to a left and a right camera. The pair is calibrated in the Calibration tab first.
@@ -75,8 +69,8 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
             ))}
           </Select>
         </Field>
-        <CameraSelect label="Left camera" value={left} onChange={setLeft} />
-        <CameraSelect label="Right camera" value={right} onChange={setRight} />
+        <EyeSelect label="Left camera" value={left} onChange={setLeft} />
+        <EyeSelect label="Right camera" value={right} onChange={setRight} />
         <Field label="Backend">
           <Select value={backend} onChange={e => setBackend(Number(e.target.value))}>
             {Object.entries(STEREO_BACKEND_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Layers, Play, Square, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
+import { Camera, Layers, Play, Square, CheckCircle, AlertTriangle } from 'lucide-react';
 import { api } from '../services/ApiService';
-import type {
-  Source, CalibrationBoard, CalibrationSession, CalibrationStatus, StoredCameraCalibration, StoredStereoCalibration,
-} from '../types';
-import { EPIPOLAR_RMS_GATE } from '../types';
+import type { CalibrationBoard, CalibrationSession } from '../types';
+import { useSnapshot } from '../hooks/StateContext';
+import { sourceTypeName } from '../graph/model';
 import { Page, PageHeader } from '../components/ui';
+import { CameraSelect } from '../components/CameraSelect';
+import type { CameraChoice } from '../components/CameraSelect';
+import { SavedCalibrations } from '../components/SavedCalibrations';
+import { useCalibrationStatus } from '../hooks/useCalibrationStatus';
 
 type Toast = (m: string, t: 'success' | 'error' | 'info') => void;
 
@@ -17,20 +20,6 @@ const CHARUCO_DEFAULTS: CalibrationBoard = { boardType: BOARD_CHARUCO, rows: 5, 
 
 const inputClass = 'mt-1 w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white';
 const cardClass = 'bg-white dark:bg-gray-800 rounded-lg shadow p-6';
-
-const cameraSources = (sources: Source[]) => sources.filter(s => s.type === 'camera');
-
-const CameraSelect: React.FC<{
-  sources: Source[]; value: number | ''; onChange: (id: number | '') => void; label: string;
-}> = ({ sources, value, onChange, label }) => (
-  <label className="block text-sm">
-    <span className="text-gray-600 dark:text-gray-400">{label}</span>
-    <select className={inputClass} value={value} onChange={e => onChange(e.target.value ? Number(e.target.value) : '')}>
-      <option value="">Select a camera…</option>
-      {cameraSources(sources).map(s => <option key={s.id} value={s.id}>{s.name} (#{s.id})</option>)}
-    </select>
-  </label>
-);
 
 const NumberField: React.FC<{
   label: string; value: number; step?: string; onChange: (v: number) => void;
@@ -64,21 +53,19 @@ const BoardFields: React.FC<{
   </div>
 );
 
-const CameraCalibrationCard: React.FC<{ sources: Source[]; onToast: Toast }> = ({ sources, onToast }) => {
+const CameraCalibrationCard: React.FC<{ sources: CameraChoice[]; onToast: Toast }> = ({ sources, onToast }) => {
   const navigate = useNavigate();
   const [camera, setCamera] = useState<number | ''>('');
   const [board, setBoard] = useState<CalibrationBoard>(CHECKERBOARD_DEFAULTS);
-  const [status, setStatus] = useState<CalibrationStatus | null>(null);
+  const { status } = useCalibrationStatus(camera);
   const [busy, setBusy] = useState(false);
   // whether the camera's frames are turned (rotated, mirrored or cropped): it is calibrated as you see it, and saved for the camera's own pixels
   const [turned, setTurned] = useState(false);
 
   useEffect(() => {
-    setStatus(null);
     setTurned(false);
     if (camera === '') return;
     let cancelled = false;
-    api.getCalibrationStatus(camera).then(s => { if (!cancelled) setStatus(s); }).catch(() => {});
     api.getCameraTransform(camera).then(t => {
       if (!cancelled) setTurned(t.Rotation % 360 !== 0 || t.FlipHorizontal || t.FlipVertical || t.CropWidth > 0 || t.CropHeight > 0);
     }).catch(() => {});
@@ -132,7 +119,7 @@ const CameraCalibrationCard: React.FC<{ sources: Source[]; onToast: Toast }> = (
   );
 };
 
-const StereoCalibrationCard: React.FC<{ sources: Source[]; onToast: Toast }> = ({ sources, onToast }) => {
+const StereoCalibrationCard: React.FC<{ sources: CameraChoice[]; onToast: Toast }> = ({ sources, onToast }) => {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'two' | 'one'>('two');
   const [left, setLeft] = useState<number | ''>('');
@@ -228,50 +215,11 @@ const RunningSessions: React.FC<{ onToast: Toast }> = ({ onToast }) => {
   );
 };
 
-const SavedCalibrations: React.FC = () => {
-  const [camera, setCamera] = useState<StoredCameraCalibration[] | null>(null);
-  const [stereo, setStereo] = useState<StoredStereoCalibration[] | null>(null);
-
-  useEffect(() => {
-    api.getSavedCalibrations().then(setCamera).catch(() => setCamera([]));
-    api.getSavedStereoCalibrations().then(setStereo).catch(() => setStereo([]));
-  }, []);
-
-  const date = (ms: number) => new Date(ms).toLocaleDateString();
-
-  return (
-    <div className={cardClass}>
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Saved calibrations</h2>
-      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Cameras</h3>
-      {camera === null && <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>}
-      {camera?.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No saved camera calibrations yet</p>}
-      <ul className="space-y-1 mb-4">
-        {camera?.map((c, i) => (
-          <li key={`${c.CameraPath}-${c.CalibratedAtUnixMs}-${i}`} className="text-sm text-gray-700 dark:text-gray-300">
-            <span className="font-mono text-xs">{c.CameraPath}</span> · {c.Result.ImageWidth}×{c.Result.ImageHeight} · rms {c.Result.Rms.toFixed(3)} · {date(c.CalibratedAtUnixMs)}
-          </li>
-        ))}
-      </ul>
-      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Stereo pairs</h3>
-      {stereo === null && <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>}
-      {stereo?.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">No saved stereo calibrations yet</p>}
-      <ul className="space-y-1">
-        {stereo?.map((c, i) => (
-          <li key={`${c.LeftCameraPath}-${c.RightCameraPath}-${c.CalibratedAtUnixMs}-${i}`} className="text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
-            {c.Result.EpipolarRms < EPIPOLAR_RMS_GATE ? <CheckCircle className="w-3 h-3 text-green-500" /> : <XCircle className="w-3 h-3 text-red-500" />}
-            <span>
-              <span className="font-mono text-xs">{c.LeftCameraPath}{c.RightCameraPath !== c.LeftCameraPath ? ` + ${c.RightCameraPath}` : ' (split)'}</span> ·
-              {' '}{c.Result.ImageWidth}×{c.Result.ImageHeight} · epipolar {c.Result.EpipolarRms.toFixed(3)}px · baseline {c.Result.BaselineMeters.toFixed(3)}m · {date(c.CalibratedAtUnixMs)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
-
 // Top-level Calibration tab: start camera/stereo calibration sessions and review saved results.
-export const CalibrationPage: React.FC<{ sources: Source[]; onToast: Toast }> = ({ sources, onToast }) => (
+export const CalibrationPage: React.FC<{ onToast: Toast }> = ({ onToast }) => {
+  const { snapshot } = useSnapshot();
+  const sources: CameraChoice[] = (snapshot?.Sources ?? []).map(s => ({ id: s.Id, name: s.Name, type: sourceTypeName(s.Type).toLowerCase() }));
+  return (
   <Page>
     <PageHeader icon={Camera} title="Calibration" subtitle="Calibrate a camera (or a stereo pair) and review the saved results" />
     <RunningSessions onToast={onToast} />
@@ -281,4 +229,5 @@ export const CalibrationPage: React.FC<{ sources: Source[]; onToast: Toast }> = 
     </div>
     <SavedCalibrations />
   </Page>
-);
+  );
+};
