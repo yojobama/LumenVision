@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Download, Trash2, RefreshCw } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
+import { Download, Trash2, RefreshCw } from 'lucide-react';
+import { api } from '../services/ApiService';
+import { Button } from '../components/ui';
+import { useToast } from '../contexts/ToastContext';
 import type { SnapshotEntry } from '../types';
 
-const api = new ApiService();
-
 // Every saved snapshot (taken from a camera's Inspector panel or by a robot's NT snapshot request), grouped by node.
-export const SnapshotsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
+export const SnapshotsPage: React.FC = () => {
+  const onToast = useToast();
   const [snapshots, setSnapshots] = useState<SnapshotEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -38,11 +39,8 @@ export const SnapshotsPage: React.FC<{ onToast: (m: string, t: 'success' | 'erro
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Camera className="w-6 h-6" />Snapshots</h1>
-        <button onClick={refresh} className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm flex items-center gap-1">
-          <RefreshCw className="w-3.5 h-3.5" />Refresh
-        </button>
+      <div className="flex justify-end">
+        <Button size="sm" onClick={refresh} className="gap-1"><RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />Refresh</Button>
       </div>
 
       {!loading && snapshots.length === 0 && (

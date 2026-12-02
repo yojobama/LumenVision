@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Film, Download, FolderInput, Trash2, RefreshCw } from 'lucide-react';
 import { useSnapshot } from '../hooks/StateContext';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
+import { Button } from '../components/ui';
+import { useToast } from '../contexts/ToastContext';
 import { sinkTypeName } from '../graph/model';
 import type { RecordSegment } from '../types';
 
-const api = new ApiService();
-
 // Every RecordSink's segments in one place: snapshot from /ws/state, segment listing per sink
 // via REST.
-export const RecordingsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
+export const RecordingsPage: React.FC = () => {
+  const onToast = useToast();
   const { snapshot, connected } = useSnapshot();
   const [segmentsBySink, setSegmentsBySink] = useState<Record<number, RecordSegment[]>>({});
   const [promoting, setPromoting] = useState<string | null>(null);
@@ -67,11 +68,8 @@ export const RecordingsPage: React.FC<{ onToast: (m: string, t: 'success' | 'err
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Film className="w-6 h-6" />Recordings</h1>
-        <button onClick={refresh} className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded text-sm flex items-center gap-1">
-          <RefreshCw className="w-3.5 h-3.5" />Refresh
-        </button>
+      <div className="flex justify-end">
+        <Button size="sm" onClick={refresh} className="gap-1"><RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />Refresh</Button>
       </div>
 
       {recordSinks.length === 0 && (

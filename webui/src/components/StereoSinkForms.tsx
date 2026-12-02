@@ -1,0 +1,152 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../services/ApiService';
+import { useSnapshot } from '../hooks/StateContext';
+import { useToast } from '../contexts/ToastContext';
+import { sinkTypeName, sourceTypeName } from '../graph/model';
+import { Button, Field, Input, Select } from './ui';
+import type { StoredStereoCalibration } from '../types';
+import { StereoDepthBackendKind, StereoFrameOutput, STEREO_BACKEND_LABELS, STEREO_FRAME_OUTPUT_LABELS } from '../types';
+
+// A camera, or one half of a split side-by-side camera (a crop source), can be one eye of a stereo pair.
+const CameraSelect: React.FC<{ label: string; value: number | ''; onChange: (id: number | '') => void }> = ({ label, value, onChange }) => {
+  const { snapshot } = useSnapshot();
+  const eyes = (snapshot?.Sources ?? []).filter(s => ['Camera', 'Crop'].includes(sourceTypeName(s.Type)));
+  return (
+    <Field label={label}>
+      <Select value={value} onChange={e => onChange(e.target.value ? Number(e.target.value) : '')}>
+        <option value="">Select a camera or a split half…</option>
+        {eyes.map(s => <option key={s.Id} value={s.Id}>{s.Name} (#{s.Id})</option>)}
+      </Select>
+    </Field>
+  );
+};
+
+// Creates a stereo depth sink bound to a left and a right camera. The pair is calibrated in the Calibration tab first.
+export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const toast = useToast();
+  const [saved, setSaved] = useState<StoredStereoCalibration[]>([]);
+  const [name, setName] = useState('Stereo Depth');
+  const [backend, setBackend] = useState<number>(StereoDepthBackendKind.SGBM);
+  const [frameOutput, setFrameOutput] = useState<number>(StereoFrameOutput.DEPTH_COLORMAP);
+  const [minDepth, setMinDepth] = useState(0.5);
+  const [maxDepth, setMaxDepth] = useState(6.0);
+  const [maxSkewUs, setMaxSkewUs] = useState(33000);
+  const [calibrationIndex, setCalibrationIndex] = useState<number | ''>('');
+  const [left, setLeft] = useState<number | ''>('');
+  const [right, setRight] = useState<number | ''>('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { api.getSavedStereoCalibrations().then(setSaved).catch(() => setSaved([])); }, []);
+
+  const create = async () => {
+    if (!left || !right) { toast('Select both cameras first', 'error'); return; }
+    const calibration = calibrationIndex === '' ? undefined : saved[calibrationIndex]?.Result;
+    if (!calibration || !calibration.Q?.length || calibration.BaselineMeters <= 0) {
+      toast('Select a stereo calibration that has been run', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const id = await api.createStereoDepthSink({ name, backend, minDepthMeters: minDepth, maxDepthMeters: maxDepth, maxSkewUs, frameOutput, calibration });
+      await api.bindStereoDepthSources(id, left, right);
+      toast(`Stereo depth sink #${id} created`, 'success');
+      onDone();
+    } catch (e) {
+      toast(`Failed to create the stereo depth sink: ${e}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        Calibrate the pair first in the <Link to="/calibration" className="text-blue-600 underline">Calibration tab</Link>; a depth sink made from an
+        uncalibrated pair produces an empty depth map.
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <Field label="Name"><Input value={name} onChange={e => setName(e.target.value)} /></Field>
+        <Field label="Calibration">
+          <Select value={calibrationIndex} onChange={e => setCalibrationIndex(e.target.value ? Number(e.target.value) : '')}>
+            <option value="">Select a saved calibration…</option>
+            {saved.map((c, i) => (
+              <option key={i} value={i}>{c.Result.ImageWidth}×{c.Result.ImageHeight} · epipolar {c.Result.EpipolarRms.toFixed(3)}px · {new Date(c.CalibratedAtUnixMs).toLocaleDateString()}</option>
+            ))}
+          </Select>
+        </Field>
+        <CameraSelect label="Left camera" value={left} onChange={setLeft} />
+        <CameraSelect label="Right camera" value={right} onChange={setRight} />
+        <Field label="Backend">
+          <Select value={backend} onChange={e => setBackend(Number(e.target.value))}>
+            {Object.entries(STEREO_BACKEND_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </Select>
+        </Field>
+        <Field label="Output frame">
+          <Select value={frameOutput} onChange={e => setFrameOutput(Number(e.target.value))}>
+            {Object.entries(STEREO_FRAME_OUTPUT_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </Select>
+        </Field>
+        <Field label="Min depth (m)"><Input type="number" step="0.1" value={minDepth} onChange={e => setMinDepth(Number(e.target.value))} /></Field>
+        <Field label="Max depth (m)"><Input type="number" step="0.1" value={maxDepth} onChange={e => setMaxDepth(Number(e.target.value))} /></Field>
+        <Field label="Max capture skew (µs)"><Input type="number" value={maxSkewUs} onChange={e => setMaxSkewUs(Number(e.target.value))} /></Field>
+      </div>
+      <div className="flex justify-end"><Button variant="primary" disabled={busy} onClick={create}>Create stereo depth sink</Button></div>
+    </div>
+  );
+};
+
+// Creates a depth fusion sink: a detector's boxes plus a stereo depth grid give a real-world distance per detection.
+export const DepthFusionForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const toast = useToast();
+  const { snapshot } = useSnapshot();
+  const sinks = snapshot?.Sinks ?? [];
+  const detectors = sinks.filter(s => ['ApriltagSink', 'ObjectDetectionSink'].includes(sinkTypeName(s.Sink.Type)));
+  const depthSinks = sinks.filter(s => sinkTypeName(s.Sink.Type) === 'StereoDepthSink');
+  const [name, setName] = useState('Depth Fusion');
+  const [detectorId, setDetectorId] = useState<number | ''>('');
+  const [depthSinkId, setDepthSinkId] = useState<number | ''>('');
+  const [busy, setBusy] = useState(false);
+
+  const create = async () => {
+    if (!detectorId || !depthSinkId) { toast('Select a detector and a stereo depth sink', 'error'); return; }
+    setBusy(true);
+    try {
+      // the detector must read the depth sink's rectified-left output so its box pixels index the depth grid
+      await api.bindSinkToSource(detectorId, depthSinkId);
+      const id = await api.createDepthFusionSink(name);
+      await api.bindSinkToSource(id, detectorId);
+      await api.attachDepthFusionSource(id, depthSinkId);
+      toast(`Depth fusion sink #${id} created`, 'success');
+      onDone();
+    } catch (e) {
+      toast(`Failed to create the depth fusion sink: ${e}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        Reports a detection's distance and bearing, not only its pixel box. The chosen detector is rebound onto the depth sink's rectified-left output.
+      </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <Field label="Name"><Input value={name} onChange={e => setName(e.target.value)} /></Field>
+        <Field label="Detector">
+          <Select value={detectorId} onChange={e => setDetectorId(e.target.value ? Number(e.target.value) : '')}>
+            <option value="">Select a detector…</option>
+            {detectors.map(s => <option key={s.Sink.Id} value={s.Sink.Id}>{s.Sink.Name} (#{s.Sink.Id})</option>)}
+          </Select>
+        </Field>
+        <Field label="Stereo depth sink">
+          <Select value={depthSinkId} onChange={e => setDepthSinkId(e.target.value ? Number(e.target.value) : '')}>
+            <option value="">Select a stereo depth sink…</option>
+            {depthSinks.map(s => <option key={s.Sink.Id} value={s.Sink.Id}>{s.Sink.Name} (#{s.Sink.Id})</option>)}
+          </Select>
+        </Field>
+      </div>
+      <div className="flex justify-end"><Button variant="primary" disabled={busy} onClick={create}>Create depth fusion sink</Button></div>
+    </div>
+  );
+};

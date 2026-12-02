@@ -222,7 +222,7 @@ export interface CameraCalibrationResult {
 // R/T/E/F/R1/R2/P1/P2/Q are flat row-major arrays; only EpipolarRms, BaselineMeters,
 // RectifiedFx/Cx/Cy and the two CameraCalibrationResults are read by the WebUI, the rest is passed
 // through to StereoDepthSink's create call.
-// Epipolar RMS pass/fail gate (pixels), shared by StereoPage and the calibration wizards.
+// Epipolar RMS pass/fail gate (pixels), shared by the calibration wizards.
 export const EPIPOLAR_RMS_GATE = 0.5;
 
 export interface StereoCalibrationResult {

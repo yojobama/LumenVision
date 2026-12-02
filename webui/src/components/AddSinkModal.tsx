@@ -4,6 +4,7 @@ import { Modal } from './Modal';
 import type { AddSinkOptions, Model } from '../types';
 import { ApiService } from '../services/ApiService';
 import { ThresholdFields } from './ThresholdFields';
+import { StereoDepthForm, DepthFusionForm } from './StereoSinkForms';
 
 const addSinkModalApi = new ApiService();
 
@@ -59,6 +60,9 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
 
   if (!isOpen) return null;
 
+  const isStereoType = type === 'StereoDepthSink' || type === 'DepthFusionSink';
+  const finish = () => { resetForm(); onClose(); };
+
   const canSubmit = (): boolean => {
     if (!name.trim()) return false;
     if (type === 'ApriltagSink') return tagSize > 0;
@@ -90,6 +94,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
   return (
     <Modal isOpen={isOpen} onClose={() => { resetForm(); onClose(); }} title="Add New Sink" wide>
       <form onSubmit={handleSubmit} className="space-y-4">
+        {!isStereoType && (
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Sink Name
@@ -103,6 +108,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
               required
             />
         </div>
+        )}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Sink Type
@@ -115,8 +121,13 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
             <option value="ApriltagSink">AprilTag Detection</option>
             {/* Backend (ONNX Runtime vs RKNN) depends on the selected model, not the sink type. */}
             <option value="object">Object Detection</option>
+            <option value="StereoDepthSink">Stereo Depth</option>
+            <option value="DepthFusionSink">Depth Fusion</option>
           </select>
         </div>
+
+        {type === 'StereoDepthSink' && <StereoDepthForm onDone={finish} />}
+        {type === 'DepthFusionSink' && <DepthFusionForm onDone={finish} />}
 
         {/* AprilTag: tag size and detector backend (Vulkan falls back to CPU without a usable GPU) */}
         {type === 'ApriltagSink' && (
@@ -227,9 +238,9 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
 
         <div className="flex justify-end space-x-3 mt-6">
           <button type="button" onClick={() => { resetForm(); onClose(); }} className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">Cancel</button>
-          <button type="submit" disabled={!canSubmit()} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2">
+          {!isStereoType && <button type="submit" disabled={!canSubmit()} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2">
             <Plus className="w-4 h-4" />Add Sink
-          </button>
+          </button>}
         </div>
       </form>
     </Modal>

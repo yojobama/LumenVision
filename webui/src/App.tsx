@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Settings,
   Sun,
@@ -12,21 +12,15 @@ import {
   AlertTriangle,
 
   Workflow,
-  Gauge,
-  Layers,
   Film,
   Grid3x3,
-  Camera,
   Box,
   ScrollText,
 } from 'lucide-react';
-import StereoPage from './components/StereoPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { GraphPage } from './pages/GraphPage';
-import { MatchPage } from './pages/MatchPage';
-import { RecordingsPage } from './pages/RecordingsPage';
-import { SnapshotsPage } from './pages/SnapshotsPage';
+import { MediaPage } from './pages/MediaPage';
 import { ModelsPage } from './pages/ModelsPage';
 import { CalibrationPage } from './pages/CalibrationPage';
 import { CalibrationWizardPage } from './pages/CalibrationWizardPage';
@@ -103,10 +97,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: BarChart3, end: true },
   { to: '/graph', label: 'Graph', icon: Workflow, end: false },
   { to: '/calibration', label: 'Calibration', icon: Grid3x3, end: false },
-  { to: '/stereo', label: 'Stereo', icon: Layers, end: false },
-  { to: '/match', label: 'Match', icon: Gauge, end: false },
-  { to: '/recordings', label: 'Recordings', icon: Film, end: false },
-  { to: '/snapshots', label: 'Snapshots', icon: Camera, end: false },
+  { to: '/media', label: 'Media', icon: Film, end: false },
   { to: '/models', label: 'Models', icon: Box, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ];
@@ -159,9 +150,6 @@ function App() {
     streamingSinks,
     loading,
     alerts,
-    systemStats,
-    deviceStats,
-    loadData,
     stopStream,
     handleStreamError,
     handleToggleSink,
@@ -206,8 +194,6 @@ function App() {
           <Routes>
             <Route path="/" element={
               <DashboardPage
-                systemStats={systemStats}
-                deviceStats={deviceStats}
                 streamingSinks={streamingSinks}
                 sources={sources}
                 sinks={sinks}
@@ -221,12 +207,12 @@ function App() {
               />
             } />
             <Route path="/graph" element={<GraphPage onToast={showToast} darkMode={darkMode} />} />
-            <Route path="/stereo" element={
-              <StereoPage sources={sources} sinks={sinks} onToast={showToast} onRefresh={loadData} />
-            } />
-            <Route path="/match" element={<MatchPage />} />
-            <Route path="/recordings" element={<RecordingsPage onToast={showToast} />} />
-            <Route path="/snapshots" element={<SnapshotsPage onToast={showToast} />} />
+            <Route path="/media/*" element={<MediaPage />} />
+            {/* the old addresses keep working */}
+            <Route path="/match" element={<Navigate to="/" replace />} />
+            <Route path="/stereo" element={<Navigate to="/graph" replace />} />
+            <Route path="/recordings" element={<Navigate to="/media/recordings" replace />} />
+            <Route path="/snapshots" element={<Navigate to="/media/snapshots" replace />} />
             <Route path="/models" element={<ModelsPage onToast={showToast} />} />
             <Route path="/settings" element={<SettingsPage onToast={showToast} />} />
             <Route path="/calibration" element={<CalibrationPage sources={sources} onToast={showToast} />} />

@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Gauge, Wifi, WifiOff, Thermometer, Cpu, HardDrive, MemoryStick, Circle, Square } from 'lucide-react';
+import { Wifi, WifiOff, Circle, Square } from 'lucide-react';
 import { useSnapshot } from '../hooks/StateContext';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { sinkTypeName } from '../graph/model';
-import { AcceleratorCards } from '../components/AcceleratorCards';
+import { Button } from './ui';
 import type { NetworkTablesStatus } from '../types';
 
-const api = new ApiService();
-
-// Read-only per-camera FPS/latency/NT4/temperature view. FPS/latency/device stats come from
-// /ws/state; NT4 connection state is fetched over REST.
-export const MatchPage: React.FC = () => {
-  const { snapshot, connected } = useSnapshot();
+// Per-camera FPS, latency, detector, NT4 and recording state, with one button that starts or stops every recording
+// (the same SinkManager.SetAllRecording the robot triggers over NT).
+export const CamerasTable: React.FC = () => {
+  const { snapshot } = useSnapshot();
   const [nt4Status, setNt4Status] = useState<Record<number, NetworkTablesStatus>>({});
   const [togglingRecording, setTogglingRecording] = useState(false);
 
@@ -37,15 +35,7 @@ export const MatchPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot?.Sinks.length]);
 
-  if (!snapshot) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <Gauge className="w-16 h-16 mb-4 text-gray-400" />
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Match View</h2>
-        <p className="text-gray-600 dark:text-gray-400">{connected ? 'Waiting for the first state snapshot…' : 'Connecting to the coprocessor…'}</p>
-      </div>
-    );
-  }
+  if (!snapshot) return null;
 
   // per camera: find the bound detection sink and the NetworkTablesSink bound to its output;
   // the recordSink is bound directly to the raw source
@@ -75,42 +65,14 @@ export const MatchPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Gauge className="w-6 h-6" />Match View</h2>
-        <div className="flex items-center gap-3">
-          <span className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 ${connected ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'}`}>
-            {connected ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}{connected ? 'Live' : 'Disconnected'}
-          </span>
-          <button onClick={toggleAllRecording} disabled={togglingRecording || rows.length === 0}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium flex items-center gap-2 text-white disabled:opacity-50 ${anyRecording ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-600 hover:bg-gray-700'}`}>
-            {anyRecording ? <Square className="w-4 h-4" /> : <Circle className="w-4 h-4" />}
-            {anyRecording ? 'Stop Recording' : 'Start Recording'}
-          </button>
-        </div>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Cameras</h2>
+        <Button variant={anyRecording ? 'danger' : 'secondary'} onClick={toggleAllRecording} disabled={togglingRecording || rows.length === 0} className="gap-2">
+          {anyRecording ? <Square className="w-4 h-4" aria-hidden="true" /> : <Circle className="w-4 h-4" aria-hidden="true" />}
+          {anyRecording ? 'Stop recording' : 'Start recording'}
+        </Button>
       </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex items-center gap-3">
-          <Cpu className="w-6 h-6 text-purple-600" />
-          <div><div className="text-xs text-gray-500 dark:text-gray-400">CPU</div><div className="text-lg font-bold text-gray-900 dark:text-white">{snapshot.Device.CpuUsagePercent}%</div></div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex items-center gap-3">
-          <MemoryStick className="w-6 h-6 text-orange-600" />
-          <div><div className="text-xs text-gray-500 dark:text-gray-400">RAM</div><div className="text-lg font-bold text-gray-900 dark:text-white">{snapshot.Device.RamUsageMb} MB</div></div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex items-center gap-3">
-          <HardDrive className="w-6 h-6 text-red-600" />
-          <div><div className="text-xs text-gray-500 dark:text-gray-400">Disk</div><div className="text-lg font-bold text-gray-900 dark:text-white">{snapshot.Device.DiskUsagePercent}%</div></div>
-        </div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex items-center gap-3">
-          <Thermometer className="w-6 h-6 text-blue-600" />
-          <div><div className="text-xs text-gray-500 dark:text-gray-400">Temperature</div><div className="text-lg font-bold text-gray-900 dark:text-white">{snapshot.Device.TemperatureC > 0 ? `${snapshot.Device.TemperatureC}°C` : '—'}</div></div>
-        </div>
-      </div>
-
-      <AcceleratorCards accelerators={snapshot.Device.Accelerators ?? []} compact />
-
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
