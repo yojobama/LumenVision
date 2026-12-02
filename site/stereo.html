@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stereo depth · LumenVision</title><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html" class="cur">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Stereo depth</h1>
+<p class="lead">Two cameras a known distance apart give you real distances, so a detection can say "that note is 1.8 m away" instead of only "it is at this pixel".</p>
+<p>Stereo is optional. You need two cameras (or one side-by-side stereo camera) that are rigidly fixed to each other and capture at the same moment. If they aren't in sync, or one can shift, depth will be noisy or empty.</p>
+<figure class="diagram"><svg viewBox="0 0 760 230" role="img" aria-label="Stereo depth, step by step. Calibrate the pair, create a stereo depth sink in Add Sink, then optionally fuse a detector with the depth." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="70" width="140" height="64" rx="8"/><text class="dg-text" x="80.0" y="98.0" text-anchor="middle">Calibrate each camera</text><text class="dg-sub" x="80.0" y="114.0" text-anchor="middle">Calibration tab</text><rect class="dg-box dg-main" x="180" y="70" width="140" height="64" rx="8"/><text class="dg-text" x="250.0" y="98.0" text-anchor="middle">Calibrate the pair</text><text class="dg-sub" x="250.0" y="114.0" text-anchor="middle">epipolar error &lt; 0.5 px</text><rect class="dg-box dg-accent" x="350" y="70" width="150" height="64" rx="8"/><text class="dg-text" x="425.0" y="98.0" text-anchor="middle">Add Sink: Stereo Depth</text><text class="dg-sub" x="425.0" y="114.0" text-anchor="middle">left + right + calibration</text><rect class="dg-box dg-main" x="540" y="20" width="210" height="56" rx="8"/><text class="dg-text" x="645.0" y="44.0" text-anchor="middle">Depth output</text><text class="dg-sub" x="645.0" y="60.0" text-anchor="middle">colour map in the live view</text><rect class="dg-box dg-alt" x="540" y="128" width="210" height="70" rx="8"/><text class="dg-text" x="645.0" y="159.0" text-anchor="middle">Add Sink: Depth Fusion</text><text class="dg-sub" x="645.0" y="175.0" text-anchor="middle">a detector + the depth sink</text><path class="dg-line" d="M150,102.0 L180,102.0" marker-end="url(#arr)"/><path class="dg-line" d="M320,102.0 L350,102.0" marker-end="url(#arr)"/><path class="dg-line" d="M500,102.0 L520,102 L520,48 L540,48.0" marker-end="url(#arr)"/><path class="dg-line dashed" d="M500,102.0 L520,102 L520,163 L540,163.0" marker-end="url(#arr)"/><text class="dg-sub" x="10" y="40" text-anchor="start">Camera sync matters: use two cameras that capture together</text><text class="dg-sub" x="620" y="218" text-anchor="middle">each detection gains a distance and bearing</text></svg><figcaption>Stereo depth, step by step</figcaption></figure>
+<h2>1. Calibrate each camera, then the pair</h2>
+<ol>
+<li>Calibrate the left and right camera on their own first (<a href="calibration.html">camera calibration</a>).</li>
+<li>Open the <b>Calibration</b> tab, choose the <b>Stereo calibration</b> card, pick the left and right camera (a camera split into two halves works too), and start a session.</li>
+<li>Show the board to <em>both</em> cameras at once and press <b>Capture pair</b>. You need at least 8 pairs; 15 to 25 spread over the picture is better. The two heat maps show where each eye has seen the board.</li>
+<li>Press <b>Run calibration</b>. The result line says <b>Good</b> or <b>Too high</b>.</li>
+</ol>
+<div class="note"><b>Watch the epipolar error.</b>It has to be under 0.5 px for the depth sink to produce a useful picture. The other stereo error number can look fine while the depth is still empty, so ignore it.</div>
+<h2>2. Add the depth sink</h2>
+<p>On the <b>Graph</b> page choose <b>Add Sink</b> and pick <b>Stereo Depth</b>. Choose the saved calibration, the left and right camera, a backend and the depth range you care about. A tighter range gives cleaner results.</p>
+<figure><img src="assets/img/add-stereo-sink.jpg" alt="The Add Sink dialog showing the Stereo Depth form" loading="lazy" width="1568" height="726"><figcaption>The <b>Add Sink</b> dialog with the <b>Stereo Depth</b> form: calibration, the two cameras, backend, output picture and depth range.</figcaption></figure>
+<table>
+<tr><th>Backend</th><th>What it is</th></tr>
+<tr><td>SGBM</td><td>Always available. A classic software method that works anywhere; a good first choice.</td></tr>
+<tr><td>Codec (software or hardware encoder)</td><td>Estimates depth from the motion vectors of a video encoder, which is far cheaper on the board. Only present in builds that include it.</td></tr>
+</table>
+<p>The sink's output picture can be a colour depth map, which is handy for checking that depth looks sensible before you rely on it.</p>
+<h2>3. Distance for each detection (optional)</h2>
+<p>Add a <b>Depth Fusion</b> sink, pick a detector and the depth sink. The detector is automatically moved onto the depth sink's rectified-left picture, so its boxes line up with the depth values. Each detection then carries a distance and a left/right and up/down offset in metres, in addition to its box.</p>
+<h2>If depth is empty</h2>
+<ul>
+<li>Check the epipolar error is under 0.5 px; recalibrate if not.</li>
+<li>Check both cameras run at the resolution you calibrated at.</li>
+<li>Widen the <b>max capture skew</b> if the cameras are slightly out of step, and make sure the scene has texture (a blank wall has nothing to match).</li>
+<li>Make sure the depth range includes the distance you are testing.</li>
+</ul>
+
+<div class="pager"><a href="object-detection.html">&larr; Object detection</a><a href="recording.html">Recording &rarr;</a></div>
+</main></div><script src="assets/hljs/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body></html>

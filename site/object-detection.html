@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Object detection · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html" class="cur">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html" class="cur">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
 <main>
 
 <h1>Object detection</h1>
@@ -42,12 +42,13 @@
 <li><b>Confidence cutoff</b>: how sure the model must be to report something. Raise it to remove false detections, lower it if real objects are missed.</li>
 <li><b>Overlap cutoff (NMS)</b>: how much two boxes can overlap before one is thrown away. Lower it if one object gets two boxes.</li>
 </ul>
+<figure class="diagram"><svg viewBox="0 0 760 190" role="img" aria-label="From a model file to detections. Export a YOLO model, upload it on the Models tab, add an object detector, optionally track, and publish." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="60" width="130" height="60" rx="8"/><text class="dg-text" x="75.0" y="86.0" text-anchor="middle">Export the model</text><text class="dg-sub" x="75.0" y="102.0" text-anchor="middle">.onnx or .rknn</text><rect class="dg-box dg-main" x="170" y="60" width="130" height="60" rx="8"/><text class="dg-text" x="235.0" y="86.0" text-anchor="middle">Upload</text><text class="dg-sub" x="235.0" y="102.0" text-anchor="middle">Models tab</text><rect class="dg-box dg-main" x="330" y="60" width="140" height="60" rx="8"/><text class="dg-text" x="400.0" y="86.0" text-anchor="middle">Object detector</text><text class="dg-sub" x="400.0" y="102.0" text-anchor="middle">NPU (.rknn) or CPU</text><rect class="dg-box dg-alt" x="490" y="60" width="130" height="60" rx="8"/><text class="dg-text" x="555.0" y="86.0" text-anchor="middle">Tracking</text><text class="dg-sub" x="555.0" y="102.0" text-anchor="middle">optional: id + speed</text><rect class="dg-box dg-accent" x="650" y="60" width="100" height="60" rx="8"/><text class="dg-text" x="700.0" y="86.0" text-anchor="middle">Publish</text><text class="dg-sub" x="700.0" y="102.0" text-anchor="middle">to NT4</text><path class="dg-line" d="M140,90.0 L170,90.0" marker-end="url(#arr)"/><path class="dg-line" d="M300,90.0 L330,90.0" marker-end="url(#arr)"/><path class="dg-line" d="M470,90.0 L490,90.0" marker-end="url(#arr)"/><path class="dg-line" d="M620,90.0 L650,90.0" marker-end="url(#arr)"/><path class="dg-line dashed" d="M400.0,120 L400,150 L700,150 L700.0,120" marker-end="url(#arr)"/><text class="dg-sub dg-label" x="420.0" y="114.0" text-anchor="middle">without tracking</text><text class="dg-sub" x="10" y="30" text-anchor="start">On a regular PC for .rknn; the board cannot convert</text><text class="dg-sub" x="700" y="172" text-anchor="end">class, confidence, box</text></svg><figcaption>From a model file to detections</figcaption></figure>
 <h2>Tracking</h2>
 <p>Switch on <b>Track objects</b> in the detector's settings and each object gets a stable ID and a speed, so you can follow "that note" from frame to frame instead of just seeing new detections each time. It's off by default and costs almost nothing when on. Three settings tune it (press <b>Apply tracking</b> after changing them): <b>Min overlap</b> (how much a new box must overlap an object's predicted position to continue it), <b>Frames to confirm</b> (sightings in a row before it gets an ID, which filters out one-frame false detections), and <b>Keep (ms)</b> (how long an object can be hidden and keep its ID).</p>
 <h2>Using the results</h2>
 <p>Robot code gets each object's class, confidence and bounding box. See <a href="robot-code.html#objects">Java &amp; WPILib</a>.</p>
 
-<div class="pager"><a href="apriltags.html">&larr; AprilTag detection</a><a href="robot-code.html">Java & WPILib &rarr;</a></div>
+<div class="pager"><a href="apriltags.html">&larr; AprilTag detection</a><a href="stereo.html">Stereo depth &rarr;</a></div>
 </main></div><script src="assets/hljs/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
 </body></html>

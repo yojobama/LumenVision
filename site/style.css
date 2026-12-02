@@ -43,3 +43,17 @@ img.logo{width:32px;height:32px;border-radius:7px;display:block}
 figure{margin:1.2rem 0}
 figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
 figcaption{font-size:.85rem;color:var(--muted,inherit);opacity:.8;margin-top:.4rem}
+/* flow charts: inline SVG, coloured from the theme variables */
+figure.diagram svg{display:block;width:100%;height:auto;max-width:760px}
+figure.diagram figcaption{margin-top:.2rem}
+.dg-box{stroke-width:1.5}
+.dg-main{fill:var(--side);stroke:var(--muted)}
+.dg-accent{fill:var(--note);stroke:var(--accent)}
+.dg-alt{fill:var(--bg);stroke:var(--line);stroke-dasharray:5 3}
+.dg-decision{fill:var(--note);stroke:var(--accent)}
+.dg-text{fill:var(--fg);font:600 13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dg-sub{fill:var(--muted);font:12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dg-label{font-weight:600}
+.dg-line{fill:none;stroke:var(--muted);stroke-width:1.6}
+.dg-line.dashed{stroke-dasharray:5 4}
+.dg-head{fill:var(--muted)}

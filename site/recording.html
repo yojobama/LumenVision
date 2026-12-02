@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recording and snapshots · LumenVision</title><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
+<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html" class="cur">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main>
+
+<h1>Recording and snapshots</h1>
+<p class="lead">Keep video of every match, with the detections saved alongside it, and review it later.</p>
+<figure class="diagram"><svg viewBox="0 0 760 230" role="img" aria-label="Where recordings and snapshots go. Any camera or detector can record or snapshot; both end up in the Media tab." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="85" width="140" height="60" rx="8"/><text class="dg-text" x="80.0" y="111.0" text-anchor="middle">A camera or</text><text class="dg-sub" x="80.0" y="127.0" text-anchor="middle">detector node</text><rect class="dg-box dg-accent" x="200" y="35" width="160" height="56" rx="8"/><text class="dg-text" x="280.0" y="59.0" text-anchor="middle">Recording</text><text class="dg-sub" x="280.0" y="75.0" text-anchor="middle">segmented MP4 + sidecar</text><rect class="dg-box dg-accent" x="200" y="140" width="160" height="56" rx="8"/><text class="dg-text" x="280.0" y="164.0" text-anchor="middle">Snapshot</text><text class="dg-sub" x="280.0" y="180.0" text-anchor="middle">one still frame</text><rect class="dg-box dg-main" x="405" y="85" width="150" height="60" rx="8"/><text class="dg-text" x="480.0" y="111.0" text-anchor="middle">Media tab</text><text class="dg-sub" x="480.0" y="127.0" text-anchor="middle">Recordings, Snapshots</text><rect class="dg-box dg-alt" x="590" y="20" width="160" height="44" rx="8"/><text class="dg-text" x="670.0" y="46.0" text-anchor="middle">Download</text><rect class="dg-box dg-alt" x="590" y="94" width="160" height="44" rx="8"/><text class="dg-text" x="670.0" y="120.0" text-anchor="middle">Use as a video source</text><rect class="dg-box dg-alt" x="590" y="168" width="160" height="44" rx="8"/><text class="dg-text" x="670.0" y="194.0" text-anchor="middle">Delete</text><path class="dg-line" d="M150,115.0 L175,113 L175,63 L200,63.0" marker-end="url(#arr)"/><path class="dg-line" d="M150,115.0 L175,113 L175,168 L200,168.0" marker-end="url(#arr)"/><path class="dg-line" d="M360,63.0 L385,63 L385,115 L405,115.0" marker-end="url(#arr)"/><path class="dg-line" d="M360,168.0 L385,168 L385,115 L405,115.0" marker-end="url(#arr)"/><path class="dg-line" d="M555,115.0 L575,115 L575,42 L590,42.0" marker-end="url(#arr)"/><path class="dg-line" d="M555,115.0 L590,116.0" marker-end="url(#arr)"/><path class="dg-line" d="M555,115.0 L575,115 L575,190 L590,190.0" marker-end="url(#arr)"/></svg><figcaption>Where recordings and snapshots go</figcaption></figure>
+<h2>Recording</h2>
+<p>A <b>record sink</b> saves whatever picture a node produces: the raw camera, or a detector's picture with its boxes and tag outlines drawn on. Video is cut into segments (5 minutes each by default), so a crash never loses a whole match. Next to each video is a data file with one line per frame: the frame number, when it was captured, and what the detector saw in it.</p>
+<h3>Start and stop</h3>
+<ul>
+<li><b>From the web page:</b> the <b>Dashboard</b> camera table has one button that starts or stops every recording at once. In the <b>Graph</b>, add a <b>Record</b> sink, bind it to a node and switch it on.</li>
+<li><b>From the robot:</b> <code>coprocessor.startRecording()</code> and <code>stopRecording()</code>; see <a href="robot-code.html">Java &amp; WPILib</a>.</li>
+</ul>
+<p>A recording you stopped on purpose stays stopped after a reboot, and one that was running carries on.</p>
+<div class="note"><b>Disk space.</b>Set a size limit or a file-count limit on the record sink and the oldest segments are deleted first, so a long event doesn't fill the board.</div>
+<h2>Finding your recordings</h2>
+<p>Open the <b>Media</b> tab. Each record sink is a card listing its segments with their size. For each segment you can download it, <b>use it as a source</b> (play it back through a detector to test tuning without the robot), or delete it.</p>
+<figure><img src="assets/img/media-recordings.jpg" alt="The Media page showing a recording and its segment" loading="lazy" width="1568" height="726"><figcaption>The <b>Media</b> tab, <b>Recordings</b>: each segment can be downloaded, used as a video source or deleted.</figcaption></figure>
+<h2>Snapshots</h2>
+<p>A snapshot is one still picture from any node. Take one from a node's settings in the graph (or with <code>LumenNode</code> from robot code). They show up under <b>Media</b>, <b>Snapshots</b>, where you can download or delete them.</p>
+<figure><img src="assets/img/media-snapshots.jpg" alt="The Media page showing saved snapshots" loading="lazy" width="1568" height="726"><figcaption>The <b>Media</b> tab, <b>Snapshots</b>.</figcaption></figure>
+<h2>Looking at the logs too</h2>
+<p>Press <b>Logs</b> (or <code>`</code>) on any page for the log panel, which also lists alerts such as a camera that disconnected mid-match.</p>
+<figure><img src="assets/img/log-panel.jpg" alt="The Graph page with the log panel docked at the bottom" loading="lazy" width="1568" height="726"><figcaption>The log panel, docked at the bottom with <b>Logs</b> and <b>Alerts</b> tabs. Drag its top edge to resize it.</figcaption></figure>
+
+<div class="pager"><a href="stereo.html">&larr; Stereo depth</a><a href="robot-code.html">Java &amp; WPILib &rarr;</a></div>
+</main></div><script src="assets/hljs/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body></html>

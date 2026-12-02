@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Camera calibration · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html" class="cur">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html" class="cur">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
 <main>
 
 <h1>Camera calibration</h1>
@@ -20,6 +20,7 @@
 <li>Good, even light with no glare on the board.</li>
 </ul>
 <div class="note"><b>Measure the squares.</b>Printers scale pages. Measure one square with a ruler and use that number in the web page, not the one you intended.</div>
+<figure class="diagram"><svg viewBox="0 0 760 270" role="img" aria-label="The calibration loop. Choose a camera and a board, capture at least four snapshots, run, and redo if the error is over 1 pixel." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="20" width="150" height="58" rx="8"/><text class="dg-text" x="85.0" y="45.0" text-anchor="middle">Calibration tab</text><text class="dg-sub" x="85.0" y="61.0" text-anchor="middle">pick camera + board</text><rect class="dg-box dg-main" x="200" y="20" width="150" height="58" rx="8"/><text class="dg-text" x="275.0" y="45.0" text-anchor="middle">Start calibration</text><text class="dg-sub" x="275.0" y="61.0" text-anchor="middle">opens the wizard</text><rect class="dg-box dg-main" x="390" y="20" width="170" height="58" rx="8"/><text class="dg-text" x="475.0" y="45.0" text-anchor="middle">Capture snapshot</text><text class="dg-sub" x="475.0" y="61.0" text-anchor="middle">move + tilt the board</text><rect class="dg-box dg-main" x="600" y="20" width="150" height="58" rx="8"/><text class="dg-text" x="675.0" y="45.0" text-anchor="middle">Run calibration</text><text class="dg-sub" x="675.0" y="61.0" text-anchor="middle">need 4+ (15-25 best)</text><polygon class="dg-box dg-decision" points="675.0,120 750,165.0 675.0,210 600,165.0"/><text class="dg-text" x="675.0" y="161.0" text-anchor="middle">Error under</text><text class="dg-sub" x="675.0" y="177.0" text-anchor="middle">1.0 px ?</text><rect class="dg-box dg-alt" x="390" y="140" width="170" height="50" rx="8"/><text class="dg-text" x="475.0" y="161.0" text-anchor="middle">Add more varied</text><text class="dg-sub" x="475.0" y="177.0" text-anchor="middle">snapshots, run again</text><rect class="dg-box dg-accent" x="150" y="130" width="210" height="70" rx="8"/><text class="dg-text" x="255.0" y="153.0" text-anchor="middle">Saved for this camera</text><text class="dg-sub" x="255.0" y="169.0" text-anchor="middle">and resolution</text><text class="dg-sub" x="255.0" y="185.0" text-anchor="middle">detectors use it automatically</text><path class="dg-line" d="M160,49.0 L200,49.0" marker-end="url(#arr)"/><path class="dg-line" d="M350,49.0 L390,49.0" marker-end="url(#arr)"/><path class="dg-line" d="M560,49.0 L600,49.0" marker-end="url(#arr)"/><path class="dg-line" d="M675.0,78 L675.0,120" marker-end="url(#arr)"/><path class="dg-line" d="M600,165.0 L560,165.0" marker-end="url(#arr)"/><text class="dg-sub dg-label" x="580.0" y="159.0" text-anchor="middle">no</text><path class="dg-line dashed" d="M475.0,140 L475.0,78" marker-end="url(#arr)"/><path class="dg-line" d="M675.0,210 L675,232 L255,232 L255.0,200" marker-end="url(#arr)"/><text class="dg-sub dg-label" x="605.0" y="199.0" text-anchor="middle">yes</text><text class="dg-sub" x="10" y="258" text-anchor="start">A resolution change marks the saved result &quot;stale&quot; until you calibrate again.</text></svg><figcaption>The calibration loop</figcaption></figure>
 <h2>Steps</h2>
 <ol>
 <li>Open the <b>Calibration</b> page. Under <b>Camera calibration</b>, choose your <b>Camera</b>. It says "Not calibrated yet" or "Calibrated at 1280×800".</li>
@@ -38,12 +39,12 @@
 <li>Keep it still when you capture, to avoid motion blur.</li>
 </ul>
 <h2>Reading the result</h2>
-<p>After running, the page shows an error value (<code>rms</code>, in pixels) and the lens numbers. Under <b>1.0</b> gets a green tick; over that, a red cross. Lower is better; around 0.3 to 0.5 is typical for a good run. If it's red, redo it, paying attention to a flat board, sharp images, and the correct square size.</p>
+<p>After running, the page says <b>Good</b> (green tick) or <b>Too high</b> (red cross) next to the <b>reprojection error</b>, in pixels, and shows the lens numbers. Under 1.0 px is good; around 0.3 to 0.5 is typical for a careful run. If it says <b>Too high</b>, redo it, paying attention to a flat board, sharp images, the correct square size, and varied board positions and tilts.</p>
 <h2>Where it goes</h2>
 <p>The result is saved on the board against that camera <em>and resolution</em>. The result is saved when you run the calibration; there is no separate save button. Any AprilTag detector fed by that camera picks it up automatically, so there's nothing to connect. If you change resolution, the camera in the graph shows a <b>"Calibration stale"</b> badge (and the Calibration page shows an amber warning) until you calibrate at the new one. A detector without calibration still runs, but without real-world poses.</p>
 <p>Your robot code can read the same numbers, see <a href="robot-code.html">Java &amp; WPILib</a>.</p>
 <h2>Stereo cameras</h2>
-<p>For two cameras on a rig (or one camera split into two views), the Calibration page also has a <b>Stereo calibration</b> card with its own wizard. Calibrate each camera on its own first.</p>
+<p>For two cameras on a rig (or one camera split into two views), the Calibration page also has a <b>Stereo calibration</b> card with its own wizard. Calibrate each camera on its own first, then see <a href="stereo.html">Stereo depth</a>.</p>
 <div class="pager"><a href="getting-started.html">&larr; Getting started</a><a href="apriltags.html">AprilTag detection &rarr;</a></div>
 </main></div><script src="assets/hljs/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>

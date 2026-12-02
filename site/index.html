@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LumenVision – FRC vision coprocessor docs</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html" class="cur">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<div class="layout"><nav class="side"><a href="index.html" class="cur">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
 <main>
 
 <h1>FRC vision for your robot</h1>
@@ -18,13 +18,14 @@
 <a class="card" href="calibration.html"><b>Camera calibration</b><span>Needed for accurate AprilTag poses. Takes ten minutes.</span></a>
 <a class="card" href="apriltags.html"><b>AprilTag detection</b><span>Find tags and work out where the robot is.</span></a>
 <a class="card" href="object-detection.html"><b>Object detection</b><span>Run a YOLO model to find game pieces.</span></a>
+<a class="card" href="stereo.html"><b>Stereo depth</b><span>Real distances from two cameras.</span></a>
+<a class="card" href="recording.html"><b>Recording</b><span>Keep match video and snapshots.</span></a>
 <a class="card" href="robot-code.html"><b>Java &amp; WPILib</b><span>Install the vendordep and use it in your robot project.</span></a>
 <a class="card" href="troubleshooting.html"><b>Troubleshooting</b><span>When something doesn't show up.</span></a>
 </div>
 <h2>The big picture</h2>
 <p>Everything runs as a <b>graph</b> in the web page: a <em>camera</em> feeds one or more <em>detectors</em> (AprilTag or object detection). You enter your team number once in <b>Settings</b>, then switch on <b>Publish to NT4</b> for each detector you want the robot to see. Your robot code opens a detector <b>by the name you gave it</b> in the web page.</p>
-<pre><code class="nohighlight">camera "front"  ──►  AprilTag detector "front-tags"  ──┐
-                └─►  Object detector  "notes"        ──┴──►  Publish to NT4  ──►  robot code</code></pre>
+<figure class="diagram"><svg viewBox="0 0 760 250" role="img" aria-label="How a camera becomes robot data. A camera feeds AprilTag and object detectors, which publish over NetworkTables to your robot code." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="95" width="120" height="60" rx="8"/><text class="dg-text" x="70.0" y="121.0" text-anchor="middle">Camera</text><text class="dg-sub" x="70.0" y="137.0" text-anchor="middle">&quot;front&quot;</text><rect class="dg-box dg-main" x="210" y="30" width="170" height="56" rx="8"/><text class="dg-text" x="295.0" y="54.0" text-anchor="middle">AprilTag detector</text><text class="dg-sub" x="295.0" y="70.0" text-anchor="middle">&quot;front-tags&quot;</text><rect class="dg-box dg-main" x="210" y="164" width="170" height="56" rx="8"/><text class="dg-text" x="295.0" y="188.0" text-anchor="middle">Object detector</text><text class="dg-sub" x="295.0" y="204.0" text-anchor="middle">&quot;notes&quot;</text><rect class="dg-box dg-accent" x="460" y="95" width="130" height="60" rx="8"/><text class="dg-text" x="525.0" y="121.0" text-anchor="middle">Publish to NT4</text><text class="dg-sub" x="525.0" y="137.0" text-anchor="middle">switch on per detector</text><rect class="dg-box dg-accent" x="650" y="95" width="100" height="60" rx="8"/><text class="dg-text" x="700.0" y="121.0" text-anchor="middle">Robot code</text><text class="dg-sub" x="700.0" y="137.0" text-anchor="middle">opens it by name</text><rect class="dg-box dg-alt" x="460" y="190" width="130" height="44" rx="8"/><text class="dg-text" x="525.0" y="208.0" text-anchor="middle">Settings</text><text class="dg-sub" x="525.0" y="224.0" text-anchor="middle">team number</text><path class="dg-line" d="M130,125.0 L170,125 L170,58 L210,58.0" marker-end="url(#arr)"/><path class="dg-line" d="M130,125.0 L170,125 L170,192 L210,192.0" marker-end="url(#arr)"/><path class="dg-line" d="M380,58.0 L420,58 L420,125 L460,125.0" marker-end="url(#arr)"/><path class="dg-line" d="M380,192.0 L420,192 L420,125 L460,125.0" marker-end="url(#arr)"/><path class="dg-line" d="M590,125.0 L650,125.0" marker-end="url(#arr)"/><path class="dg-line dashed" d="M525.0,190 L525.0,155" marker-end="url(#arr)"/><text class="dg-sub" x="10" y="20" text-anchor="start">In the web page (the Graph tab)</text><text class="dg-sub" x="460" y="20" text-anchor="start">Over the robot network</text></svg><figcaption>How a camera becomes robot data</figcaption></figure>
 <div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
 <div class="credit"><img src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="96" height="96"><p>LumenVision is built by <b>Piece Of Mind (POM), FRC Team 8175</b>. It is open source, and the code is on <a href="https://github.com/yojobama/LumenVision">GitHub</a>.</p></div>
 <h2>What you'll need</h2>

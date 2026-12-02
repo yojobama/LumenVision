@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Java & WPILib · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
 <a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="robot-code.html" class="cur">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html" class="cur">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
 <main>
 
 <h1>Java &amp; WPILib</h1>
 <p class="lead">Install <code>lumenlib</code> in your robot project and use detections in your code.</p>
 <p><code>lumenlib</code> is a normal WPILib vendor library. It reads what the coprocessor publishes on NetworkTables and gives you Java objects, with <code>Pose3d</code>, <code>Transform3d</code> and the other WPILib geometry classes you already know.</p>
+<figure class="diagram"><svg viewBox="0 0 760 220" role="img" aria-label="Robot code and the coprocessor. Robot code uses lumenlib classes that read and write NetworkTables topics published by LumenVision." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-accent" x="10" y="70" width="190" height="90" rx="8"/><text class="dg-text" x="105.0" y="103.0" text-anchor="middle">Robot code</text><text class="dg-sub" x="105.0" y="119.0" text-anchor="middle">LumenCamera / PhotonCamera</text><text class="dg-sub" x="105.0" y="135.0" text-anchor="middle">LumenCoprocessor</text><rect class="dg-box dg-main" x="270" y="70" width="200" height="90" rx="8"/><text class="dg-text" x="370.0" y="103.0" text-anchor="middle">NetworkTables 4</text><text class="dg-sub" x="370.0" y="119.0" text-anchor="middle">results (read)</text><text class="dg-sub" x="370.0" y="135.0" text-anchor="middle">config + controls (write)</text><rect class="dg-box dg-main" x="540" y="70" width="210" height="90" rx="8"/><text class="dg-text" x="645.0" y="103.0" text-anchor="middle">LumenVision on the board</text><text class="dg-sub" x="645.0" y="119.0" text-anchor="middle">detectors by name</text><text class="dg-sub" x="645.0" y="135.0" text-anchor="middle">recording, LED, graphs</text><path class="dg-line" d="M200,115.0 L270,115.0" marker-end="url(#arr)" marker-start="url(#arr)"/><path class="dg-line" d="M470,115.0 L540,115.0" marker-end="url(#arr)" marker-start="url(#arr)"/><text class="dg-sub" x="10" y="40" text-anchor="start">roboRIO</text><text class="dg-sub" x="540" y="40" text-anchor="start">Orange Pi</text><text class="dg-sub" x="10" y="195" text-anchor="start">The names in code must match the names in the web page.</text></svg><figcaption>Robot code and the coprocessor</figcaption></figure>
 <h2>Install</h2>
 <ol>
 <li>In VS Code with WPILib, open the command palette and run <b>WPILib: Manage Vendor Libraries</b>.</li>
@@ -235,7 +236,7 @@ sim.update(drivetrainSim.getPose());</code></pre>
 <p>The simulation covers the whole coprocessor, not only the camera: <code>LumenCoprocessor</code> works too, so a recording request is echoed back as recording, the LED mode is applied, and the board reports an idle, healthy status. The detectors, pose estimator and <code>CoprocessorSubsystem</code> from this page all run in simulation unchanged. It has no PhotonVision dependency. (Teams coming from PhotonLib can keep its names: <code>VisionSystemSim</code>, <code>PhotonCameraSim</code> and <code>SimCameraProperties</code> in <code>org.lumenvision.photoncompat.sim</code> are aliases for these.)</p>
 <p>The simulated poses are perfect, so don't use them to judge accuracy. For a more realistic check, you can point a real coprocessor at your simulation's NetworkTables server, and your code will see real detections while running in simulation.</p>
 
-<div class="pager"><a href="object-detection.html">&larr; Object detection</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
+<div class="pager"><a href="recording.html">&larr; Recording</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
 </main></div><script src="assets/hljs/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
 </body></html>

@@ -336,8 +336,21 @@ the same grid), then `PATCH .../attachDepthSource` to point it at the depth sink
 plain C++ reference, not a bound source — the full depth grid is deliberately never serialised
 through JSON). Each detection comes back with `distanceMeters`/`xMeters`/`yMeters` added.
 
-The WebUI's "Stereo" page covers creating and binding stereo depth sinks, and choosing a saved stereo
-calibration from the Calibration tab.
+In the WebUI, calibrate the pair in the **Calibration** tab, then use **Add Sink** on the Graph page (**Stereo Depth**
+and **Depth Fusion** sink types) to create and bind the sinks and pick a saved stereo calibration.
+
+```mermaid
+flowchart LR
+  L[Left camera] --> CAL
+  R[Right camera] --> CAL
+  CAL["Stereo calibration<br/>epipolar error &lt; 0.5 px"] --> SD
+  L --> SD[StereoDepthSink<br/>SGBM / codec backend]
+  R --> SD
+  SD -->|rectified-left frame| DET[AprilTag or object detector]
+  DET --> DF[DepthFusionSink]
+  SD -->|depth grid| DF
+  DF --> NT[NetworkTables: distance, x, y per detection]
+```
 
 ## WebUI
 
@@ -384,9 +397,12 @@ in-frame, and runs with a pass/fail light against the real gate (`epipolarRms` <
 not `stereoRms`; a configurable RMS gate for mono). The tab also lists running sessions (to resume
 or stop them), each camera's calibration status, and every saved calibration.
 
-`/match` is a read-only, per-camera table (FPS, latency, detector binding, NT4 connection state)
-plus CPU/RAM/disk/temperature — meant to be legible across a pit during a match, not for editing
-anything.
+The **Dashboard** (`/`) is snapshot-driven and read-mostly: CPU/RAM/disk/temperature/uptime cards, a per-camera table (FPS,
+latency, detector binding, NT4 state, recording) with one button to start or stop every recording, the sources and sinks with an
+"Open in graph" shortcut, and live streams from running WebRTC sinks. The old `/match` URL redirects here.
+**Media** (`/media/recordings`, `/media/snapshots`) lists recordings (download, use as a video source, delete) and saved snapshots.
+The Calibration wizard reports "Good" or "Too high" against the reprojection (mono) or epipolar (stereo) error. The old `/stereo`,
+`/recordings` and `/snapshots` URLs redirect to Graph and Media.
 
 ## Device settings
 
@@ -406,7 +422,7 @@ The Settings page (`/settings`) manages the coprocessor itself. Everything is st
 - **Update** (`/api/device/update/*`): upload a `lumenvision-backend` .deb built for the board (checked: ar archive, package name, architecture), then
   install it. The install runs as root in its own systemd unit, so it survives the server restarting, and its output is shown on the page.
 - **Logs**: the server's own output, LumenCore's log and the store's log are gathered in one place (`GET /api/log/tail|entries|download` with `level` and
-  `since` filters, `/ws/logs` live) and written to daily files under `logs/`. Press the backtick key anywhere in the UI for the log drawer.
+  `since` filters, `/ws/logs` live) and written to daily files under `logs/`. Press the backtick key anywhere in the UI for the docked, resizable log panel (a Logs tab and an Alerts tab).
   **Nothing is logged to stdout**, every log call is kept, and disk use is bounded: LumenCore's and the store's log files (`LumenVision.log`,
   `DBLog.txt`) rotate at 10 MB keeping 3 older copies each, a file that outgrew that before this existed is cut to its newest lines at start, and
   the server's `logs/` folder rolls into numbered parts at 10 MB, deletes the oldest files beyond a 50 MB budget and keeps 7 days. All four
@@ -472,7 +488,8 @@ frequencies and accelerator load.
 - `.rknn` models are produced offline on an x86 host (`scripts/convert-yolo-rknn.py`); nothing converts on the board.
 - Tracking is IoU-based: an object that moves farther than its own size between two frames (a very low frame rate or a very
   fast object) will not be matched.
-- On native Windows the third-party libraries (OpenCV, ONNX Runtime, WPILib) are not fetched for you.
+- On native Windows the third-party libraries (OpenCV, ONNX Runtime, WPILib) are not fetched for you, and video-file sources do
+  not open yet (a still image source and cameras do).
 - A camera cannot be copied in the graph (a device opens once), and ChArUco boards are not supported for stereo calibration.
 - The speed and accuracy figures above come from one board and one desktop GPU; `docs/research/hw-accel/` says what each
   was measured on and what was not.
