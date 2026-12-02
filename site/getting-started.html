@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Getting started · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
@@ -35,12 +35,15 @@
 <tr><td>Settings</td><td>The NetworkTables connection (team number), the LED ring, how long logs are kept, the board's name and IP address, backup and restore, restarting or shutting down, and software updates.</td></tr>
 </table>
 <p>The <b>Logs</b> button (or the <code>`</code> key) opens a live log panel from any page. It can filter by level, pause, clear its view, and download every log file. Go there first when something doesn't work.</p>
+<figure><img src="assets/img/dashboard.jpg" alt="The LumenVision Dashboard page" loading="lazy" width="1568" height="726"><figcaption>The <b>Dashboard</b>: how many sources and detectors exist, and how busy the board is. The tabs along the top open the other pages.</figcaption></figure>
 <h2>3. Add your camera</h2>
 <p>Open <b>Graph</b>, choose to add a source, and pick <b>Camera</b>. Select your USB camera and give it a clear name. You should see a live picture. Keep the camera at the resolution you plan to use during matches, because calibration is tied to the resolution.</p>
 <p>Click the camera in the graph to open its settings. This is where the camera's controls live, including auto exposure and exposure time (see <a href="apriltags.html">AprilTag detection</a>).</p>
+<figure><img src="assets/img/graph.jpg" alt="The Graph page with a video source feeding an AprilTag detector" loading="lazy" width="1568" height="726"><figcaption>The <b>Graph</b> page. A source (here a video file, in your case a camera) feeds a detector. The blue <b>NT4</b> tag on the detector means it is published to the robot.</figcaption></figure>
 <h2>4. Tell it your team number</h2>
 <p>Open <b>Settings</b> and find <b>NetworkTables connection</b>. Choose <b>Team number</b>, enter yours, and save. (<b>Server address</b> is for testing against a simulation on a laptop.) Leave the root table as it is unless you know you need another.</p>
 <p>Then, for each detector the robot should see, click it in the graph and switch on <b>Publish to NT4</b>. If you haven't set the team number, you'll be told to do that first.</p>
+<figure><img src="assets/img/settings.jpg" alt="The Settings page with the NetworkTables connection panel" loading="lazy" width="1568" height="726"><figcaption><b>Settings</b>: enter your team number (or pick <b>Server address</b> for bench testing) under <b>NetworkTables connection</b>.</figcaption></figure>
 <h2>Updating later</h2>
 <p>Download the new <code>.deb</code> from the releases page and upload it on the <b>Settings</b> page. It checks the file, installs it, and restarts the service.</p>
 <h2>Next</h2>

@@ -40,3 +40,6 @@ img.logo{width:32px;height:32px;border-radius:7px;display:block}
 .credit{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;padding:1rem;border:1px solid var(--line);border-radius:10px}
 .credit img{width:96px;height:96px;border-radius:14px;flex:none}
 .credit p{margin:0}
+figure{margin:1.2rem 0}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+figcaption{font-size:.85rem;color:var(--muted,inherit);opacity:.8;margin-top:.4rem}

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Object detection · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
@@ -29,6 +29,7 @@
 <li><b>Weights</b>: the <code>.onnx</code> or <code>.rknn</code> file. Which one decides where it runs.</li>
 <li><b>Class labels</b> (optional): a <code>.txt</code> file with one class name per line, so names show instead of numbers.</li>
 </ul>
+<figure><img src="assets/img/models.jpg" alt="The Models page with the upload form" loading="lazy" width="1568" height="726"><figcaption>The <b>Models</b> page: name the model, pick its type and input size, set the cutoffs, then choose the weights file and press <b>Upload</b>.</figcaption></figure>
 <h2>3. Use it</h2>
 <ol>
 <li>In the <b>Graph</b>, add a sink, set <b>Sink Type</b> to <b>Object Detection</b>, and pick the <b>Model</b>. Connect it to your camera.</li>
