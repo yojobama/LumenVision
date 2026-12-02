@@ -13,7 +13,6 @@ import { graphPositions } from '../graph/positionStore';
 import { edgeTypes, type BoundEdgeData } from '../graph/BoundEdge';
 import { Inspector } from '../graph/Inspector';
 import { GraphProfileBar } from '../graph/GraphProfileBar';
-import { LeftRail } from '../graph/LeftRail';
 import { BottomStrip } from '../graph/BottomStrip';
 import { AddSourceModal } from '../components/AddSourceModal';
 import { AddSinkModal } from '../components/AddSinkModal';
@@ -276,7 +275,6 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
 
   return (
     <div className="flex h-full">
-      <LeftRail snapshot={snapshot} onToast={onToast} />
       {/* flex column so BottomStrip sits below the canvas without overlapping its controls */}
       <div className="flex-1 flex flex-col min-h-0">
         <div className="flex-1 relative min-h-0">

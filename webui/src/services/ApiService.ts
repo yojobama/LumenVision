@@ -239,13 +239,6 @@ export class ApiService {
     return this.sessionRequest(`${id}/coverage${eye ? `?eye=${eye}` : ''}`);
   }
 
-  // GET: the server's recent diagnostic log lines (LogController.cs)
-  async getLogTail(lines: number = 200): Promise<string[]> {
-    const { data, error } = await apiClient.GET('/log/tail', { params: { query: { lines } } });
-    if (error) throw new Error('Failed to fetch server log');
-    return data ?? [];
-  }
-
   // Graph Profile Controller routes (/api/graphProfile/*): save/restore the whole node graph by name
   async listGraphProfiles(): Promise<string[]> {
     const { data, error } = await apiClient.GET('/graphProfile/list');
