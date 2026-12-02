@@ -5,8 +5,8 @@ that runs the robot side (see lumenlib's LumenSimFieldTest).
 
     python setup_server.py --video ../../out/sim/field.mp4 --nt-host 172.27.96.1
 
-Uses only the standard library. The intrinsics are not persisted by the server (a file source has no saved calibration), so run this again
-after a server restart.
+Uses only the standard library. It changes the device's NetworkTables Settings to point at --nt-host. The intrinsics are not persisted by the
+server (a file source has no saved calibration), so give them again after a server restart.
 """
 import argparse
 import json
@@ -60,8 +60,12 @@ def main():
                   "DistCoeffs": [0, 0, 0, 0, 0], "ImageWidth": args.width, "ImageHeight": args.height}
     call(base, "PUT", "apriltagSink/calibration", {"sinkId": sink}, json.dumps(intrinsics).encode())
     tags = call(base, "POST", "apriltagSink/fieldLayoutBundled", {"sinkId": sink, "layout": args.layout})
-    nt = call(base, "POST", "networkTablesSink/createForServer",
-              {"name": "nt", "serverAddress": args.nt_host, "port": args.nt_port, "rootTable": "lumenvision"})
+    # the NetworkTables connection lives in the device's Settings (a sink made with createForServer is not restored after a restart or a graph
+    # switch), so point Settings at the robot side and make the sink from them
+    settings = call(base, "GET", "device/settings")
+    settings["NetworkTables"].update({"Mode": "server", "ServerAddress": args.nt_host, "Port": args.nt_port, "RootTable": "lumenvision"})
+    call(base, "PUT", "device/settings", body=json.dumps(settings).encode())
+    nt = call(base, "POST", "networkTablesSink/createFromSettings", {"name": "nt"})
     call(base, "PATCH", "sink/bind", {"SinkID": nt, "SourceID": sink})
     call(base, "PATCH", "sink/toggle", {"SinkID": sink, "Enabled": "true"})
     call(base, "PATCH", "sink/toggle", {"SinkID": nt, "Enabled": "true"})

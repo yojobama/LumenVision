@@ -93,6 +93,9 @@ namespace Server
                     reader.DepthSourceId = null;
                 }
             }
+            // the control service remembers which node names it has already given this NetworkTablesSink; a sink made again under the same id (a graph
+            // profile restores its nodes with their old ids) is a new native object that has been given none of them
+            if (GetSinkById(sinkId)?.Type == SinkType.NetworkTablesSink) NetworkTablesControlService.ForgetSink(sinkId);
             ManagerWrapper.Instance.DeleteSink(sinkId);
             sinks.RemoveAll(sink => sink.Id == sinkId);
             appliedObjectDetectionCalibrations.Remove(sinkId);

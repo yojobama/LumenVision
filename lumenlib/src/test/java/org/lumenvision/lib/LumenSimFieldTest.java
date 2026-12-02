@@ -94,6 +94,17 @@ class LumenSimFieldTest {
                 }
                 Thread.sleep(5);
             }
+            if (results == 0) {
+                // say what the coprocessor did publish, to tell "nothing connected" from "connected but no results"
+                for (var topic : robot.getTopics("/lumenvision/")) System.out.println("SIMFIELD topic " + topic.getName() + " (" + topic.getTypeString() + ")");
+                double beat = robot.getEntry("/lumenvision/heartbeat").getDouble(-1);
+                Thread.sleep(1000);
+                System.out.println("SIMFIELD heartbeat " + beat + " -> " + robot.getEntry("/lumenvision/heartbeat").getDouble(-1)
+                        + " (it only advances when the sink processes a result)");
+                System.out.println("SIMFIELD .status=" + robot.getEntry("/lumenvision/.status").getString("?"));
+                System.out.println("SIMFIELD .version=" + robot.getEntry("/lumenvision/.version").getString("?")
+                        + " .protocol=" + robot.getEntry("/lumenvision/.protocol").getInteger(-1));
+            }
         } finally {
             robot.stopServer();
             robot.close();
