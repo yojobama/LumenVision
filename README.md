@@ -350,8 +350,9 @@ so give it another pipeline instead.
   switches, menus and buttons; values are saved per camera and reapplied at start. Windows (OpenCV) cameras only offer the exposure
   and gain fields.
 - *Rotate, mirror and crop* reshapes the camera's frames (`GET/PATCH /api/cameraSource/{id}/transform`). Saved calibrations follow the
-  transform automatically (the principal point, focal lengths and tangential distortion are remapped), but calibrate with the transform
-  cleared: sessions refuse a transformed camera.
+  transform automatically (the principal point, focal lengths and tangential distortion are remapped), but you can also calibrate with the transform
+  on: a camera session calibrates the turned frames (hold the board as the preview shows it) and saves the result for the camera's own pixels
+  (`InverseTransformCalibration`). Stereo sessions still refuse a transformed camera.
 - Several detectors can be bound to one camera and switched by starting and stopping them; a configuration saved with the older
   per-camera pipeline profiles is converted when it loads (each profile becomes a detector node, the active one running, and the
   original file is kept as `data.json.before-nodes`).

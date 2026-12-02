@@ -96,6 +96,7 @@ public:
 	FrameTransform GetCameraTransform(int sourceId);
 	// the calibration of a camera's transformed frames, from its calibration at the camera's own resolution
 	CameraCalibrationResult TransformCameraCalibration(CameraCalibrationResult calibration, FrameTransform transform);
+	CameraCalibrationResult InverseTransformCameraCalibration(CameraCalibrationResult calibration, FrameTransform transform, int nativeWidth, int nativeHeight);
 
 	// splits one upstream source's frames into a fixed rectangular crop, zero-copy: create two against the same camera (one per eye)
 	// and bind each into StereoCalibrator/StereoDepthNode. Binds itself to upstreamSourceId; throws if it doesn't exist.

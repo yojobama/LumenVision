@@ -24,6 +24,11 @@ namespace Server
         // ROI sources the session created to split one camera into eyes; deleted with the session
         public int[] OwnedRoiSourceIds { get; init; } = Array.Empty<int>();
         public string? CameraPath { get; init; }
+        // A camera session sees the frames as the camera's frame transform turns them, so what it calibrates is the turned picture; these
+        // let the result be carried back to the camera's own pixels (what is stored) and detect the transform changing mid-session.
+        public FrameTransformDto Transform { get; init; }
+        public int NativeWidth { get; init; }
+        public int NativeHeight { get; init; }
         public string? Camera2Path { get; init; }
         // camera sources the session switched on, with whether each was already running beforehand
         public IReadOnlyDictionary<int, bool> ManagedSources { get; init; } = new Dictionary<int, bool>();
@@ -109,11 +114,12 @@ namespace Server
             }
         }
 
-        // A calibration is stored for the camera's own pixels, so a session must see untransformed frames (stereo splitting also cuts them by pixel).
+        // Stereo calibration pairs and splits frames by pixel, so those sessions still need untransformed frames. (A single-camera session does not:
+        // it calibrates the turned picture and RunCamera carries the result back to the camera's own pixels.)
         private static void RequireNoTransform(int sourceId)
         {
             if (SourceManager.Instance.GetSourceById(sourceId)?.Transform is { IsIdentity: false })
-                throw ApiException.BadRequest("clear this camera's frame transform before calibrating it; the calibration is stored for the camera's own pixels and is carried across the transform automatically");
+                throw ApiException.BadRequest("clear this camera's frame transform before running a stereo calibration; stereo calibration works on the camera's own pixels");
         }
 
         // A checkerboard needs more than two inner corners each way (cv::findChessboardCorners throws for fewer, on every frame, and a cleared number
@@ -131,7 +137,8 @@ namespace Server
         {
             RequireBoard(boardType, rows, cols, squareSizeMeters);
             string cameraPath = RequireCameraPath(sourceId);
-            RequireNoTransform(sourceId);
+            FrameTransformDto transform = SourceManager.Instance.GetCameraTransform(sourceId);
+            CameraMode nativeMode = ManagerWrapper.Instance.GetCameraCurrentMode(sourceId);
             bool wasActive = SourceManager.Instance.IsSourceActive(sourceId);
 
             int id = ManagerWrapper.Instance.CreateCameraCalibrator(boardType, rows, cols, squareSizeMeters, markerSizeMeters, arucoDictionaryId);
@@ -155,6 +162,7 @@ namespace Server
             {
                 Id = id, Kind = CalibrationSessionKind.Camera, PreviewSinkId = previewId, FallbackPreviewSinkId = fallbackId,
                 SourceId = sourceId, CameraPath = cameraPath,
+                Transform = transform, NativeWidth = nativeMode.width, NativeHeight = nativeMode.height,
                 ManagedSources = new Dictionary<int, bool> { [sourceId] = wasActive },
             };
             sessions[id] = session;
@@ -291,8 +299,13 @@ namespace Server
         public CameraCalibrationResult RunCamera(int sessionId)
         {
             var session = GetOfKind(sessionId, CalibrationSessionKind.Camera);
+            if (SourceManager.Instance.GetCameraTransform(session.SourceId) != session.Transform)
+                throw ApiException.BadRequest("the camera's frame transform changed during this calibration, so the snapshots no longer match; stop and start the calibration again");
             var result = ManagerWrapper.Instance.RunCameraCalibration(session.Id);
-            CalibrationManager.Instance.SaveResult(session.CameraPath, result);
+            // the result describes the turned frames the session saw; the store keeps calibrations for the camera's own pixels
+            var native = session.Transform.IsIdentity ? result
+                : ManagerWrapper.Instance.InverseTransformCameraCalibration(result, session.Transform.ToNative(), session.NativeWidth, session.NativeHeight);
+            CalibrationManager.Instance.SaveResult(session.CameraPath, native);
             return result;
         }
 

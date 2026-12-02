@@ -648,9 +648,7 @@ namespace Server
             foreach (Sink sink in sinks.Where(s => s.Type == SinkType.ApriltagSink && s.Source?.Id == sourceId).ToList())
             {
                 CameraCalibrationResult current = ManagerWrapper.Instance.GetApriltagDetectorCalibration(sink.Id);
-                bool same = current.fx == calibration.fx && current.fy == calibration.fy && current.cx == calibration.cx && current.cy == calibration.cy
-                    && current.imageWidth == calibration.imageWidth && current.imageHeight == calibration.imageHeight;
-                if (!same) ManagerWrapper.Instance.SetApriltagDetectorCalibration(sink.Id, calibration);
+                if (!SameCalibration(current, calibration)) ManagerWrapper.Instance.SetApriltagDetectorCalibration(sink.Id, calibration);
             }
             foreach (Sink sink in sinks.Where(s => s.Type == SinkType.ObjectDetectionSink && s.Source?.Id == sourceId).ToList())
             {
@@ -661,7 +659,8 @@ namespace Server
         }
 
         private static bool SameCalibration(CameraCalibrationResult a, CameraCalibrationResult b) =>
-            a.fx == b.fx && a.fy == b.fy && a.cx == b.cx && a.cy == b.cy && a.imageWidth == b.imageWidth && a.imageHeight == b.imageHeight;
+            a.fx == b.fx && a.fy == b.fy && a.cx == b.cx && a.cy == b.cy && a.imageWidth == b.imageWidth && a.imageHeight == b.imageHeight
+            && a.distCoeffs.ToArray().AsSpan().SequenceEqual(b.distCoeffs.ToArray()); // distortion matters too: a mirror or quarter turn can change only its signs
 
         // A camera's mode is not always known the moment a detector is bound (a restart opens the camera in the background), so a slow
         // check also brings every camera-fed detector in line with the saved calibration of its camera's current resolution.

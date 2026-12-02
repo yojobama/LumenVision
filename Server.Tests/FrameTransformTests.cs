@@ -45,4 +45,27 @@ public class FrameTransformTests
         Assert.Equal(120 - 1 - 58.5, rotated.cx);
         Assert.Equal(82, rotated.cy);
     }
+
+    [Theory]
+    [InlineData(90, false, false)]
+    [InlineData(180, false, false)]
+    [InlineData(270, true, false)]
+    [InlineData(90, false, true)]
+    public void ACalibrationMadeOnTurnedFramesIsCarriedBackToTheCameraPixels(int rotation, bool flipH, bool flipV)
+    {
+        var distCoeffs = new VectorDouble { -0.2, 0.05, 0.003, -0.002, 0.01 };
+        var native = new CameraCalibrationResult(150, 140, 82, 58.5, 0.3, distCoeffs, 160, 120);
+        var transform = new FrameTransformDto(rotation, flipH, flipV, 0, 0, 0, 0).ToNative();
+
+        CameraCalibrationResult turned = ManagerWrapper.Instance.TransformCameraCalibration(native, transform);
+        CameraCalibrationResult back = ManagerWrapper.Instance.InverseTransformCameraCalibration(turned, transform, 160, 120);
+
+        Assert.Equal(160, back.imageWidth);
+        Assert.Equal(120, back.imageHeight);
+        Assert.Equal(native.fx, back.fx, 9);
+        Assert.Equal(native.fy, back.fy, 9);
+        Assert.Equal(native.cx, back.cx, 9);
+        Assert.Equal(native.cy, back.cy, 9);
+        Assert.Equal(native.distCoeffs.ToArray(), back.distCoeffs.ToArray());
+    }
 }

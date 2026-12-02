@@ -33,3 +33,8 @@ struct FrameTransform
 // the principal point and focal lengths follow the pixels, and the tangential distortion terms follow the axes (radial terms are unchanged
 // by rotating or mirroring about the principal point).
 CameraCalibrationResult TransformCalibration(const CameraCalibrationResult& calibration, const FrameTransform& transform);
+
+// The reverse: a calibration made on the frames a camera produces *with* `transform` applied (for example by calibrating while the camera is
+// rotated), expressed for the camera's own pixels, whose resolution is nativeWidth x nativeHeight. TransformCalibration() of the result gives
+// back the input.
+CameraCalibrationResult InverseTransformCalibration(const CameraCalibrationResult& calibration, const FrameTransform& transform, int nativeWidth, int nativeHeight);

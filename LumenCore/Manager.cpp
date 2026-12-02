@@ -584,6 +584,11 @@ CameraCalibrationResult Manager::TransformCameraCalibration(CameraCalibrationRes
     return TransformCalibration(calibration, transform);
 }
 
+CameraCalibrationResult Manager::InverseTransformCameraCalibration(CameraCalibrationResult calibration, FrameTransform transform, int nativeWidth, int nativeHeight)
+{
+    return InverseTransformCalibration(calibration, transform, nativeWidth, nativeHeight);
+}
+
 void Manager::SetLogRotation(long long maxFileBytes, int filesKept)
 {
     Logger::SetRotation(maxFileBytes, filesKept);

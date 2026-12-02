@@ -127,3 +127,41 @@ TEST_CASE("a crop is contiguous and clipped to the frame", "[frametransform]") {
 	REQUIRE(out.isContinuous());
 	REQUIRE(crop.OutputSize(image.size()) == out.size());
 }
+
+TEST_CASE("a calibration made on transformed frames is carried back to the camera's own pixels", "[frametransform]") {
+	const cv::Size size(160, 120);
+	CameraCalibrationResult native(150.0, 140.0, 82.0, 58.5, 0.3, { -0.21, 0.06, 0.004, -0.0025, 0.012 }, size.width, size.height);
+
+	for (int rotation : { 0, 90, 180, 270 }) {
+		for (int flips = 0; flips < 4; flips++) {
+			for (bool crop : { false, true }) {
+				FrameTransform transform;
+				transform.rotation = rotation;
+				transform.flipHorizontal = (flips & 1) != 0;
+				transform.flipVertical = (flips & 2) != 0;
+				if (crop) { transform.cropX = 30; transform.cropY = 10; transform.cropWidth = 100; transform.cropHeight = 90; }
+				INFO("rotation " << rotation << " flips " << flips << " crop " << crop);
+
+				// what a calibration run on the turned frames would give, then back to the camera's pixels
+				CameraCalibrationResult turned = TransformCalibration(native, transform);
+				CameraCalibrationResult back = InverseTransformCalibration(turned, transform, size.width, size.height);
+
+				REQUIRE(back.imageWidth == size.width);
+				REQUIRE(back.imageHeight == size.height);
+				REQUIRE(std::abs(back.fx - native.fx) < 1e-9);
+				REQUIRE(std::abs(back.fy - native.fy) < 1e-9);
+				REQUIRE(std::abs(back.cx - native.cx) < 1e-9);
+				REQUIRE(std::abs(back.cy - native.cy) < 1e-9);
+				REQUIRE(back.distCoeffs.size() == native.distCoeffs.size());
+				for (size_t i = 0; i < native.distCoeffs.size(); i++) REQUIRE(std::abs(back.distCoeffs[i] - native.distCoeffs[i]) < 1e-12);
+			}
+		}
+	}
+}
+
+TEST_CASE("carrying a calibration back through no transform changes nothing", "[frametransform]") {
+	CameraCalibrationResult calibration(100, 100, 10, 5, 0.2, { 0.1, 0.01, 0.001, 0.002, 0 }, 20, 10);
+	CameraCalibrationResult same = InverseTransformCalibration(calibration, FrameTransform(), 20, 10);
+	REQUIRE(same.cx == calibration.cx);
+	REQUIRE(same.imageWidth == 20);
+}

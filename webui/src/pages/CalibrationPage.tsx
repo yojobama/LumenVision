@@ -71,12 +71,18 @@ const CameraCalibrationCard: React.FC<{ sources: Source[]; onToast: Toast }> = (
   const [board, setBoard] = useState<CalibrationBoard>(CHECKERBOARD_DEFAULTS);
   const [status, setStatus] = useState<CalibrationStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  // whether the camera's frames are turned (rotated, mirrored or cropped): it is calibrated as you see it, and saved for the camera's own pixels
+  const [turned, setTurned] = useState(false);
 
   useEffect(() => {
     setStatus(null);
+    setTurned(false);
     if (camera === '') return;
     let cancelled = false;
     api.getCalibrationStatus(camera).then(s => { if (!cancelled) setStatus(s); }).catch(() => {});
+    api.getCameraTransform(camera).then(t => {
+      if (!cancelled) setTurned(t.Rotation % 360 !== 0 || t.FlipHorizontal || t.FlipVertical || t.CropWidth > 0 || t.CropHeight > 0);
+    }).catch(() => {});
     return () => { cancelled = true; };
   }, [camera]);
 
@@ -111,6 +117,11 @@ const CameraCalibrationCard: React.FC<{ sources: Source[]; onToast: Toast }> = (
             {status.HasCalibration && !status.MatchesCurrentResolution && (
               <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1"><AlertTriangle className="w-3 h-3" />Calibrated at {status.CalibratedWidth}×{status.CalibratedHeight}, not this camera's current resolution</span>
             )}
+          </p>
+        )}
+        {turned && (
+          <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+            <AlertTriangle className="w-3 h-3" />This camera's frames are rotated, mirrored or cropped. Hold the board as you see it in the preview; the result is saved for the camera's own pixels and carried across the rotation automatically.
           </p>
         )}
         <BoardFields board={board} onChange={setBoard} allowCharuco />
