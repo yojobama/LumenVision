@@ -83,7 +83,7 @@ export const CalibrationWizardPage: React.FC<{
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <button onClick={() => navigate('/calibration')} className="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700">
           <ArrowLeft className="w-5 h-5" />

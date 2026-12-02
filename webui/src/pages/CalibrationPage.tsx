@@ -6,6 +6,7 @@ import type {
   Source, CalibrationBoard, CalibrationSession, CalibrationStatus, StoredCameraCalibration, StoredStereoCalibration,
 } from '../types';
 import { EPIPOLAR_RMS_GATE } from '../types';
+import { Page, PageHeader } from '../components/ui';
 
 const api = new ApiService();
 
@@ -273,10 +274,13 @@ const SavedCalibrations: React.FC = () => {
 
 // Top-level Calibration tab: start camera/stereo calibration sessions and review saved results.
 export const CalibrationPage: React.FC<{ sources: Source[]; onToast: Toast }> = ({ sources, onToast }) => (
-  <div className="max-w-4xl mx-auto space-y-6">
+  <Page>
+    <PageHeader icon={Camera} title="Calibration" subtitle="Calibrate a camera (or a stereo pair) and review the saved results" />
     <RunningSessions onToast={onToast} />
-    <CameraCalibrationCard sources={sources} onToast={onToast} />
-    <StereoCalibrationCard sources={sources} onToast={onToast} />
+    <div className="grid gap-6 xl:grid-cols-2 items-start">
+      <CameraCalibrationCard sources={sources} onToast={onToast} />
+      <StereoCalibrationCard sources={sources} onToast={onToast} />
+    </div>
     <SavedCalibrations />
-  </div>
+  </Page>
 );

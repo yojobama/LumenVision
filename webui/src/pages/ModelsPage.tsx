@@ -3,6 +3,7 @@ import { Box, Trash2, Upload, Save } from 'lucide-react';
 import { ApiService } from '../services/ApiService';
 import { ThresholdFields } from '../components/ThresholdFields';
 import type { Model } from '../types';
+import { Card, EmptyState, Page, PageHeader } from '../components/ui';
 
 const api = new ApiService();
 const VARIANTS = ['YOLOv8', 'YOLOv11'];
@@ -89,12 +90,14 @@ export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' 
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2"><Box className="w-6 h-6" />Models</h1>
+    <Page>
+      <PageHeader icon={Box} title="Models" subtitle="Object-detection networks (.onnx or .rknn) available to detector nodes" />
 
-      <form onSubmit={upload} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 space-y-3 max-w-2xl">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start">
+      <Card className="space-y-3 xl:sticky xl:top-0">
+      <form onSubmit={upload} className="space-y-3">
         <h2 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2"><Upload className="w-4 h-4" />Upload a model</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Model name" className={input} required />
           <select value={variant} onChange={e => setVariant(parseInt(e.target.value))} className={input}>
             {VARIANTS.map((label, value) => <option key={label} value={value}>{label}</option>)}
@@ -104,7 +107,7 @@ export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' 
           </label>
         </div>
         <ThresholdFields {...thresholds} onChange={setThresholds} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-gray-700 dark:text-gray-300">
+        <div className="grid grid-cols-1 gap-3 text-sm text-gray-700 dark:text-gray-300">
           <label>Weights (.onnx or .rknn)
             <input type="file" accept=".onnx,.rknn" onChange={e => setModelFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
           </label>
@@ -116,11 +119,17 @@ export const ModelsPage: React.FC<{ onToast: (m: string, t: 'success' | 'error' 
         <button type="submit" disabled={uploading || !modelFile || !name.trim()}
           className="px-3 py-1.5 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:opacity-50">{uploading ? 'Uploading...' : 'Upload'}</button>
       </form>
+      </Card>
 
-      {models !== null && models.length === 0 && <p className="text-gray-500 dark:text-gray-400">No models uploaded yet.</p>}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {(models ?? []).map(model => <ModelCard key={`${model.id}-${model.name}-${model.confThreshold}-${model.nmsThreshold}`} model={model} onChanged={refresh} onToast={onToast} />)}
+      <div>
+        {models !== null && models.length === 0 && (
+          <Card><EmptyState icon={Box} title="No models uploaded yet" hint="Upload an .onnx or .rknn file to use it in an object-detection node." /></Card>
+        )}
+        <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+          {(models ?? []).map(model => <ModelCard key={`${model.id}-${model.name}-${model.confThreshold}-${model.nmsThreshold}`} model={model} onChanged={refresh} onToast={onToast} />)}
+        </div>
       </div>
-    </div>
+      </div>
+    </Page>
   );
 };

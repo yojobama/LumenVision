@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 
 // Width policy: pages use the whole content area. `narrow` is for step-by-step flows (wizards) that read badly when stretched.
 export const Page: React.FC<{ width?: 'full' | 'narrow'; children: React.ReactNode; className?: string }> = ({ width = 'full', children, className = '' }) => (
-  <div className={`w-full space-y-6 ${width === 'narrow' ? 'max-w-4xl mx-auto' : ''} ${className}`}>{children}</div>
+  <div className={`w-full space-y-6 ${width === 'narrow' ? 'max-w-5xl mx-auto' : ''} ${className}`}>{children}</div>
 );
 
 export const PageHeader: React.FC<{ title: string; subtitle?: string; icon?: LucideIcon; actions?: React.ReactNode }> = ({ title, subtitle, icon: Icon, actions }) => (
