@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { CameraControlKind } from '../types';
 import type { CameraControl } from '../types';
 import { ToggleSwitch } from './ToggleSwitch';
-
-const api = new ApiService();
 
 // Every control the camera device reports (brightness, contrast, white balance, ...), rendered by kind. Changes apply immediately and are
 // remembered by the server; a control that changes what others allow (auto exposure vs exposure time) triggers a re-read of the list.

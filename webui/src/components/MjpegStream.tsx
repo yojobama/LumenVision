@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Square, Video, Activity, XCircle } from 'lucide-react';
 import { WebRTCStreamProps } from '../types';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 
 const BOUNDARY = '--lumenvision-mjpeg-frame';
 const HEADER_TERMINATOR = '\r\n\r\n';
@@ -33,8 +33,6 @@ export const MjpegStream: React.FC<WebRTCStreamProps> = ({
   const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'failed'>('connecting');
   const [retryTick, setRetryTick] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const api = new ApiService();
-
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;

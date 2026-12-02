@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 
-const api = new ApiService();
 const POLL_MS = 500;
 
 // A small live view for the MJPEG fallback: fetches the sink's latest frame twice a second and draws it, so it never holds a connection open

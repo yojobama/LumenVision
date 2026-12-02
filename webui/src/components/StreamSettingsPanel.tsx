@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { WsSink } from '../types';
-
-const api = new ApiService();
 
 const field = 'w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white';
 

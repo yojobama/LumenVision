@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Upload, Camera, Video, Image, AlertCircle, CheckCircle } from 'lucide-react';
 import { CameraHardwareInfo } from '../types';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 
 interface AddSourceModalProps {
   isOpen: boolean;
@@ -28,8 +28,6 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
   const [previewFiles, setPreviewFiles] = useState<File[]>([]);
   const [splitParentId, setSplitParentId] = useState<number | null>(null);
   const [splitLayout, setSplitLayout] = useState<'sideBySide' | 'topBottom'>('sideBySide');
-
-  const api = new ApiService();
 
   useEffect(() => {
     if (isOpen && type === 'camera') {

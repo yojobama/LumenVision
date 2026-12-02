@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { FrameTransform } from '../types';
 import { ToggleSwitch } from './ToggleSwitch';
-
-const api = new ApiService();
 
 const IDENTITY: FrameTransform = { Rotation: 0, FlipHorizontal: false, FlipVertical: false, CropX: 0, CropY: 0, CropWidth: 0, CropHeight: 0 };
 

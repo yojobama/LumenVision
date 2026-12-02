@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
 import type { VersionInfo } from '../types';
-
-const api = new ApiService();
 
 // What this coprocessor is running.
 export const AboutSection: React.FC = () => {

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { FieldLayoutInfo } from '../types';
-
-const api = new ApiService();
 
 // Chooses the AprilTag field layout a detector or pipeline uses: one shipped with the server, or a WPILib layout JSON from disk. The
 // caller supplies how to read the current tag count and how to apply each choice; the layout enables multi-tag poses.

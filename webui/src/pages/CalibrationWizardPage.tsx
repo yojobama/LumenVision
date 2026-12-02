@@ -1,13 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { ArrowLeft, Camera, CheckCircle, XCircle, Trash2, Play, RefreshCw } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { CoverageHeatmap } from '../components/CoverageHeatmap';
 import { StreamView } from '../components/StreamView';
 import { useCalibrationSession } from '../hooks/useCalibrationSession';
 import type { CameraCalibrationResult, CalibrationCoverage } from '../types';
-
-const api = new ApiService();
 
 // pass/fail threshold for mono reprojection RMS (<0.5px very good, <1.0px acceptable)
 const MONO_RMS_GATE = 1.0;

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { X, Trash2, Wifi, WifiOff, Radio, Play, Square, Code, RefreshCw, AlertTriangle, Circle, Download, FolderInput } from 'lucide-react';
+import { X, Trash2, Radio, Play, Square, Code, AlertTriangle, Circle, Download, FolderInput } from 'lucide-react';
 import type { PipelineNode } from './model';
-import type { WsSource, WsSink, CameraMode, CameraControls, CalibrationStatus, RecordSegment, ApriltagAdvancedSettings, ObjectTracking } from '../types';
+import type { WsSource, WsSink, CameraMode, CalibrationStatus, RecordSegment, ApriltagAdvancedSettings, ObjectTracking } from '../types';
 import { REFINE_EDGES_MODES, APRILTAG_FAMILIES, DEFAULT_APRILTAG_ADVANCED } from '../types';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { CameraControlsPanel } from '../components/CameraControlsPanel';
 import { CameraTransformPanel } from '../components/CameraTransformPanel';
@@ -12,9 +12,8 @@ import { TimingSection } from '../components/TimingSection';
 import { ThresholdFields } from '../components/ThresholdFields';
 import { StreamSettingsPanel } from '../components/StreamSettingsPanel';
 import { deleteNode } from './nodeActions';
+import { useConfirm } from '../components/ui';
 import { StreamView } from '../components/StreamView';
-
-const api = new ApiService();
 
 // LumenCore/FrameFormat.h's declaration order - see CameraMode's own comment in types/index.ts.
 const PIXEL_FORMAT_NAMES = ['BGR24', 'RGB24', 'GRAY8', 'NV12', 'YUYV', 'MJPEG', 'Y10', 'Y16', 'Y10P', 'Y10BPACK'];
@@ -29,19 +28,15 @@ export const Inspector: React.FC<{
   onToast: (message: string, type: 'success' | 'error' | 'info') => void;
   onDeleted: () => void;
 }> = ({ node, onClose, onToast, onDeleted }) => {
+  const confirm = useConfirm();
   const { kind, raw, webrtcSink, mjpegSink, nt4Sink, recordSink, isRunning } = node.data;
   const [name, setName] = useState(node.data.label);
   const [resultJson, setResultJson] = useState<string | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [segments, setSegments] = useState<RecordSegment[]>([]);
   const [promotingSegment, setPromotingSegment] = useState<string | null>(null);
   const [cameraModes, setCameraModes] = useState<CameraMode[]>([]);
   const [currentMode, setCurrentMode] = useState<CameraMode | null>(null);
   const [calibrationStatus, setCalibrationStatus] = useState<CalibrationStatus | null>(null);
-  const [autoExposure, setAutoExposure] = useState(true);
-  const [exposureValue, setExposureValue] = useState(300);
-  const [gainValue, setGainValue] = useState(0);
-  const [cameraControls, setCameraControls] = useState<CameraControls | null>(null);
   const [sinkBackend, setSinkBackend] = useState<number | null>(null);
   const [switchingBackend, setSwitchingBackend] = useState(false);
   // threads/quadDecimate/refineEdges are user-adjustable; Vulkan decimation is an integer that must
@@ -65,11 +60,9 @@ export const Inspector: React.FC<{
   useEffect(() => {
     setName(node.data.label);
     setResultJson(null);
-    setShowPreview(false);
     setCameraModes([]);
     setCurrentMode(null);
     setCalibrationStatus(null);
-    setCameraControls(null);
   }, [node.id]);
 
   const source = kind === 'source' ? (raw as WsSource) : null;
@@ -91,15 +84,6 @@ export const Inspector: React.FC<{
         setCalibrationStatus(calibration);
       })
       .catch(() => { if (!cancelled) onToast('Failed to load camera modes', 'error'); });
-    // separate from the batch above so a server without /controls still shows the mode picker
-    api.getCameraControls(source.Id)
-      .then(controls => {
-        if (cancelled) return;
-        setCameraControls(controls);
-        if (controls.Exposure.Supported) setExposureValue(controls.Exposure.Value);
-        if (controls.Gain.Supported) setGainValue(controls.Gain.Value);
-      })
-      .catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [node.id, isCamera]);
@@ -115,37 +99,6 @@ export const Inspector: React.FC<{
       api.getCalibrationStatus(source.Id).then(setCalibrationStatus).catch(() => {});
     } catch {
       onToast('Failed to set camera mode', 'error');
-    }
-  };
-
-  const changeAutoExposure = async (enabled: boolean) => {
-    if (!source) return;
-    try {
-      await api.setCameraAutoExposure(source.Id, enabled);
-      setAutoExposure(enabled);
-    } catch {
-      onToast('Auto-exposure not supported by this device', 'error');
-    }
-  };
-
-  const applyExposure = async () => {
-    if (!source) return;
-    try {
-      // false = the ioctl was rejected (e.g. out of range for this camera), not a network error
-      const ok = await api.setCameraExposure(source.Id, exposureValue);
-      onToast(ok ? 'Exposure applied' : 'Camera rejected that exposure value', ok ? 'success' : 'error');
-    } catch {
-      onToast('Exposure not supported by this device', 'error');
-    }
-  };
-
-  const applyGain = async () => {
-    if (!source) return;
-    try {
-      const ok = await api.setCameraGain(source.Id, gainValue);
-      onToast(ok ? 'Gain applied' : 'Camera rejected that gain value', ok ? 'success' : 'error');
-    } catch {
-      onToast('Gain not supported by this device', 'error');
     }
   };
 
@@ -272,7 +225,7 @@ export const Inspector: React.FC<{
 
   const handleDelete = async () => {
     try {
-      if (!(await deleteNode(node))) return;
+      if (!(await deleteNode(node, confirm))) return;
       onToast('Deleted', 'info');
       onDeleted();
     } catch {
@@ -482,56 +435,14 @@ export const Inspector: React.FC<{
               )}
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-700 dark:text-gray-300">Auto Exposure</span>
-              <ToggleSwitch enabled={autoExposure} onChange={changeAutoExposure} />
-            </div>
-
-            {/* a short fixed exposure keeps AprilTag detection reliable by limiting motion blur */}
-            <div className={autoExposure ? 'opacity-50 pointer-events-none' : ''}>
-              {/* units are camera-specific, so show the device's real range */}
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
-                Exposure{cameraControls?.Exposure.Supported
-                  ? ` (${cameraControls.Exposure.Minimum}-${cameraControls.Exposure.Maximum}, default ${cameraControls.Exposure.Default})`
-                  : cameraControls ? ' (not supported by this camera)' : ''}
-              </label>
-              <div className="flex gap-2">
-                <input type="number" value={exposureValue} onChange={e => setExposureValue(parseInt(e.target.value) || 0)}
-                  min={cameraControls?.Exposure.Supported ? cameraControls.Exposure.Minimum : undefined}
-                  max={cameraControls?.Exposure.Supported ? cameraControls.Exposure.Maximum : undefined}
-                  step={cameraControls?.Exposure.Supported ? cameraControls.Exposure.Step : undefined}
-                  className="flex-1 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-                <button onClick={applyExposure} className="px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">Apply</button>
-              </div>
-            </div>
-
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
-                Gain{cameraControls?.Gain.Supported
-                  ? ` (${cameraControls.Gain.Minimum}-${cameraControls.Gain.Maximum}, default ${cameraControls.Gain.Default})`
-                  : cameraControls ? ' (not supported by this camera)' : ''}
-              </label>
-              <div className="flex gap-2">
-                <input type="number" value={gainValue} onChange={e => setGainValue(parseInt(e.target.value) || 0)}
-                  min={cameraControls?.Gain.Supported ? cameraControls.Gain.Minimum : undefined}
-                  max={cameraControls?.Gain.Supported ? cameraControls.Gain.Maximum : undefined}
-                  step={cameraControls?.Gain.Supported ? cameraControls.Gain.Step : undefined}
-                  className="flex-1 px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-                <button onClick={applyGain} className="px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">Apply</button>
-              </div>
+              <CameraControlsPanel sourceId={source.Id} onToast={onToast} />
             </div>
 
             <details>
               <summary className="text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none">Rotate, mirror and crop</summary>
               <div className="mt-2">
                 <CameraTransformPanel sourceId={source.Id} onToast={onToast} />
-              </div>
-            </details>
-
-            <details>
-              <summary className="text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none">All camera controls</summary>
-              <div className="mt-2">
-                <CameraControlsPanel sourceId={source.Id} onToast={onToast} />
               </div>
             </details>
 

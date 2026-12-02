@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
 import type { NetworkConnectionInfo, NetworkStatus } from '../types';
+import { useConfirm } from './ui';
 
-const api = new ApiService();
 const field = 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md dark:bg-gray-700 dark:text-white';
 
 // One connection's IPv4 setup.
@@ -18,9 +18,10 @@ const ConnectionCard: React.FC<{
   const [gateway, setGateway] = useState(connection.Configured.Gateway ?? '');
   const [dns, setDns] = useState(connection.Configured.Dns.join(', '));
 
+  const confirm = useConfirm();
   const apply = async () => {
     const description = method === 'static' ? `the static address ${address}` : 'DHCP';
-    if (!confirm(`Switch "${connection.Name}" to ${description}?\n\nThe device may become unreachable at its current address. If you do not confirm the change from the new address within a minute, it is undone.`)) return;
+    if (!(await confirm({ title: `Switch "${connection.Name}" to ${description}?`, message: 'The device may become unreachable at its current address. If you do not confirm the change from the new address within a minute, it is undone.', confirmLabel: 'Switch' }))) return;
     try {
       await api.setIpv4(connection.Name, {
         Method: method,

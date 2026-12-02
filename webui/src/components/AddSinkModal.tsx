@@ -2,11 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { Modal } from './Modal';
 import type { AddSinkOptions, Model } from '../types';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { ThresholdFields } from './ThresholdFields';
 import { StereoDepthForm, DepthFusionForm } from './StereoSinkForms';
-
-const addSinkModalApi = new ApiService();
 
 export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAdd: (name: string, type: string, options?: AddSinkOptions) => void; }> = ({ isOpen, onClose, onAdd }) => {
   const [name, setName] = useState('');
@@ -48,7 +46,7 @@ export const AddSinkModal: React.FC<{ isOpen: boolean; onClose: () => void; onAd
   useEffect(() => {
     if (isOpen && type === 'object') {
       setModelsLoading(true);
-      addSinkModalApi.getAllModels()
+      api.getAllModels()
         .then(list => {
           setModels(list);
           if (list.length > 0 && modelId === '') setModelId(list[0].id);

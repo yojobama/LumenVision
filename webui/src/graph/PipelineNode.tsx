@@ -6,9 +6,7 @@ import {
 } from 'lucide-react';
 import type { PipelineNode as PipelineNodeType } from './model';
 import type { WsSource } from '../types';
-import { ApiService } from '../services/ApiService';
-
-const api = new ApiService();
+import { api } from '../services/ApiService';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   camera: Camera,

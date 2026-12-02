@@ -9,7 +9,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { WebRTCStreamProps } from '../types';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 
 const DISCONNECT_GRACE_MS = 5000;
 
@@ -30,8 +30,6 @@ export const WebRTCStream: React.FC<WebRTCStreamProps> = ({
   const disconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // names this viewer to the server so that other tabs or browsers watching the same sink do not displace it
   const peerId = useRef(`v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
-  const api = new ApiService();
-
   useEffect(() => {
     startWebRTCConnection();
     return () => {

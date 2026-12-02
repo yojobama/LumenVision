@@ -1,13 +1,12 @@
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { PipelineNode } from './model';
-
-const api = new ApiService();
+import type { ConfirmOptions } from '../components/ui/ConfirmDialog';
 
 // Shared by the Inspector's buttons and the graph's keyboard shortcuts.
 
 // Asks for confirmation, then deletes the node; resolves to whether it was deleted.
-export async function deleteNode(node: PipelineNode): Promise<boolean> {
-  if (!confirm(`Delete ${node.data.label}?`)) return false;
+export async function deleteNode(node: PipelineNode, confirm: (options: ConfirmOptions) => Promise<boolean>): Promise<boolean> {
+  if (!(await confirm({ title: `Delete ${node.data.label}?`, confirmLabel: 'Delete', danger: true }))) return false;
   const id = (node.data.raw as { Id: number }).Id;
   if (node.data.kind === 'source') await api.deleteSource(id);
   else await api.deleteSink(id);

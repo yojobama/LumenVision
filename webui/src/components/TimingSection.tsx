@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { NodeProfile, StageStat } from '../types';
-
-const api = new ApiService();
 
 // Stages shown first, in this order, with what they mean; everything else follows alphabetically.
 const LEAD_STAGES: [string, string][] = [

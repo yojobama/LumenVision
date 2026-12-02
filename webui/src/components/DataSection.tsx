@@ -1,8 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
-
-const api = new ApiService();
+import { useConfirm } from './ui';
 
 // Settings backup: download everything that configures the device, or restore it from such a file (on this or another coprocessor).
 export const DataSection: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
@@ -11,8 +10,9 @@ export const DataSection: React.FC<{ onToast: (m: string, t: 'success' | 'error'
   const [importing, setImporting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const confirm = useConfirm();
   const importFile = async (file: File) => {
-    if (!confirm(`Replace this device's pipeline graph, settings and calibrations with the contents of "${file.name}"?\n\nThe current ones are saved to the backups folder first, and the server restarts.`)) return;
+    if (!(await confirm({ title: 'Restore from this backup?', message: `Replace this device's pipeline graph, settings and calibrations with the contents of "${file.name}". The current ones are saved to the backups folder first, and the server restarts.`, confirmLabel: 'Restore', danger: true }))) return;
     setImporting(true);
     try {
       const result = await api.importSettings(file);

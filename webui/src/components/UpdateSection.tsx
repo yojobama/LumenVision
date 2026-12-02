@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
 import type { StagedPackage, UpdateStatus } from '../types';
-
-const api = new ApiService();
+import { useConfirm } from './ui';
 
 // Installs a newer (or older) lumenvision-backend .deb uploaded from this browser, with no internet on the board. The installer runs as root and
 // restarts the server when it finishes, so this page loses its connection for a few seconds and reloads.
@@ -56,8 +55,9 @@ export const UpdateSection: React.FC<{ onToast: (m: string, t: 'success' | 'erro
     }
   };
 
+  const confirm = useConfirm();
   const install = async () => {
-    if (!staged || !confirm(`Install ${staged.Package} ${staged.Version}? The server restarts, and cameras and streams stop for a minute.`)) return;
+    if (!staged || !(await confirm({ title: `Install ${staged.Package} ${staged.Version}?`, message: 'The server restarts, and cameras and streams stop for a minute.', confirmLabel: 'Install' }))) return;
     try {
       await api.installUpdate();
       setStatus({ State: 'running', Log: '' });

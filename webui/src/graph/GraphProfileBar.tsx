@@ -1,8 +1,7 @@
 import React from 'react';
 import { Save, PlayCircle } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
-
-const api = new ApiService();
+import { api } from '../services/ApiService';
+import { useConfirm } from '../components/ui';
 
 // Save/activate controls for the whole node graph (distinct from per-source pipeline profiles).
 export const GraphProfileBar: React.FC<{ onToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onToast }) => {
@@ -40,10 +39,11 @@ export const GraphProfileBar: React.FC<{ onToast: (m: string, t: 'success' | 'er
     }
   };
 
+  const confirm = useConfirm();
   const activate = async () => {
     if (!selected) return;
     // destructive: tears down every live source/sink and rebuilds from the snapshot, so confirm first
-    if (!window.confirm(`Replace the current graph with saved profile "${selected}"? Anything not saved first will be lost.`)) return;
+    if (!(await confirm({ title: `Activate "${selected}"?`, message: 'This replaces the current graph. Anything not saved first is lost.', confirmLabel: 'Activate', danger: true }))) return;
     setBusy(true);
     try {
       await api.activateGraphProfile(selected);

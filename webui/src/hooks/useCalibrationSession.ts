@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { CalibrationSession } from '../types';
-
-const api = new ApiService();
 
 // A stop is delayed so React's dev-mode unmount/remount (and quick route changes back) keep the session alive.
 const STOP_DELAY_MS = 2000;

@@ -3,10 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { WebRTCStream } from './WebRTCStream';
 import { MjpegStream } from './MjpegStream';
 import { MjpegThumbnail } from './MjpegThumbnail';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type { WebRTCStreamProps } from '../types';
-
-const api = new ApiService();
 
 interface StreamViewProps extends WebRTCStreamProps {
   // node whose output the fallback MJPEG sink binds to; null means no fallback is possible

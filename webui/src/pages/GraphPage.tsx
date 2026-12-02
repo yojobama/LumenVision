@@ -6,7 +6,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Plus, Camera as CameraIcon, Target } from 'lucide-react';
 import { useSnapshot } from '../hooks/StateContext';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { buildGraph, edgesEqual, type PipelineNode } from '../graph/model';
 import { nodeTypes } from '../graph/PipelineNode';
 import { graphPositions } from '../graph/positionStore';
@@ -17,9 +17,8 @@ import { BottomStrip } from '../graph/BottomStrip';
 import { AddSourceModal } from '../components/AddSourceModal';
 import { AddSinkModal } from '../components/AddSinkModal';
 import { deleteNode, duplicateNode } from '../graph/nodeActions';
+import { useConfirm } from '../components/ui';
 import type { AddSinkOptions, NodeTypesResponse, CameraHardwareInfo } from '../types';
-
-const api = new ApiService();
 
 // The pipeline graph: sources and graph-shaped sinks are nodes, edges are live bindings from
 // /ws/state, and dragging a connection performs the bind via REST.
@@ -32,6 +31,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [showAddSource, setShowAddSource] = useState(false);
   const [showAddSink, setShowAddSink] = useState(false);
+  const confirm = useConfirm();
 
   useEffect(() => {
     api.getNodeTypeCapabilities().then(setCapabilities).catch(() => onToast('Failed to load node capabilities', 'error'));
@@ -89,7 +89,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
           await disconnect(edgeId);
         } else if ((e.key === 'Delete' || e.key === 'Backspace') && current) {
           e.preventDefault();
-          if (await deleteNode(current)) {
+          if (await deleteNode(current, confirm)) {
             setSelectedId(null);
             toast('Deleted', 'info');
           }
@@ -100,7 +100,7 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [confirm]);
   // A WebRTCSink holds one peer connection, so the sink shown in the Inspector is excluded from
   // BottomStrip to avoid double negotiation. Derived from `snapshot` (not `nodes`, which lags a
   // render) so both see identical data.
@@ -221,12 +221,6 @@ const GraphPageInner: React.FC<{ onToast: (m: string, t: 'success'|'error'|'info
     const existingCount = edges.filter(e => e.target === targetId).length;
     return existingCount < cap.MaxSources;
   }, [nodes, edges]);
-
-  const placeNewNode = () => {
-    // staggered placement for new nodes not yet in the snapshot
-    const count = nodes.length;
-    return { x: (count % 4) * 260, y: Math.floor(count / 4) * 260 + 400 };
-  };
 
   const handleAddSource = async (name: string, type: string, files?: FileList, fps?: number, hardwareInfo?: CameraHardwareInfo, split?: { parentId: number; layout: 'sideBySide' | 'topBottom' }) => {
     try {

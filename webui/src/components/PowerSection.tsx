@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { SettingsSection } from './SettingsSection';
+import { useConfirm } from './ui';
 
-const api = new ApiService();
 const button = 'px-3 py-2 rounded text-sm text-white disabled:opacity-50';
 
 // Restart the server, reboot or power off the board, or wipe the saved data. The page loses its connection while the device restarts and reconnects
@@ -21,8 +21,9 @@ export const PowerSection: React.FC<{ onToast: (m: string, t: 'success' | 'error
     }
   };
 
-  const confirmThen = (question: string, label: string, action: 'restart' | 'reboot' | 'shutdown', success: string) => () => {
-    if (confirm(question)) run(label, () => api.powerAction(action), success);
+  const confirm = useConfirm();
+  const confirmThen = (question: string, label: string, action: 'restart' | 'reboot' | 'shutdown', success: string) => async () => {
+    if (await confirm({ title: question, confirmLabel: label, danger: true })) run(label, () => api.powerAction(action), success);
   };
 
   return (

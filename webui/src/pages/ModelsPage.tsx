@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Trash2, Upload, Save } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { ThresholdFields } from '../components/ThresholdFields';
 import type { Model } from '../types';
-import { Card, EmptyState, Page, PageHeader } from '../components/ui';
+import { Card, EmptyState, Page, PageHeader, useConfirm } from '../components/ui';
 
-const api = new ApiService();
 const VARIANTS = ['YOLOv8', 'YOLOv11'];
 
 const input = 'w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white';
@@ -26,8 +25,9 @@ const ModelCard: React.FC<{ model: Model; onChanged: () => void; onToast: (m: st
     }
   };
 
+  const confirm = useConfirm();
   const remove = async () => {
-    if (!confirm(`Delete the model "${model.name}"? Detectors already made from it keep running until restarted.`)) return;
+    if (!(await confirm({ title: `Delete the model "${model.name}"?`, message: 'Detectors already made from it keep running until restarted.', confirmLabel: 'Delete', danger: true }))) return;
     try {
       await api.deleteModel(model.id);
       onChanged();

@@ -1,14 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { ArrowLeft, Layers, CheckCircle, XCircle, Trash2, Play, RefreshCw } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import { CoverageHeatmap } from '../components/CoverageHeatmap';
 import { StreamView } from '../components/StreamView';
 import { useCalibrationSession } from '../hooks/useCalibrationSession';
 import type { StereoCalibrationResult, CalibrationCoverage } from '../types';
 import { EPIPOLAR_RMS_GATE } from '../types';
-
-const api = new ApiService();
 
 // Stereo calibration wizard (capture, run, result) for a session started from the Calibration tab.
 // EpipolarRms is the real quality gate.

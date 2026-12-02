@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, Layers, Play, Square, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
-import { ApiService } from '../services/ApiService';
+import { api } from '../services/ApiService';
 import type {
   Source, CalibrationBoard, CalibrationSession, CalibrationStatus, StoredCameraCalibration, StoredStereoCalibration,
 } from '../types';
 import { EPIPOLAR_RMS_GATE } from '../types';
 import { Page, PageHeader } from '../components/ui';
-
-const api = new ApiService();
 
 type Toast = (m: string, t: 'success' | 'error' | 'info') => void;
 
