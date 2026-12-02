@@ -22,20 +22,18 @@
 <div class="note"><b>One Orange Pi per robot.</b>LumenVision does not support using more than one Orange Pi on the same robot at the same time. This is different from PhotonVision, where several coprocessors work side by side. Put all of your cameras on a single board. Two boards will clash on the same network name, web page address and NetworkTables topics, and the robot library can't tell them apart.</div>
 <h2>2. Open the web page</h2>
 <p>Go to <code>http://lumenvision.local:5800</code> in a browser on the same network. If that name doesn't resolve, use the board's IP address instead. On a competition field network, ports 5800 to 5810 are open to the driver station, so the page works there too.</p>
-<p>The side bar has the pages you'll use:</p>
+<p>The tabs along the top are the pages you'll use:</p>
 <table>
 <tr><th>Page</th><th>What it's for</th></tr>
-<tr><td>Dashboard</td><td>Your cameras (recent sources), the detectors running on them (processing sinks) and live streams.</td></tr>
-<tr><td>Graph</td><td>Where you add cameras and detectors, connect them, and change their settings.</td></tr>
+<tr><td>Dashboard</td><td>The board's load and temperature, a table of every camera (frame rate, latency, whether it is publishing to NetworkTables, whether it is recording) with one button to start or stop every recording, the detectors, and live streams.</td></tr>
+<tr><td>Graph</td><td>Where you add cameras and detectors, connect them, and change their settings. Stereo depth is added here too, as a sink type.</td></tr>
 <tr><td>Calibration</td><td>Calibrate a camera (<a href="calibration.html">guide</a>), or a stereo pair.</td></tr>
-<tr><td>Stereo</td><td>Depth from two cameras.</td></tr>
-<tr><td>Match</td><td>A read-only table for use during a match: each camera's frame rate, latency, whether it is publishing to NetworkTables, and the board's temperature.</td></tr>
-<tr><td>Recordings, Snapshots</td><td>Video and still frames you saved.</td></tr>
+<tr><td>Media</td><td>Video recordings and still snapshots you saved.</td></tr>
 <tr><td>Models</td><td>Upload object-detection models (<a href="object-detection.html">guide</a>).</td></tr>
 <tr><td>Settings</td><td>The NetworkTables connection (team number), the LED ring, how long logs are kept, the board's name and IP address, backup and restore, restarting or shutting down, and software updates.</td></tr>
 </table>
 <p>The <b>Logs</b> button (or the <code>`</code> key) opens a live log panel from any page. It can filter by level, pause, clear its view, and download every log file. Go there first when something doesn't work.</p>
-<figure><img src="assets/img/dashboard.jpg" alt="The LumenVision Dashboard page" loading="lazy" width="1568" height="726"><figcaption>The <b>Dashboard</b>: how many sources and detectors exist, and how busy the board is. The tabs along the top open the other pages.</figcaption></figure>
+<figure><img src="assets/img/dashboard.jpg" alt="The LumenVision Dashboard page" loading="lazy" width="1568" height="726"><figcaption>The <b>Dashboard</b>: how busy the board is, and each camera's frame rate, latency and recording state. The tabs along the top open the other pages.</figcaption></figure>
 <h2>3. Add your camera</h2>
 <p>Open <b>Graph</b>, choose to add a source, and pick <b>Camera</b>. Select your USB camera and give it a clear name. You should see a live picture. Keep the camera at the resolution you plan to use during matches, because calibration is tied to the resolution.</p>
 <p>Click the camera in the graph to open its settings. This is where the camera's controls live, including auto exposure and exposure time (see <a href="apriltags.html">AprilTag detection</a>).</p>

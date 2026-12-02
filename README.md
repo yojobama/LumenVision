@@ -364,8 +364,8 @@ so give it another pipeline instead.
 - Several detectors can be bound to one camera and switched by starting and stopping them; a configuration saved with the older
   per-camera pipeline profiles is converted when it loads (each profile becomes a detector node, the active one running, and the
   original file is kept as `data.json.before-nodes`).
-- **Snapshots** of a camera or a detector can be taken from the inspector or by a robot (`PhotonCamera.takeInputSnapshot()`); the `/snapshots`
-  page lists, downloads and deletes them.
+- **Snapshots** of a camera or a detector can be taken from the inspector or by a robot (`PhotonCamera.takeInputSnapshot()`); the Media tab
+  lists, downloads and deletes them.
 - *Stream quality* (live view and MJPEG): bitrate, frame rate, a size divisor and JPEG quality, applied to the running stream and saved.
 
 **Detector settings** (detector node inspector): besides threads, decimation and refine method, the AprilTag detector offers the tag
@@ -412,7 +412,7 @@ The Settings page (`/settings`) manages the coprocessor itself. Everything is st
   the server's `logs/` folder rolls into numbered parts at 10 MB, deletes the oldest files beyond a 50 MB budget and keeps 7 days. All four
   numbers are under Settings -> Logs, which also shows the disk use and can clear every log (`GET /api/log/usage`, `DELETE /api/log`). The package
   also caps the systemd journal at 20 MB.
-- **Accelerators and version**: GPU, memory-controller and NPU frequency, governor and load on the Dashboard and Match pages (from devfreq; the NPU's
+- **Accelerators and version**: GPU, memory-controller and NPU frequency, governor and load on the Dashboard (from devfreq; the NPU's
   load is read from `/sys/kernel/debug/rknpu/load` as root), and the server, LumenCore and operating system versions under About.
 
 **Security.** These operations run as root. The package's postinst gives the `lumen` user passwordless sudo (`/etc/sudoers.d/lumenvision`, validated with
