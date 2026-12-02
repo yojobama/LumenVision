@@ -11,12 +11,14 @@ Run on a development PC (Windows 11 + WSL2 Ubuntu), with no Orange Pi, no real c
 | `Server.Tests` (.NET) | 327 pass |
 | `lumenlib` Gradle tests | Pass |
 | Robot project build | Pass |
+| Windows native build (MSVC 19.52, OpenCV 5.1 built from source, ONNX on, Release) | LumenCore `ctest` 245/245 (the two Rockchip hardware tests skip); `Server.Tests` 328/328. The record-sink test needed a 1 ms timer request on Windows (the default 15.6 ms tick dropped frames). |
+| Live webcam on the Windows server (built-in Lenovo camera, 640x480) | Frames arrive and are real (checked by pixel statistics, not looked at); an AprilTag detector runs on the source; setting a 90° transform on the live camera turns the stream to 480x640. No calibration board was available, so rotated calibration was not run on this camera. |
 | Rotated, mirrored or cropped camera calibration | C++ round-trip tests and .NET tests pass |
 | Simulated field (rendered AprilTag video, Server on WSL, `LumenSimFieldTest` as the robot side over NT4) | 887 results, 887 with a multi-tag pose, no sequence gaps. Position error to the rendered path: median 1.5 mm, p95 6.8 mm, max 15.7 mm. Yaw error: median 0.03°, max 0.33°. |
 
 ## Bug found and fixed during the run
 
-Activating a graph profile left the NetworkTables sink connected (heartbeat advancing) but publishing no per-node results. The control service remembers which node names it has already given each NetworkTables sink, and `SinkManager.DeleteSink` never cleared that memory. A profile restores sinks under their old ids, so the new sinks were never given their node names. `DeleteSink` now calls `NetworkTablesControlService.ForgetSink`. After the fix, activating the profile publishes results again.
+Activating a graph profile left the NetworkTables sink connected (heartbeat advancing) but publishing no per-node results. The control service remembers which node names it has already given each NetworkTables sink, and `SinkManager.DeleteSink` never cleared that memory. A profile restores sinks under their old ids, so the new sinks were never given their node names. `DeleteSink` now calls `NetworkTablesControlService.ForgetSink`. After the fix, activating the profile publishes results again. A `Server.Tests` regression test fails without the fix and passes with it.
 
 ## Known issues (not blockers on their own)
 
@@ -28,8 +30,8 @@ Activating a graph profile left the NetworkTables sink connected (heartbeat adva
 
 - Orange Pi hardware: RGA, MPP hardware JPEG decode, RKNN, real cameras, systemd service, install script on a fresh image.
 - Vulkan AprilTag on a real GPU (only lavapipe was available).
-- Windows native Server build (the Windows preset is configured for OpenCV 5.0 while the WSL setup uses 5.1).
-- The attached webcam returned black frames and could not be reached from WSL, so no live camera run was done.
+- The Windows build is Release only (the OpenCV 5.1 build has no Debug libraries), and the Windows run used `ONNX` on CPU only.
+- A USB camera other than the built-in one (the `32E4:0035` 3D USB camera was not connected), and any camera from WSL.
 - `simulateJava` GUI run of the robot project.
 
 ## Verdict
