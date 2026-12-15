@@ -168,7 +168,7 @@ between the C++ encoder and the Java decoder.
 (recording, the LED, the node graph) and `LumenCoprocessorControl` (over HTTP: `listGraphs`, `getActiveGraph` and `useGraph` list and choose which saved graph the board runs, one at a time), `LumenNode` (start, stop and snapshot any node by name), `LumenAprilTagDetector` (tags
 with their poses, the multi-tag and constrained solves, the constrained-solve seed), `LumenObjectDetector` (objects with their
 class, confidence and bounding box), both with calibration and the FPS limit, and `LumenPoseEstimator` (the coprocessor's
-multi-tag and constrained solves as the robot's pose). A node opened as the wrong kind is reported as a driver-station warning. `org.lumenvision.photoncompat` maps PhotonLib's classes onto it (`PhotonCamera`, `PhotonPoseEstimator`, `PhotonUtils`,
+multi-tag and constrained solves as the robot's pose). A node opened as the wrong kind is reported as a driver-station warning. `org.lumenvision.photoncompat` (a stopgap for porting existing code; **prefer the native classes for new code**, since the layer maps PhotonVision's pipeline model onto nodes and cannot reach LumenVision-only features) maps PhotonLib's classes onto it (`PhotonCamera`, `PhotonPoseEstimator`, `PhotonUtils`,
 the simulation), so a team migrating changes its imports:
 
 - A PhotonVision pipeline is a detector node fed by the camera. `setPipelineIndex` runs that node and stops the camera's other
