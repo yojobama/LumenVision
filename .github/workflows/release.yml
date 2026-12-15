@@ -234,6 +234,15 @@ jobs:
         working-directory: lumenlib
         run: ./gradlew publish -PlumenlibVersion=${{ steps.version.outputs.value }}
 
+      - name: Build the API reference (javadoc)
+        working-directory: lumenlib
+        run: ./gradlew javadoc -PlumenlibVersion=${{ steps.version.outputs.value }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumenlib-javadoc
+          path: lumenlib/build/docs/javadoc
+
       - name: Render vendordep JSON
         run: |
           sed "s/__VERSION__/${{ steps.version.outputs.value }}/g" \
@@ -283,6 +292,11 @@ jobs:
           name: lumenlib-maven-repo
           path: maven-repo
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: lumenlib-javadoc
+          path: javadoc
+
       - name: Publish Maven artifacts to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -290,6 +304,15 @@ jobs:
           publish_dir: maven-repo
           destination_dir: maven
           # Keep earlier releases resolvable for robot projects pinned to older versions
+          keep_files: true
+
+      - name: Publish the API reference to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: javadoc
+          destination_dir: javadoc
+          # replaces /javadoc with this release; the docs site and /maven are left alone
           keep_files: true
 
       - name: Create GitHub Release

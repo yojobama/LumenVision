@@ -180,6 +180,7 @@ the simulation), so a team migrating changes its imports:
 
 - **Install from a release:** add `https://github.com/yojobama/LumenVision/releases/latest/download/lumenlib.json`
   in the WPILib "Manage Vendor Libraries" dialog.
+- **API reference:** the Javadoc for each release is at <https://yojobama.github.io/LumenVision/javadoc/> (built by `release.yml`; locally `cd lumenlib && ./gradlew javadoc`).
 - **Install from a checkout:** `cd lumenlib && ./gradlew installIntoRobot` publishes to `lumenlib/build/maven-repo` and
   writes `robot/vendordeps/lumenlib.json` pointing at it (git-ignored). `robot/` is an example project: see
   `subsystems/VisionSubsystem.java` (the native API), `PhotonCompatVisionSubsystem.java` (PhotonLib names) and
