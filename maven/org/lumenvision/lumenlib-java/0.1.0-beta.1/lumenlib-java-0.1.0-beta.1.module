@@ -1,0 +1,182 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.lumenvision",
+    "module": "lumenlib-java",
+    "version": "0.1.0-beta.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "edu.wpi.first.wpimath",
+          "module": "wpimath-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.ntcore",
+          "module": "ntcore-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.apriltag",
+          "module": "apriltag-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lumenlib-java-0.1.0-beta.1.jar",
+          "url": "lumenlib-java-0.1.0-beta.1.jar",
+          "size": 101247,
+          "sha512": "591da07f3871fd66e421f714952e6f1660427021c27b7f4a45ff094cea357efcede575cd25939472f3bedc196619725d4d92aa6d5397c44b5f1134cec151c512",
+          "sha256": "62112fd26fb67f4c6d1c7474cc74713468bf4bf2554e519846073a83d60369e7",
+          "sha1": "d6c67698f27592b037a4c3012ae292620ba5922a",
+          "md5": "4ba13ab7e6504531590d6798d88ca671"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "edu.wpi.first.wpiutil",
+          "module": "wpiutil-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpilibj",
+          "module": "wpilibj-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpiunits",
+          "module": "wpiunits-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "org.ejml",
+          "module": "ejml-simple",
+          "version": {
+            "requires": "0.44.0"
+          }
+        },
+        {
+          "group": "com.fasterxml.jackson.core",
+          "module": "jackson-annotations",
+          "version": {
+            "requires": "2.19.2"
+          }
+        },
+        {
+          "group": "com.fasterxml.jackson.core",
+          "module": "jackson-core",
+          "version": {
+            "requires": "2.19.2"
+          }
+        },
+        {
+          "group": "com.fasterxml.jackson.core",
+          "module": "jackson-databind",
+          "version": {
+            "requires": "2.19.2"
+          }
+        },
+        {
+          "group": "us.hebi.quickbuf",
+          "module": "quickbuf-runtime",
+          "version": {
+            "requires": "1.4"
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpimath",
+          "module": "wpimath-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.ntcore",
+          "module": "ntcore-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        },
+        {
+          "group": "edu.wpi.first.apriltag",
+          "module": "apriltag-java",
+          "version": {
+            "requires": "2026.2.1"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "lumenlib-java-0.1.0-beta.1.jar",
+          "url": "lumenlib-java-0.1.0-beta.1.jar",
+          "size": 101247,
+          "sha512": "591da07f3871fd66e421f714952e6f1660427021c27b7f4a45ff094cea357efcede575cd25939472f3bedc196619725d4d92aa6d5397c44b5f1134cec151c512",
+          "sha256": "62112fd26fb67f4c6d1c7474cc74713468bf4bf2554e519846073a83d60369e7",
+          "sha1": "d6c67698f27592b037a4c3012ae292620ba5922a",
+          "md5": "4ba13ab7e6504531590d6798d88ca671"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "lumenlib-java-0.1.0-beta.1-sources.jar",
+          "url": "lumenlib-java-0.1.0-beta.1-sources.jar",
+          "size": 66678,
+          "sha512": "8a39d38d370db36b6058a5a96ee743a517df52bf5d87395bafcf8dd2117ff911d898098b03547f6a030b2b3d5c4b7e0adb10e7d23f275b0c252f78100720f00f",
+          "sha256": "59b9ee548e747f345fef12fccc3bde5d91ed89b684a9850337e13a1ca28c1eb5",
+          "sha1": "cdc9f7993ba9ed5ddd9e0867cc8aa0d6590ec055",
+          "md5": "94c8632dcf00308473e0a978cacdc803"
+        }
+      ]
+    }
+  ]
+}
