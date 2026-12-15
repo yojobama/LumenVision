@@ -203,6 +203,7 @@ detector.setEnabled(true);</code></pre>
 <li><code>LumenCoprocessorControl</code> saves a snapshot to a file on the board over HTTP, for example <code>new LumenCoprocessorControl("http://lumenvision.local:5800").saveSnapshot(sourceId, "match17-auto.png")</code>. Each call waits for a reply, so call it from an event such as a button press, not from <code>periodic()</code>.</li>
 </ul>
 <h2 id="coming-from-photonvision">Coming from PhotonVision?</h2>
+<div class="note"><b>Prefer the native API.</b>The compatibility layer is only a stopgap for porting existing code. It maps PhotonVision's pipeline model onto LumenVision's nodes, so a few calls behave differently (pipeline indexes, driver mode, and the RIO multi-tag solve all map onto coprocessor behaviour), and it cannot reach what is specific to LumenVision, such as tracked object IDs, constrained solves, depth and recording control. For new code, use <code>LumenAprilTagDetector</code> and the other classes above, and move over when you next touch the code.</div>
 <p>If your code already uses PhotonLib, you don't need to rewrite it. LumenVision includes a compatibility layer with the same class names. Change the imports from <code>org.photonvision</code> to <code>org.lumenvision.photoncompat</code> and the rest stays the same:</p>
 <pre><code class="language-java">import org.lumenvision.photoncompat.PhotonCamera;
 import org.lumenvision.photoncompat.PhotonPoseEstimator;
