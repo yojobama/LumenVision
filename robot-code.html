@@ -1,20 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Java & WPILib · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=6">
+<title>Java & WPILib · LumenVision</title><meta name="description" content="Install the lumenlib WPILib vendor library and use AprilTag poses, detections and coprocessor controls in Java."><link rel="canonical" href="https://yojobama.github.io/LumenVision/robot-code.html"><meta property="og:type" content="website"><meta property="og:site_name" content="LumenVision docs"><meta property="og:title" content="Java & WPILib · LumenVision"><meta property="og:description" content="Install the lumenlib WPILib vendor library and use AprilTag poses, detections and coprocessor controls in Java."><meta property="og:url" content="https://yojobama.github.io/LumenVision/robot-code.html"><meta property="og:image" content="https://yojobama.github.io/LumenVision/assets/logo.jpg"><meta name="twitter:card" content="summary"><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
-<header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
-<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html" class="cur">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
-<main>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidenav">&#9776;</button><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
+<div class="search" role="search"><input id="q" type="search" placeholder="Search the docs (press /)" aria-label="Search the docs" autocomplete="off" aria-controls="results" aria-expanded="false"><ul id="results" role="listbox" hidden></ul></div><a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side" id="sidenav" aria-label="Documentation"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html" class="cur">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main id="main">
 
 <h1>Java &amp; WPILib</h1>
 <p class="lead">Install <code>lumenlib</code> in your robot project and use detections in your code.</p>
 <p><code>lumenlib</code> is a normal WPILib vendor library. It reads what the coprocessor publishes on NetworkTables and gives you Java objects, with <code>Pose3d</code>, <code>Transform3d</code> and the other WPILib geometry classes you already know.</p>
 <figure class="diagram"><svg viewBox="0 0 760 220" role="img" aria-label="Robot code and the coprocessor. Robot code uses lumenlib classes that read and write NetworkTables topics published by LumenVision." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-accent" x="10" y="70" width="190" height="90" rx="8"/><text class="dg-text" x="105.0" y="103.0" text-anchor="middle">Robot code</text><text class="dg-sub" x="105.0" y="119.0" text-anchor="middle">LumenCamera / PhotonCamera</text><text class="dg-sub" x="105.0" y="135.0" text-anchor="middle">LumenCoprocessor</text><rect class="dg-box dg-main" x="270" y="70" width="200" height="90" rx="8"/><text class="dg-text" x="370.0" y="103.0" text-anchor="middle">NetworkTables 4</text><text class="dg-sub" x="370.0" y="119.0" text-anchor="middle">results (read)</text><text class="dg-sub" x="370.0" y="135.0" text-anchor="middle">config + controls (write)</text><rect class="dg-box dg-main" x="540" y="70" width="210" height="90" rx="8"/><text class="dg-text" x="645.0" y="103.0" text-anchor="middle">LumenVision on the board</text><text class="dg-sub" x="645.0" y="119.0" text-anchor="middle">detectors by name</text><text class="dg-sub" x="645.0" y="135.0" text-anchor="middle">recording, LED, graphs</text><path class="dg-line" d="M200,115.0 L270,115.0" marker-end="url(#arr)" marker-start="url(#arr)"/><path class="dg-line" d="M470,115.0 L540,115.0" marker-end="url(#arr)" marker-start="url(#arr)"/><text class="dg-sub" x="10" y="40" text-anchor="start">roboRIO</text><text class="dg-sub" x="540" y="40" text-anchor="start">Orange Pi</text><text class="dg-sub" x="10" y="195" text-anchor="start">The names in code must match the names in the web page.</text></svg><figcaption>Robot code and the coprocessor</figcaption></figure>
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <ol>
 <li>In VS Code with WPILib, open the command palette and run <b>WPILib: Manage Vendor Libraries</b>.</li>
 <li>Choose <b>Install new libraries (online)</b> and paste:
@@ -22,11 +23,11 @@
 <li>Build the robot project once so the library downloads.</li>
 </ol>
 <div class="note"><b>Keep versions matched.</b>The library compares its version with the coprocessor's and warns on the driver station if they differ. Update both together.</div>
-<h2>The one thing to remember: names</h2>
+<h2 id="the-one-thing-to-remember-names">The one thing to remember: names</h2>
 <p>Every detector is opened <b>by the name it has in the web page</b>. If your AprilTag detector is called <code>front</code> there, then:</p>
 <pre><code class="language-java">LumenAprilTagDetector detector = new LumenAprilTagDetector("front");</code></pre>
 <p>If a name doesn't exist, or is the wrong kind of node, you get a warning on the driver station.</p>
-<h2>AprilTag pose estimation</h2>
+<h2 id="apriltag-pose-estimation">AprilTag pose estimation</h2>
 <p>This is the usual setup. It's a subsystem that feeds vision poses to your drivetrain's pose estimator. The numbers for <code>kRobotToCamera</code> describe where the camera is on your robot: forward, left and up from the robot's centre, and how it's tilted.</p>
 <pre><code class="language-java">import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
@@ -60,14 +61,14 @@ public class VisionSubsystem extends SubsystemBase {
     }
   }
 }</code></pre>
-<h3>Why those details matter</h3>
+<h3 id="why-those-details-matter">Why those details matter</h3>
 <ul>
 <li><b><code>getAllUnreadResults()</code></b> gives every frame since you last asked, so none are missed even if the robot loop is slower than the camera. <code>getLatestResult()</code> gives only the newest.</li>
 <li><b>The timestamp</b> is when the camera took the picture, not when the data arrived. Passing it to <code>addVisionMeasurement</code> lets the pose estimator account for the delay properly. Don't replace it with the current time.</li>
 <li>The pose comes back in the field layout's frame, adjusted for your current alliance, so it can go straight to your pose estimator.</li>
 <li>Always check <code>isPresent()</code>. With no tags in view, there is no estimate.</li>
 </ul>
-<h3>Other things you can read</h3>
+<h3 id="other-things-you-can-read">Other things you can read</h3>
 <table>
 <tr><th>Call</th><th>Gives you</th></tr>
 <tr><td><code>result.hasTargets()</code>, <code>result.getBestTarget()</code></td><td>Whether any tag is seen, and the best one.</td></tr>
@@ -78,7 +79,7 @@ public class VisionSubsystem extends SubsystemBase {
 <tr><td><code>coprocessor.getVersionMatch()</code>, <code>describeVersions()</code></td><td>Whether the library and the coprocessor are on the same version (empty until the coprocessor reports one). <code>coprocessor</code> is a <code>LumenCoprocessor</code>.</td></tr>
 <tr><td><code>detector.isConnected()</code></td><td>Whether the coprocessor is reachable. Good for a dashboard indicator.</td></tr>
 </table>
-<h3>One tag only</h3>
+<h3 id="one-tag-only">One tag only</h3>
 <p>With a single tag in view, use the floor-constrained solve. Give the detector a rough starting position, and then ask for that estimate instead:</p>
 <pre><code class="language-java">m_estimator.publishSeed(m_detector, currentRobotPose3d);   // starting guess
 var estimate = m_estimator.estimateConstrained(result);</code></pre>
@@ -95,24 +96,24 @@ public void periodic() {
   }
 }</code></pre>
 <p>Use <code>getTargetsOfClass(id)</code> when your model detects more than one kind of thing. <code>getBoxWidthPixels()</code> and <code>getBoxHeightPixels()</code> give the box size, which is a handy rough distance estimate.</p>
-<h2>Controlling the coprocessor from the robot</h2>
+<h2 id="controlling-the-coprocessor-from-the-robot">Controlling the coprocessor from the robot</h2>
 <p>Besides detectors, <code>lumenlib</code> has a <code>LumenCoprocessor</code> for things that belong to the whole board rather than one camera: recording, the LED, its health, and the list of what's running. Every call is a quick NetworkTables read or write, so it's safe to call from <code>periodic()</code>.</p>
 <pre><code class="language-java">import edu.wpi.first.networktables.NetworkTableInstance;
 import org.lumenvision.lib.*;
 
 LumenCoprocessor coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());</code></pre>
-<h3>Record a match</h3>
+<h3 id="record-a-match">Record a match</h3>
 <p>Recording is a request: the coprocessor records every camera while it's on, and carries on after a reboot. Each recording has a file of per-frame data next to the video.</p>
 <pre><code class="language-java">@Override public void autonomousInit() { coprocessor.startRecording(); }
 @Override public void disabledInit()   { coprocessor.stopRecording(); }
 
 // somewhere in periodic(): is it really recording?
 SmartDashboard.putBoolean("Vision/recording", coprocessor.isRecording());</code></pre>
-<h3>The LED ring</h3>
+<h3 id="the-led-ring">The LED ring</h3>
 <pre><code class="language-java">coprocessor.setLed(LumenLedMode.ON);      // AUTO (lit while a detector runs), OFF, ON or BLINK
 LumenLedMode applied = coprocessor.getLed();   // what the coprocessor says it is doing</code></pre>
 <p>This only does something if you set up the LED ring on the web page's <b>Settings</b>.</p>
-<h3>Watch the board's health</h3>
+<h3 id="watch-the-board-s-health">Watch the board's health</h3>
 <p>The coprocessor publishes its status several times a second. It is empty until the first one arrives, so check for that. A throttling board (too hot, so it slows down) is a common cause of slow or laggy detection.</p>
 <pre><code class="language-java">coprocessor.getBoardStatus().ifPresent(status -&gt; {
   SmartDashboard.putNumber("Vision/cpuTempC", status.getMaxTemperatureCelsius());
@@ -121,10 +122,10 @@ LumenLedMode applied = coprocessor.getLed();   // what the coprocessor says it i
   SmartDashboard.putBoolean("Vision/throttled", status.isThrottled());
 });</code></pre>
 <p>The same object also has disk space, uptime, and how many nodes are active. Check <code>status.getTimestampSeconds()</code> if you want to be sure it's fresh.</p>
-<h3>Check the versions match</h3>
+<h3 id="check-the-versions-match">Check the versions match</h3>
 <pre><code class="language-java">SmartDashboard.putString("Vision/versions", coprocessor.describeVersions());
 SmartDashboard.putBoolean("Vision/versionOk", coprocessor.getVersionMatch().orElse(true));</code></pre>
-<h3>See what's running</h3>
+<h3 id="see-what-s-running">See what's running</h3>
 <p><code>getGraph()</code> is the list of cameras and detectors from the web page. It is empty until the coprocessor has published it.</p>
 <pre><code class="language-java">LumenGraph graph = coprocessor.getGraph();
 
@@ -149,7 +150,7 @@ Optional&lt;String&gt; running = control.getActiveGraph();   // the one in use, 
 control.useGraph("auto-tags");      // switches only if it isn't already running; true if it is running afterwards
 control.activateGraph("auto-tags"); // always restarts, even if it is already running</code></pre>
 <p>Prefer <code>useGraph</code>: it does nothing when the graph is already the active one, so calling it at the start of every match doesn't needlessly restart the cameras. All of these return an empty list, an empty <code>Optional</code> or <code>false</code> when the coprocessor can't be reached, and never throw. The active graph is the last one chosen or saved; edits you make to the graph afterwards on the web page are not tracked.</p>
-<h3>Turn a node on or off, or take a snapshot</h3>
+<h3 id="turn-a-node-on-or-off-or-take-a-snapshot">Turn a node on or off, or take a snapshot</h3>
 <p>Any node can be controlled by name, not only detectors. This is how you save CPU by running only the detector you need in each match phase:</p>
 <pre><code class="language-java">LumenNode notes = new LumenNode(NetworkTableInstance.getDefault(), LumenCoprocessor.DEFAULT_ROOT_TABLE, "notes");
 
@@ -159,7 +160,7 @@ notes.takeSnapshot();               // save its latest frame on the coprocessor
 
 // a detector you already have is a node too
 detector.setEnabled(true);</code></pre>
-<h3>Match phases in one place</h3>
+<h3 id="match-phases-in-one-place">Match phases in one place</h3>
 <p>Putting it together as a small subsystem: tags in autonomous, game pieces in teleop, recording the whole time.</p>
 <pre><code class="language-java">public class CoprocessorSubsystem extends SubsystemBase {
   private final LumenCoprocessor m_coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());
@@ -195,13 +196,13 @@ detector.setEnabled(true);</code></pre>
   }
 }</code></pre>
 <p>This subsystem is in the example project as <code>robot/src/main/java/frc/robot/subsystems/CoprocessorSubsystem.java</code>, wired into <code>Robot.java</code>, and it builds. The example project's <code>VisionSubsystem.java</code> shows the pose-estimation side.</p>
-<h3>Other useful calls</h3>
+<h3 id="other-useful-calls">Other useful calls</h3>
 <ul>
 <li><code>detector.setFpsLimit(30)</code> caps how many results per second a detector publishes.</li>
 <li><code>detector.getCameraMatrix()</code> gives the calibration in use (empty if none).</li>
 <li><code>LumenCoprocessorControl</code> saves a snapshot to a file on the board over HTTP, for example <code>new LumenCoprocessorControl("http://lumenvision.local:5800").saveSnapshot(sourceId, "match17-auto.png")</code>. Each call waits for a reply, so call it from an event such as a button press, not from <code>periodic()</code>.</li>
 </ul>
-<h2>Coming from PhotonVision?</h2>
+<h2 id="coming-from-photonvision">Coming from PhotonVision?</h2>
 <p>If your code already uses PhotonLib, you don't need to rewrite it. LumenVision includes a compatibility layer with the same class names. Change the imports from <code>org.photonvision</code> to <code>org.lumenvision.photoncompat</code> and the rest stays the same:</p>
 <pre><code class="language-java">import org.lumenvision.photoncompat.PhotonCamera;
 import org.lumenvision.photoncompat.PhotonPoseEstimator;
@@ -221,7 +222,7 @@ for (var result : camera.getAllUnreadResults()) {
 <li><code>MULTI_TAG_PNP_ON_RIO</code> is mapped to the coprocessor's multi-tag solve.</li>
 </ul>
 <p>The example project in the repository's <code>robot/</code> folder has both styles side by side.</p>
-<h2>Simulation</h2>
+<h2 id="simulation">Simulation</h2>
 <p>You can test vision code without a robot or camera. A simulated camera publishes to the same NetworkTables topics as the real coprocessor, so your code runs unchanged:</p>
 <pre><code class="language-java">import org.lumenvision.lib.sim.*;
 
@@ -237,6 +238,8 @@ sim.update(drivetrainSim.getPose());</code></pre>
 <p>The simulated poses are perfect, so don't use them to judge accuracy. For a more realistic check, you can point a real coprocessor at your simulation's NetworkTables server, and your code will see real detections while running in simulation.</p>
 
 <div class="pager"><a href="recording.html">&larr; Recording</a><a href="troubleshooting.html">Troubleshooting &rarr;</a></div>
-</main></div><script src="assets/hljs/highlight.min.js"></script>
+<p class="edit"><a href="https://github.com/yojobama/LumenVision/edit/main/site/robot-code.html">Edit this page on GitHub</a></p>
+</main></div><script src="assets/site.js"></script>
+<script src="assets/hljs/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
 </body></html>

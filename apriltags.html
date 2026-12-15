@@ -1,19 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AprilTag detection · LumenVision</title><link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="style.css?v=6">
+<title>AprilTag detection · LumenVision</title><meta name="description" content="Set up AprilTag detection in LumenVision, tune it, and read robot poses."><link rel="canonical" href="https://yojobama.github.io/LumenVision/apriltags.html"><meta property="og:type" content="website"><meta property="og:site_name" content="LumenVision docs"><meta property="og:title" content="AprilTag detection · LumenVision"><meta property="og:description" content="Set up AprilTag detection in LumenVision, tune it, and read robot poses."><meta property="og:url" content="https://yojobama.github.io/LumenVision/apriltags.html"><meta property="og:image" content="https://yojobama.github.io/LumenVision/assets/logo.jpg"><meta name="twitter:card" content="summary"><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
 <link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
 <body>
-<header class="top"><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
-<a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
-<div class="layout"><nav class="side"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html" class="cur">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
-<main>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidenav">&#9776;</button><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
+<div class="search" role="search"><input id="q" type="search" placeholder="Search the docs (press /)" aria-label="Search the docs" autocomplete="off" aria-controls="results" aria-expanded="false"><ul id="results" role="listbox" hidden></ul></div><a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side" id="sidenav" aria-label="Documentation"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html" class="cur">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a></nav>
+<main id="main">
 
 <h1>AprilTag detection</h1>
 <p class="lead">Find the field's tags, and use them to know where the robot is.</p>
 <figure class="diagram"><svg viewBox="0 0 760 270" role="img" aria-label="Inside an AprilTag detector. A frame is detected, the camera calibration and field layout turn the tags into poses, and the result is published." xmlns="http://www.w3.org/2000/svg"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-box dg-main" x="10" y="100" width="110" height="60" rx="8"/><text class="dg-text" x="65.0" y="126.0" text-anchor="middle">Camera frame</text><text class="dg-sub" x="65.0" y="142.0" text-anchor="middle">at your resolution</text><rect class="dg-box dg-main" x="160" y="100" width="150" height="60" rx="8"/><text class="dg-text" x="235.0" y="126.0" text-anchor="middle">Find the tags</text><text class="dg-sub" x="235.0" y="142.0" text-anchor="middle">CPU or Vulkan GPU</text><rect class="dg-box dg-alt" x="160" y="10" width="150" height="50" rx="8"/><text class="dg-text" x="235.0" y="31.0" text-anchor="middle">Camera calibration</text><text class="dg-sub" x="235.0" y="47.0" text-anchor="middle">same camera + size</text><rect class="dg-box dg-alt" x="140" y="195" width="150" height="50" rx="8"/><text class="dg-text" x="215.0" y="216.0" text-anchor="middle">Field layout</text><text class="dg-sub" x="215.0" y="232.0" text-anchor="middle">2022 - 2026 built in</text><rect class="dg-box dg-main" x="350" y="100" width="150" height="60" rx="8"/><text class="dg-text" x="425.0" y="126.0" text-anchor="middle">Tag poses</text><text class="dg-sub" x="425.0" y="142.0" text-anchor="middle">each tag, from the camera</text><rect class="dg-box dg-main" x="330" y="190" width="190" height="60" rx="8"/><text class="dg-text" x="425.0" y="216.0" text-anchor="middle">Robot pose</text><text class="dg-sub" x="425.0" y="232.0" text-anchor="middle">multi-tag or floor-constrained</text><rect class="dg-box dg-accent" x="560" y="100" width="190" height="60" rx="8"/><text class="dg-text" x="655.0" y="126.0" text-anchor="middle">Publish to NT4</text><text class="dg-sub" x="655.0" y="142.0" text-anchor="middle">name = the detector&#x27;s name</text><path class="dg-line" d="M120,130.0 L160,130.0" marker-end="url(#arr)"/><path class="dg-line" d="M310,130.0 L350,130.0" marker-end="url(#arr)"/><path class="dg-line dashed" d="M235.0,60 L235.0,100" marker-end="url(#arr)"/><path class="dg-line dashed" d="M310,35.0 L325,35 L325,80 L425,80 L425.0,100" marker-end="url(#arr)"/><path class="dg-line dashed" d="M290,220.0 L330,220.0" marker-end="url(#arr)"/><path class="dg-line" d="M500,130.0 L560,130.0" marker-end="url(#arr)"/><path class="dg-line" d="M520,220.0 L655,220 L655.0,160" marker-end="url(#arr)"/><path class="dg-line" d="M425.0,160 L390,170 L390,190 L425.0,190" marker-end="url(#arr)"/></svg><figcaption>Inside an AprilTag detector</figcaption></figure>
-<h2>Set it up</h2>
+<h2 id="set-it-up">Set it up</h2>
 <ol>
 <li>Calibrate the camera first, see <a href="calibration.html">calibration</a>.</li>
 <li>In the <b>Graph</b>, add a sink. Give it a name (robot code will use this name), set <b>Sink Type</b> to <b>AprilTag Detection</b>, and fill in <b>Tag Size (meters)</b> and <b>Backend</b>. Connect it to your camera.</li>
@@ -21,18 +22,18 @@
 <li>Check that tags are being found in the live view, then switch on <b>Publish to NT4</b> (the team number is set once in Settings, see <a href="getting-started.html">getting started</a>).</li>
 </ol>
 <div class="note"><b>Tag size matters.</b>Poses are scaled by the tag size you enter. A wrong size gives a robot that thinks it's closer or farther than it is. The default, 0.1651 m, is the 6.5 inch tag FRC normally uses; measure the black square's edge, not the white border, if yours differ.</div>
-<figure><img src="assets/img/apriltag-settings.jpg" alt="The AprilTag detector settings in the Graph inspector" loading="lazy" width="1568" height="726"><figcaption>Select the detector on the <b>Graph</b> page and its settings open on the right: backend, field layout, tag family, multi-tag pose and <b>Publish to NT4</b>. Press <b>Apply Tuning</b> after changing them.</figcaption></figure>
-<h2>What you get</h2>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/apriltag-settings-dark-800.jpg 800w, assets/img/apriltag-settings-dark.jpg 1568w" sizes="(max-width: 800px) 100vw, 740px"><img src="assets/img/apriltag-settings.jpg" srcset="assets/img/apriltag-settings-800.jpg 800w, assets/img/apriltag-settings.jpg 1568w" sizes="(max-width: 800px) 100vw, 740px" alt="The AprilTag detector settings in the Graph inspector" loading="lazy" width="1568" height="726"></picture><figcaption>Select the detector on the <b>Graph</b> page and its settings open on the right: backend, field layout, tag family, multi-tag pose and <b>Publish to NT4</b>. Press <b>Apply Tuning</b> after changing them.</figcaption></figure>
+<h2 id="what-you-get">What you get</h2>
 <ul>
 <li><b>Each tag seen</b>: its ID, where it is in the image (yaw, pitch), and, when calibrated, its position relative to the camera.</li>
 <li><b>Multi-tag pose</b>: when several tags are visible, LumenVision solves for the camera's position on the field using the field layout. This is the most accurate and stable option, and what you want for pose estimation.</li>
 <li><b>Floor-constrained pose</b>: assumes the robot sits flat on the floor and solves using even a single tag. Useful when only one tag is in view; it needs a rough starting guess of the robot's position.</li>
 </ul>
 <p>The field layouts for the 2022 to 2026 seasons are built in.</p>
-<h2>CPU or GPU</h2>
+<h2 id="cpu-or-gpu">CPU or GPU</h2>
 <p>The <b>Backend</b> is <b>CPU (apriltag)</b> by default, or <b>Vulkan (vkapriltag)</b> to use the board's GPU. The GPU one is faster, and if the board has no usable GPU it falls back to the CPU on its own. You can change it later in the detector's settings.</p>
 <figure><img src="assets/img/live-preview.jpg" alt="Live preview of an AprilTag detector" loading="lazy" width="608" height="656"><figcaption><b>Live Preview</b> shows what the detector sees, with the tags it found outlined. (The picture is a rendered test video, cropped to the preview panel of the inspector.)</figcaption></figure>
-<h2>Tuning tips</h2>
+<h2 id="tuning-tips">Tuning tips</h2>
 <p>Click the detector in the graph for its tuning options. Change them, then press <b>Apply Tuning</b>. The ones worth knowing:</p>
 <ul>
 <li><b>Multi-tag pose</b> and <b>Single-tag poses</b> switch the two kinds of pose on or off.</li>
@@ -42,10 +43,12 @@
 </ul>
 <p>The biggest improvement is usually in the camera, not the detector: click the camera and turn <b>Auto Exposure</b> off, then lower the exposure until the image is dark and sharp, with the tags clearly black and white. That helps both speed and accuracy. Use the camera's maximum frame rate at the resolution you calibrated.</p>
 <p>If poses are poor only in some places on the field, suspect the tag size or field layout (the detector has a <b>Field layout</b> picker) before tuning.</p>
-<h2>Using the results</h2>
+<h2 id="using-the-results">Using the results</h2>
 <p>On the robot, read them with the Java library: <a href="robot-code.html">Java &amp; WPILib</a>.</p>
 
 <div class="pager"><a href="calibration.html">&larr; Camera calibration</a><a href="object-detection.html">Object detection &rarr;</a></div>
-</main></div><script src="assets/hljs/highlight.min.js"></script>
+<p class="edit"><a href="https://github.com/yojobama/LumenVision/edit/main/site/apriltags.html">Edit this page on GitHub</a></p>
+</main></div><script src="assets/site.js"></script>
+<script src="assets/hljs/highlight.min.js"></script>
 <script>hljs.highlightAll();</script>
 </body></html>
