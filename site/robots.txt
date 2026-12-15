@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yojobama.github.io/LumenVision/sitemap.xml

@@ -57,3 +57,16 @@ figure.diagram figcaption{margin-top:.2rem}
 .dg-line{fill:none;stroke:var(--muted);stroke-width:1.6}
 .dg-line.dashed{stroke-dasharray:5 4}
 .dg-head{fill:var(--muted)}
+
+/* v7: accessibility, mobile menu, copy buttons */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-fg);padding:.5rem .9rem;z-index:20;border-radius:0 0 6px 0}
+.skip:focus{left:0}
+button.menu{display:none;background:none;border:1px solid var(--line);color:var(--fg);border-radius:6px;font-size:1.2rem;line-height:1;padding:.3rem .6rem;cursor:pointer}
+pre{position:relative}
+pre button.copy{position:absolute;top:.4rem;right:.4rem;font:inherit;font-size:.75rem;padding:.15rem .5rem;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--muted);cursor:pointer;opacity:0;transition:opacity .15s}
+pre:hover button.copy,pre button.copy:focus-visible{opacity:1}
+@media(hover:none){pre button.copy{opacity:1}}
+.edit{margin-top:1.5rem;font-size:.85rem}.edit a{color:var(--muted)}
+@media(max-width:760px){main table{display:block;overflow-x:auto}main :not(pre)>code{overflow-wrap:anywhere}button.menu{display:block}header.top .gh{margin-left:auto}nav.side{display:none;flex-direction:column}nav.side.open{display:flex}}
+@media print{header.top,nav.side,.pager,.edit,button.copy,.skip{display:none}.layout{display:block}}
