@@ -18,14 +18,15 @@ import java.util.Optional;
  * REST-based control of a LumenVision coprocessor: saving snapshots to a file on it, and choosing which saved graph it runs.
  * Each call is a blocking HTTP request, so call it from event-driven code, not a periodic loop. For
  * match recording use {@link LumenCoprocessor}.
- *
- * @param baseUrl the coprocessor's web address, e.g. {@code http://lumenvision.local:5800}, with no
- *     trailing slash or {@code /api} suffix
  */
 public class LumenCoprocessorControl {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final String baseUrl;
 
+    /**
+     * @param baseUrl the coprocessor's web address, e.g. {@code http://lumenvision.local:5800}, with no
+     *     trailing slash or {@code /api} suffix
+     */
     public LumenCoprocessorControl(String baseUrl) {
         this.baseUrl = baseUrl;
     }
