@@ -5,7 +5,6 @@ import {
   Sun,
   Moon,
   RefreshCw,
-  Target,
   BarChart3,
   Wifi,
   WifiOff,
@@ -71,7 +70,7 @@ const Header: React.FC<{
       <div className="px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <Target className="w-7 h-7 text-blue-600" aria-hidden="true" />
+            <img src="/logo.jpg" alt="Piece Of Mind 8175 logo" width={28} height={28} className="w-7 h-7 rounded" />
             <span className="text-xl font-bold text-gray-900 dark:text-white">LumenVision</span>
           </div>
           <button onClick={status.onClick} className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 ${status.style}`}
