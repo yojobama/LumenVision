@@ -20,7 +20,7 @@
 </ul>
 <h2 id="no-camera-picture">No camera picture</h2>
 <ul>
-<li>Is PhotonVision, or another program, using the camera? Only one program can have it.</li>
+<li>Is PhotonVision, or another program, using the camera? Only one program can stream from a USB camera at a time, so the second one to start gets no picture. Stop the other program (for PhotonVision: <code>sudo systemctl stop photonvision</code>). Inside LumenVision, several nodes can share one camera.</li>
 <li>Try another USB port, and another resolution or frame rate the camera supports.</li>
 </ul>
 <h2 id="robot-code-gets-nothing">Robot code gets nothing</h2>
