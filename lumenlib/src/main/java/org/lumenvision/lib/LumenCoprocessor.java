@@ -137,7 +137,7 @@ public class LumenCoprocessor {
     /**
      * Whether this library's version equals the coprocessor's: empty until the coprocessor has published its version, then true or
      * false. Use it for a dashboard indicator, for example
-     * {@code SmartDashboard.putBoolean("Vision/versionOk", coprocessor.getVersionMatch().orElse(true))}. A mismatch is also reported
+     * {@code Telemetry.log("Vision/versionOk", coprocessor.getVersionMatch().orElse(true))}. A mismatch is also reported
      * as a driver-station warning by the detectors; this lets robot code check it itself.
      */
     public Optional<Boolean> getVersionMatch() {

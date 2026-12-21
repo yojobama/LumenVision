@@ -3,7 +3,7 @@
   "name": "LumenLib",
   "version": "__VERSION__",
   "uuid": "44156e77-af12-4bf6-9d3a-78049043aa6b",
-  "frcYear": "2026",
+  "wpilibVersion": "2027.1-1",
   "mavenUrls": [
     "https://yojobama.github.io/LumenVision/maven"
   ],

@@ -1,8 +1,8 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.command2.SubsystemBase;
 import org.lumenvision.lib.LumenAprilTagDetector;
 import java.util.List;
 import java.util.Optional;
@@ -90,21 +90,21 @@ public class CoprocessorSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    SmartDashboard.putBoolean("Coprocessor/connected", m_tags.isConnected());
-    SmartDashboard.putBoolean("Coprocessor/recording", m_coprocessor.isRecording());
+    Telemetry.log("Coprocessor/connected", m_tags.isConnected());
+    Telemetry.log("Coprocessor/recording", m_coprocessor.isRecording());
     // "lumenlib 1.2.0, coprocessor 1.2.0 (match)", or MISMATCH, or "coprocessor not reporting"
-    SmartDashboard.putString("Coprocessor/versions", m_coprocessor.describeVersions());
-    SmartDashboard.putBoolean("Coprocessor/versionOk", m_coprocessor.getVersionMatch().orElse(true));
+    Telemetry.log("Coprocessor/versions", m_coprocessor.describeVersions());
+    Telemetry.log("Coprocessor/versionOk", m_coprocessor.getVersionMatch().orElse(true));
 
     // empty until the first status arrives; a throttling board is the usual reason detection slows down
     m_coprocessor
         .getBoardStatus()
         .ifPresent(
             status -> {
-              SmartDashboard.putNumber("Coprocessor/tempC", status.getMaxTemperatureCelsius());
-              SmartDashboard.putNumber("Coprocessor/cpuPercent", status.getCpuUsagePercent());
-              SmartDashboard.putNumber("Coprocessor/ramPercent", status.getRamUsagePercent());
-              SmartDashboard.putBoolean("Coprocessor/throttled", status.isThrottled());
+              Telemetry.log("Coprocessor/tempC", status.getMaxTemperatureCelsius());
+              Telemetry.log("Coprocessor/cpuPercent", status.getCpuUsagePercent());
+              Telemetry.log("Coprocessor/ramPercent", status.getRamUsagePercent());
+              Telemetry.log("Coprocessor/throttled", status.isThrottled());
             });
   }
 }

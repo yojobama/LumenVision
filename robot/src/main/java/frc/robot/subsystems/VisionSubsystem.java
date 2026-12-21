@@ -1,16 +1,16 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.command2.SubsystemBase;
 import java.util.Optional;
 import org.lumenvision.lib.LumenAprilTagDetector;
 import org.lumenvision.lib.LumenPoseEstimator;
@@ -28,10 +28,10 @@ public class VisionSubsystem extends SubsystemBase {
   private static final String kDetectorName = "front";
   private static final Transform3d kRobotToCamera =
       new Transform3d(
-          new Translation3d(Units.inchesToMeters(10), 0, Units.inchesToMeters(20)),
-          new Rotation3d(0, Units.degreesToRadians(-15), 0));
+          new Translation3d(UnitConversions.inchesToMeters(10), 0, UnitConversions.inchesToMeters(20)),
+          new Rotation3d(0, UnitConversions.degreesToRadians(-15), 0));
 
-  private final AprilTagFieldLayout m_layout = AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+  private final Field m_layout = Field.loadField(Fields.DEFAULT_FIELD);
   private final LumenAprilTagDetector m_detector = new LumenAprilTagDetector(kDetectorName);
   private final LumenPoseEstimator m_estimator = new LumenPoseEstimator(m_layout, kRobotToCamera);
   private final Field2d m_field = new Field2d();
@@ -41,7 +41,7 @@ public class VisionSubsystem extends SubsystemBase {
   private Optional<LumenRobotPose> m_latest = Optional.empty();
 
   public VisionSubsystem() {
-    SmartDashboard.putData("VisionPose", m_field);
+    Telemetry.log("VisionPose", m_field);
   }
 
   /** The latest estimate, stamped with the frame's capture time so it can be fed to a pose estimator. */

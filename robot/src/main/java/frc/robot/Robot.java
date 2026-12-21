@@ -4,12 +4,12 @@
 
 package frc.robot;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.TimedRobot;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.framework.TimedRobot;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 
 /**
  * The methods in this class are called automatically corresponding to each mode, as described in
@@ -46,7 +46,7 @@ public class Robot extends TimedRobot {
 
   /** This function is called once each time the robot enters Disabled mode. */
   @Override
-  public void disabledInit() {
+  public void disabledStart() {
     m_robotContainer.getCoprocessor().disabled();
   }
 
@@ -55,7 +55,7 @@ public class Robot extends TimedRobot {
 
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
   @Override
-  public void autonomousInit() {
+  public void autonomousStart() {
     m_robotContainer.getCoprocessor().autonomousStarted();
     m_autonomousCommand = m_robotContainer.getAutonomousCommand();
 
@@ -70,7 +70,7 @@ public class Robot extends TimedRobot {
   public void autonomousPeriodic() {}
 
   @Override
-  public void teleopInit() {
+  public void teleopStart() {
     m_robotContainer.getCoprocessor().teleopStarted();
     // Stops the autonomous command when teleop starts; remove this to let it run until interrupted
     if (m_autonomousCommand != null) {
@@ -83,24 +83,24 @@ public class Robot extends TimedRobot {
   public void teleopPeriodic() {}
 
   @Override
-  public void testInit() {
-    // Cancels all running commands at the start of test mode.
+  public void utilityStart() {
+    // Cancels all running commands at the start of utility (formerly test) mode.
     CommandScheduler.getInstance().cancelAll();
   }
 
-  /** This function is called periodically during test mode. */
+  /** This function is called periodically during utility (formerly test) mode. */
   @Override
-  public void testPeriodic() {}
+  public void utilityPeriodic() {}
 
   /** This function is called once when the robot is first started up. */
   @Override
-  public void simulationInit() {}
+  public void simulationStart() {}
 
   /** This function is called periodically whilst in simulation. */
   @Override
   public void simulationPeriodic() {
     // the robot drives a slow circle in front of the tags so the simulated camera has something to see
-    double t = Timer.getFPGATimestamp() * 0.2;
+    double t = Timer.getTimestamp() * 0.2;
     m_robotContainer
         .getVision()
         .simulate(new Pose2d(12.5 + 2.0 * Math.cos(t), 4.0 + 1.5 * Math.sin(t), Rotation2d.fromRadians(t + Math.PI / 2)));

@@ -1,12 +1,12 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.command2.SubsystemBase;
 import java.util.Optional;
 import org.lumenvision.photoncompat.EstimatedRobotPose;
 import org.lumenvision.photoncompat.PhotonCamera;
@@ -20,13 +20,13 @@ import org.lumenvision.photoncompat.PoseStrategy;
 public class PhotonCompatVisionSubsystem extends SubsystemBase {
   private static final Transform3d kRobotToCamera =
       new Transform3d(
-          new Translation3d(Units.inchesToMeters(10), 0, Units.inchesToMeters(20)),
-          new Rotation3d(0, Units.degreesToRadians(-15), 0));
+          new Translation3d(UnitConversions.inchesToMeters(10), 0, UnitConversions.inchesToMeters(20)),
+          new Rotation3d(0, UnitConversions.degreesToRadians(-15), 0));
 
   private final PhotonCamera m_camera = new PhotonCamera("front");
   private final PhotonPoseEstimator m_estimator =
       new PhotonPoseEstimator(
-          AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField),
+          Field.loadField(Fields.DEFAULT_FIELD),
           PoseStrategy.MULTI_TAG_PNP_ON_COPROCESSOR,
           kRobotToCamera);
 
