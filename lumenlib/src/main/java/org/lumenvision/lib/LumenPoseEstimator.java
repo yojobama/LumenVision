@@ -1,8 +1,8 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,19 +16,19 @@ import java.util.Optional;
  * the pose is expressed relative to that layout's current origin.
  */
 public class LumenPoseEstimator {
-    private AprilTagFieldLayout fieldTags;
+    private Field fieldTags;
     private Transform3d robotToCamera;
 
-    public LumenPoseEstimator(AprilTagFieldLayout fieldTags, Transform3d robotToCamera) {
+    public LumenPoseEstimator(Field fieldTags, Transform3d robotToCamera) {
         this.fieldTags = fieldTags;
         this.robotToCamera = robotToCamera;
     }
 
-    public AprilTagFieldLayout getFieldTags() {
+    public Field getFieldTags() {
         return fieldTags;
     }
 
-    public void setFieldTags(AprilTagFieldLayout fieldTags) {
+    public void setFieldTags(Field fieldTags) {
         this.fieldTags = fieldTags;
     }
 

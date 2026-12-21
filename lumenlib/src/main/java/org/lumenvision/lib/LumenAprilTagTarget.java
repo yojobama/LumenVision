@@ -1,6 +1,6 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Transform3d;
 
 /**
  * An AprilTag seen by a {@link LumenAprilTagDetector}: its id, image position and, on a calibrated camera, its pose relative to the camera.

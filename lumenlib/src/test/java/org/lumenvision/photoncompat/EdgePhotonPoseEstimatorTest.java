@@ -2,12 +2,13 @@ package org.lumenvision.photoncompat;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
+import org.wpilib.fields.FieldTag;
+import org.lumenvision.TestFields;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,7 +25,7 @@ import org.lumenvision.lib.LumenTrackedTarget;
 @Tag("edge")
 class EdgePhotonPoseEstimatorTest {
     private static final Pose3d TAG1 = new Pose3d(8.0, 1.0, 1.2, new Rotation3d(0, 0, Math.PI));
-    private static final AprilTagFieldLayout LAYOUT = new AprilTagFieldLayout(List.of(new AprilTag(1, TAG1)), 16.0, 8.0);
+    private static final Field LAYOUT = TestFields.layout(List.of(new FieldTag(1, TAG1)), 16.0, 8.0);
     private static final Transform3d ROBOT_TO_CAMERA = new Transform3d(new Translation3d(0.3, 0.0, 0.2), new Rotation3d(0, -0.2, 0));
     private static final Pose3d ROBOT = new Pose3d(3.0, 1.5, 0.0, new Rotation3d(0, 0, 0.3));
 

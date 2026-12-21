@@ -3,9 +3,9 @@ package org.lumenvision.photoncompat.sim;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.networktables.NetworkTableInstance;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.networktables.NetworkTableInstance;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.lumenvision.lib.LumenDetector;

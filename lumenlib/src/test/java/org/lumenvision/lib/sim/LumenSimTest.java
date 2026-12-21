@@ -4,16 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.NetworkTablesJNI;
+import org.wpilib.fields.FieldTag;
+import org.lumenvision.TestFields;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.lumenvision.lib.NtTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -41,8 +42,8 @@ class LumenSimTest {
     // tag 1 faces -X on the far wall; tag 2 is beside it, angled towards the robot
     private static final Pose3d TAG1 = new Pose3d(6.0, 1.0, 0.8, new Rotation3d(0, 0, Math.PI));
     private static final Pose3d TAG2 = new Pose3d(6.0, 1.8, 0.8, new Rotation3d(0, 0, Math.PI - 0.3));
-    private static final AprilTagFieldLayout LAYOUT = new AprilTagFieldLayout(
-            List.of(new AprilTag(1, TAG1), new AprilTag(2, TAG2)), 16.0, 8.0);
+    private static final Field LAYOUT = TestFields.layout(
+            List.of(new FieldTag(1, TAG1), new FieldTag(2, TAG2)), 16.0, 8.0);
 
     private NetworkTableInstance nt;
     private PhotonCamera camera;
@@ -53,7 +54,7 @@ class LumenSimTest {
     @BeforeEach
     void start() {
         nt = NetworkTableInstance.create();
-        nt.startServer("", "127.0.0.1", 18819, 18820);
+        nt.startServer("", "127.0.0.1", "", 18820);
         LumenDetector.setVersionCheckEnabled(false);
         camera = new PhotonCamera(nt, ROOT, "front");
         detector = camera.getLumenDetector();
@@ -109,7 +110,7 @@ class LumenSimTest {
         assertEquals(expected.getX(), target.getBestCameraToTarget().getX(), 1e-4);
         assertEquals(expected.getY(), target.getBestCameraToTarget().getY(), 1e-4);
         assertEquals(expected.getZ(), target.getBestCameraToTarget().getZ(), 1e-4);
-        assertEquals(0.0, expected.getRotation().minus(target.getBestCameraToTarget().getRotation()).getAngle(), 1e-4);
+        assertEquals(0.0, expected.getRotation().rotateBy(target.getBestCameraToTarget().getRotation().inverse()).getAngle(), 1e-4);
         assertEquals(0.0, target.getPoseAmbiguity(), 1e-9);
         assertTrue(target.getArea() > 0);
         assertEquals(4, target.getDetectedCorners().size());
@@ -160,7 +161,7 @@ class LumenSimTest {
             LumenAprilTagResult result = tags.getLatestResult();
             assertEquals(List.of(1, 2), result.getTargets().stream().map(t -> t.getFiducialId()).sorted().toList());
             assertTrue(result.getTargets().stream().allMatch(t -> t.hasPose()));
-            // the simulation publishes the node as an AprilTag detector in its graph
+            // the simulation publishes the node as an FieldTag detector in its graph
             assertEquals(Optional.of("ApriltagSink"), tags.getNodeKind());
 
             LumenRobotPose pose = new LumenPoseEstimator(LAYOUT, ROBOT_TO_CAMERA).estimateMultiTag(result).orElseThrow();
@@ -192,7 +193,7 @@ class LumenSimTest {
 
     @Test
     void theMultiTagPoseFollowsTheLayoutOrigin() {
-        LAYOUT.setOrigin(AprilTagFieldLayout.OriginPosition.kRedAllianceWallRightSide);
+        LAYOUT.setOrigin(Field.OriginPosition.RED_ALLIANCE_WALL_RIGHT_SIDE);
         try {
             system.addAprilTags(LAYOUT);
             // the robot stands 3 m in front of tag 1 (in the red-origin frame the layout now reports), facing it
@@ -208,7 +209,7 @@ class LumenSimTest {
             assertEquals(placed.getY(), estimate.get().estimatedPose.getY(), 1e-6);
             assertEquals(0.0, estimate.get().estimatedPose.getZ(), 1e-6);
         } finally {
-            LAYOUT.setOrigin(AprilTagFieldLayout.OriginPosition.kBlueAllianceWallRightSide);
+            LAYOUT.setOrigin(Field.OriginPosition.FIELD_CENTER); // 2027 default (2026 default was the blue wall frame)
         }
     }
 
@@ -236,7 +237,7 @@ class LumenSimTest {
     void theFrameIntervalAndFpsLimitGateHowOftenResultsAreProduced() {
         LumenCameraSim slow = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setFPS(10));
         try {
-            long now = NetworkTablesJNI.now();
+            long now = NtTime.nowMicros();
             assertTrue(slow.update(now, new Pose3d(), List.of()));
             assertFalse(slow.update(now + 50_000, new Pose3d(), List.of()));
             assertTrue(slow.update(now + 100_000, new Pose3d(), List.of()));
@@ -250,7 +251,7 @@ class LumenSimTest {
         LumenCameraSim laggy = new LumenCameraSim(camera.getLumenDetector(), new LumenCameraProperties().setAvgLatencyMs(80));
         try {
             long before = detector.getLatestResult().getSequenceId();
-            long now = NetworkTablesJNI.now();
+            long now = NtTime.nowMicros();
             assertTrue(laggy.update(now, new Pose3d(), List.of()));
             assertTrue(waitFor(() -> detector.getLatestResult().getSequenceId() > before));
 
@@ -268,7 +269,7 @@ class LumenSimTest {
         noisy.setRandomSeed(1);
         try {
             long before = detector.getLatestResult().getSequenceId();
-            assertTrue(noisy.update(NetworkTablesJNI.now(), new Pose3d(3.0, 1.0, 0.8, new Rotation3d()), List.of(new LumenSimTarget(TAG1, LumenTargetModel.kAprilTag36h11, 1))));
+            assertTrue(noisy.update(NtTime.nowMicros(), new Pose3d(3.0, 1.0, 0.8, new Rotation3d()), List.of(new LumenSimTarget(TAG1, LumenTargetModel.kAprilTag36h11, 1))));
             assertTrue(waitFor(() -> detector.getLatestResult().getSequenceId() > before));
 
             LumenTrackedTarget target = detector.getLatestResult().getBestTarget().orElseThrow();

@@ -3,7 +3,7 @@ package org.lumenvision.lib;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import edu.wpi.first.networktables.NetworkTableInstance;
+import org.wpilib.networktables.NetworkTableInstance;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +15,7 @@ class LumenHardwareTest {
         assumeTrue(System.getProperty("lumen.hil") != null, "hardware test: set -Dlumen.hil=true");
 
         NetworkTableInstance server = NetworkTableInstance.create();
-        server.startServer("", "0.0.0.0", 1735, 5810);
+        server.startServer("", "0.0.0.0", "", 5810);
         LumenDetector.setVersionCheckEnabled(false);
         LumenAprilTagDetector camera = new LumenAprilTagDetector(server, "lumenvision", "front");
         LumenCoprocessor coprocessor = new LumenCoprocessor(server, "lumenvision");
@@ -32,7 +32,7 @@ class LumenHardwareTest {
             }
             if (result == null) {
                 StringBuilder topics = new StringBuilder();
-                for (edu.wpi.first.networktables.TopicInfo info : server.getTopicInfo()) topics.append(info.name).append(' ');
+                for (org.wpilib.networktables.TopicInfo info : server.getTopicInfo()) topics.append(info.name).append(' ');
                 System.out.println("HIL: no result with a target; topics seen: " + topics);
                 LumenAprilTagResult any = camera.getLatestResult();
                 System.out.println("HIL: latest sequence " + any.getSequenceId() + ", targets " + any.getTargets().size());
@@ -40,7 +40,7 @@ class LumenHardwareTest {
             assertTrue(result != null, "no result with a target arrived from the coprocessor");
 
             LumenAprilTagTarget target = result.getBestTarget().orElseThrow();
-            double nowSeconds = server.getServerTimeOffset().isPresent() ? edu.wpi.first.networktables.NetworkTablesJNI.now() / 1e6 : 0;
+            double nowSeconds = server.getServerTimeOffset().isPresent() ? org.lumenvision.lib.NtTime.nowMicros() / 1e6 : 0;
             System.out.printf("HIL: sequence %d, %d targets, best id %d, area %.3f%%, yaw %.2f, pitch %.2f, latency %.1f ms, capture age %.3f s%n",
                     result.getSequenceId(), result.getTargets().size(), target.getFiducialId(), target.getArea(), target.getYaw(), target.getPitch(),
                     result.getLatencyMillis(), nowSeconds - result.getTimestampSeconds());
@@ -75,7 +75,7 @@ class LumenHardwareTest {
         assumeTrue(System.getProperty("lumen.hil") != null, "hardware test: set -Dlumen.hil=true");
 
         NetworkTableInstance server = NetworkTableInstance.create();
-        server.startServer("", "0.0.0.0", 1735, 5810);
+        server.startServer("", "0.0.0.0", "", 5810);
         LumenDetector.setVersionCheckEnabled(false);
         LumenCoprocessor coprocessor = new LumenCoprocessor(server, "lumenvision");
         LumenDetector<?> detector = null;
@@ -139,7 +139,7 @@ class LumenHardwareTest {
         assumeTrue(System.getProperty("lumen.hil") != null, "hardware test: set -Dlumen.hil=true");
 
         NetworkTableInstance server = NetworkTableInstance.create();
-        server.startServer("", "0.0.0.0", 1735, 5810);
+        server.startServer("", "0.0.0.0", "", 5810);
         LumenCoprocessor coprocessor = new LumenCoprocessor(server, "lumenvision");
         LumenNode node = null;
         try {

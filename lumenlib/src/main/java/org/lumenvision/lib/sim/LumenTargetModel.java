@@ -1,8 +1,8 @@
 package org.lumenvision.lib.sim;
 
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.util.Units;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.util.UnitConversions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,9 +15,9 @@ import java.util.List;
  */
 public class LumenTargetModel {
     /** A 6.5 inch 36h11 tag, the size used on the FRC field since 2024. */
-    public static final LumenTargetModel kAprilTag36h11 = new LumenTargetModel(Units.inchesToMeters(6.5), Units.inchesToMeters(6.5));
+    public static final LumenTargetModel kAprilTag36h11 = new LumenTargetModel(UnitConversions.inchesToMeters(6.5), UnitConversions.inchesToMeters(6.5));
     /** A 6 inch 16h5 tag. */
-    public static final LumenTargetModel kAprilTag16h5 = new LumenTargetModel(Units.inchesToMeters(6.0), Units.inchesToMeters(6.0));
+    public static final LumenTargetModel kAprilTag16h5 = new LumenTargetModel(UnitConversions.inchesToMeters(6.0), UnitConversions.inchesToMeters(6.0));
 
     private final List<Translation3d> vertices;
     private final boolean planar;

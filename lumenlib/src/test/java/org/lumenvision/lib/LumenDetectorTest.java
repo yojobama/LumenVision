@@ -5,27 +5,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.numbers.N8;
-import edu.wpi.first.networktables.BooleanPublisher;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.IntegerSubscriber;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.NetworkTablesJNI;
-import edu.wpi.first.networktables.PubSubOption;
-import edu.wpi.first.networktables.RawPublisher;
-import edu.wpi.first.networktables.StringPublisher;
-import edu.wpi.first.networktables.BooleanSubscriber;
-import edu.wpi.first.networktables.DoubleArrayPublisher;
-import edu.wpi.first.networktables.DoubleArraySubscriber;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.math.numbers.N8;
+import org.wpilib.networktables.BooleanPublisher;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.IntegerSubscriber;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.NetworkTablesJNI;
+import org.wpilib.networktables.PubSubOption;
+import org.wpilib.networktables.RawPublisher;
+import org.wpilib.networktables.StringPublisher;
+import org.wpilib.networktables.BooleanSubscriber;
+import org.wpilib.networktables.DoubleArrayPublisher;
+import org.wpilib.networktables.DoubleArraySubscriber;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -39,8 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 // A NetworkTables server, a simulated coprocessor client and the robot-side detectors, all in this JVM.
-class LumenDetectorTest {
-    private static final int NT3_PORT = 18809;
+class LumenDetectorTest {
     private static final int NT4_PORT = 18810;
     private static final String ROOT = "lumenvision";
 
@@ -53,13 +52,13 @@ class LumenDetectorTest {
     @BeforeEach
     void start() {
         server = NetworkTableInstance.create();
-        server.startServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
+        server.startServer("", "127.0.0.1", "", NT4_PORT);
         coprocessor = NetworkTableInstance.create();
         coprocessor.setServer("127.0.0.1", NT4_PORT);
-        coprocessor.startClient4("coprocessor");
+        coprocessor.startClient("coprocessor");
         robot = NetworkTableInstance.create();
         robot.setServer("127.0.0.1", NT4_PORT);
-        robot.startClient4("robot");
+        robot.startClient("robot");
         LumenDetector.setVersionCheckEnabled(false);
         camera = new LumenAprilTagDetector(robot, ROOT, "front");
         lumenCoprocessor = new LumenCoprocessor(robot, ROOT);
@@ -107,14 +106,14 @@ class LumenDetectorTest {
     private RawPublisher resultPublisher(String cameraTable) {
         // like the coprocessor's publisher: every value is sent, not just the latest per send period
         return coprocessor.getRawTopic("/" + ROOT + "/" + cameraTable + "/result").publish("raw",
-                PubSubOption.sendAll(true), PubSubOption.keepDuplicates(true));
+                new PubSubOption.SendAll(true), new PubSubOption.KeepDuplicates(true));
     }
 
     @Test
     void latestResultCarriesTheFramesCaptureTimeNotItsArrivalTime() throws IOException {
         try (RawPublisher pub = resultPublisher("front")) {
-            long captureMicros = NetworkTablesJNI.now() - 500_000; // captured half a second ago
-            pub.set(golden(), captureMicros);
+            long captureMicros = NtTime.nowMicros() - 500_000; // captured half a second ago
+            pub.set(golden(), NtTime.toNt(captureMicros));
 
             assertTrue(waitFor(() -> camera.getLatestResult().getSequenceId() == 42));
             LumenAprilTagResult result = camera.getLatestResult();
@@ -124,7 +123,7 @@ class LumenDetectorTest {
             assertEquals(12.345, result.getLatencyMillis(), 1e-9);
             assertTrue(result.getMultiTagResult().isPresent());
             // the robot's clock matches the coprocessor's to within the sync error; it is well before "now", unlike an arrival stamp
-            double nowSeconds = NetworkTablesJNI.now() / 1e6;
+            double nowSeconds = NtTime.nowMicros() / 1e6;
             assertEquals(captureMicros / 1e6, result.getTimestampSeconds(), 0.15);
             assertTrue(nowSeconds - result.getTimestampSeconds() > 0.3);
             assertEquals(result.getCaptureTimestampMicros() + 12345, result.getPublishTimestampMicros());
@@ -134,7 +133,7 @@ class LumenDetectorTest {
     @Test
     void everyPartOfAResultCarriesTheFramesCaptureTime() throws IOException {
         try (RawPublisher pub = resultPublisher("front")) {
-            pub.set(golden(), NetworkTablesJNI.now() - 250_000);
+            pub.set(golden(), NtTime.toNt(NtTime.nowMicros() - 250_000));
 
             assertTrue(waitFor(() -> camera.getLatestResult().getSequenceId() == 42));
             LumenAprilTagResult result = camera.getLatestResult();
@@ -159,11 +158,11 @@ class LumenDetectorTest {
         assertTrue(lumenCoprocessor.getBoardStatus().isEmpty());
 
         try (StringPublisher pub = coprocessor.getStringTopic("/" + ROOT + "/.status").publish()) {
-            long publishedMicros = NetworkTablesJNI.now();
+            long publishedMicros = NtTime.nowMicros();
             pub.set("{\"uptimeSeconds\":12.5,\"nodeCount\":2,\"serverTimeOffsetUs\":-1234,\"cpuUsagePercent\":37.5,"
                     + "\"cpuTemperatureC\":61.2,\"temperaturesC\":{\"soc-thermal\":61.2,\"npu-thermal\":66.5},\"throttled\":true,"
                     + "\"ramUsedMB\":4096,\"ramTotalMB\":16384,\"diskUsedPercent\":42,\"diskFreeMB\":51200,\"boardUptimeSeconds\":3600}",
-                    publishedMicros);
+                    NtTime.toNt(publishedMicros));
 
             assertTrue(waitFor(() -> lumenCoprocessor.getBoardStatus().isPresent()));
             LumenBoardStatus status = lumenCoprocessor.getBoardStatus().orElseThrow();
@@ -268,8 +267,8 @@ class LumenDetectorTest {
         try (RawPublisher pub = resultPublisher("front")) {
             // values set before the server has acknowledged the new topic are sent as one latest value; a running coprocessor is past that
             Thread.sleep(400);
-            long base = NetworkTablesJNI.now();
-            for (long seq = 1; seq <= 3; seq++) pub.set(withSequence(packet, seq), base + seq * 1000);
+            long base = NtTime.nowMicros();
+            for (long seq = 1; seq <= 3; seq++) pub.set(withSequence(packet, seq), NtTime.toNt(base + seq * 1000));
             coprocessor.flush();
 
             List<Long> sequences = new ArrayList<>();

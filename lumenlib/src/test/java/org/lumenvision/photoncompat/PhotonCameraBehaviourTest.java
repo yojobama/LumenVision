@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.networktables.BooleanSubscriber;
-import edu.wpi.first.networktables.IntegerSubscriber;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StringPublisher;
+import org.wpilib.networktables.BooleanSubscriber;
+import org.wpilib.networktables.IntegerSubscriber;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringPublisher;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,7 +16,6 @@ import org.lumenvision.lib.LumenCoprocessor;
 
 // What a robot observes through PhotonCamera, against a fake coprocessor that applies each request and republishes its graph.
 class PhotonCameraBehaviourTest {
-    private static final int NT3_PORT = 18829;
     private static final int NT4_PORT = 18830;
     private static final String ROOT = "lumenvision";
     private static final int CAMERA_ID = 41;
@@ -77,13 +76,13 @@ class PhotonCameraBehaviourTest {
     @BeforeEach
     void start() {
         server = NetworkTableInstance.create();
-        server.startServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
+        server.startServer("", "127.0.0.1", "", NT4_PORT);
         coprocessor = NetworkTableInstance.create();
         coprocessor.setServer("127.0.0.1", NT4_PORT);
-        coprocessor.startClient4("coprocessor");
+        coprocessor.startClient("coprocessor");
         robot = NetworkTableInstance.create();
         robot.setServer("127.0.0.1", NT4_PORT);
-        robot.startClient4("robot");
+        robot.startClient("robot");
         PhotonCamera.setVersionCheckEnabled(false);
         camera = new PhotonCamera(robot, ROOT, "front");
         fake = new FakeCoprocessor(coprocessor);

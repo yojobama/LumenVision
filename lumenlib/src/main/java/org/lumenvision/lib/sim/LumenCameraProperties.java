@@ -1,10 +1,10 @@
 package org.lumenvision.lib.sim;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.numbers.N8;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.math.numbers.N8;
 
 /**
  * What a simulated camera looks like: pinhole intrinsics (no lens distortion is applied when projecting), how noisy its corner

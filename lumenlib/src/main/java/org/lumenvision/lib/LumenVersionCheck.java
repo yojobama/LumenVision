@@ -1,6 +1,6 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.driverstation.DriverStationErrors;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +49,7 @@ final class LumenVersionCheck {
     /** A driver-station warning; falls back to stderr where the HAL is unavailable (unit tests, desktop tools). */
     static void report(String message) {
         try {
-            DriverStation.reportWarning(message, false);
+            DriverStationErrors.reportWarning(message, false);
         } catch (Throwable t) {
             System.err.println(message);
         }

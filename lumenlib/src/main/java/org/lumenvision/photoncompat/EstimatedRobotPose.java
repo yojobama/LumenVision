@@ -1,6 +1,6 @@
 package org.lumenvision.photoncompat;
 
-import edu.wpi.first.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Pose3d;
 
 import java.util.List;
 

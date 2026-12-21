@@ -20,8 +20,8 @@ processResources {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
 }
 
@@ -30,8 +30,9 @@ repositories {
     maven { url = "https://frcmaven.wpi.edu/artifactory/release/" }
 }
 
-// Must match the GradleRIO version in robot/.wpilib/wpilib_preferences.json
-ext.wpilibVersion = "2026.2.1"
+// Must match the GradleRIO version in robot/build.gradle. WPILib 2027 moved every artefact to the org.wpilib.* group (and its Java packages to org.wpilib.*),
+// so this branch builds against 2027 only; the 2026 library is on main.
+ext.wpilibVersion = "2027.1-1.0-beta"
 
 // WPILib's native artefact classifier for the machine running the tests
 def osName = System.getProperty("os.name").toLowerCase()
@@ -46,15 +47,15 @@ configurations {
 dependencies {
     // WPILib's published POMs declare no dependencies, so each artefact is listed explicitly.
     // api: the public API exposes WPIMath geometry and NetworkTables types to consumers.
-    api "edu.wpi.first.wpimath:wpimath-java:${wpilibVersion}"
-    api "edu.wpi.first.ntcore:ntcore-java:${wpilibVersion}"
-    // AprilTagFieldLayout, which the pose estimator takes (pure Java: its detector JNI is not loaded)
-    api "edu.wpi.first.apriltag:apriltag-java:${wpilibVersion}"
-    implementation "edu.wpi.first.wpiutil:wpiutil-java:${wpilibVersion}"
+    api "org.wpilib.wpimath:wpimath-java:${wpilibVersion}"
+    api "org.wpilib.ntcore:ntcore-java:${wpilibVersion}"
+    // Field (the tag layout the pose estimators take; 2027 replaced apriltag-java's AprilTagFieldLayout with it)
+    api "org.wpilib.fields:fields-java:${wpilibVersion}"
+    implementation "org.wpilib.wpiutil:wpiutil-java:${wpilibVersion}"
     // DriverStation.reportWarning is used by LumenVersionCheck; implementation since it is not in the public API
-    implementation "edu.wpi.first.wpilibj:wpilibj-java:${wpilibVersion}"
-    // wpimath classes reference edu.wpi.first.units.measure types, which javac must resolve
-    implementation "edu.wpi.first.wpiunits:wpiunits-java:${wpilibVersion}"
+    implementation "org.wpilib.wpilibj:wpilibj-java:${wpilibVersion}"
+    // wpimath classes reference org.wpilib.units.measure types, which javac must resolve
+    implementation "org.wpilib.wpiunits:wpiunits-java:${wpilibVersion}"
     implementation "org.ejml:ejml-simple:0.44.0"
     // Needed at runtime by wpimath (Jackson annotations) and by ntcore's RuntimeLoader (jackson-core TypeReference)
     implementation "com.fasterxml.jackson.core:jackson-annotations:2.19.2"
@@ -64,9 +65,10 @@ dependencies {
     implementation "us.hebi.quickbuf:quickbuf-runtime:1.4"
 
     // A live NetworkTableInstance in tests needs ntcore's JNI libraries, which WPILib ships inside the native zips
-    testNatives "edu.wpi.first.ntcore:ntcore-cpp:${wpilibVersion}:${nativeClassifier}@zip"
-    testNatives "edu.wpi.first.wpinet:wpinet-cpp:${wpilibVersion}:${nativeClassifier}@zip"
-    testNatives "edu.wpi.first.wpiutil:wpiutil-cpp:${wpilibVersion}:${nativeClassifier}@zip"
+    testNatives "org.wpilib.ntcore:ntcore-cpp:${wpilibVersion}:${nativeClassifier}@zip"
+    testNatives "org.wpilib.wpinet:wpinet-cpp:${wpilibVersion}:${nativeClassifier}@zip"
+    testNatives "org.wpilib.wpiutil:wpiutil-cpp:${wpilibVersion}:${nativeClassifier}@zip"
+    testNatives "org.wpilib.datalog:datalog-cpp:${wpilibVersion}:${nativeClassifier}@zip"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.1"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

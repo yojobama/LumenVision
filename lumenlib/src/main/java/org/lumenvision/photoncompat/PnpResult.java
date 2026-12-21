@@ -1,6 +1,6 @@
 package org.lumenvision.photoncompat;
 
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Transform3d;
 
 /**
  * A multi-tag PnP solution, as photonlib's PnpResult. LumenVision's coprocessor returns a single solution, so {@code alt} equals

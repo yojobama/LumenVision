@@ -3,12 +3,12 @@ package org.lumenvision.lib;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.NetworkTablesJNI;
-import edu.wpi.first.networktables.PubSubOption;
-import edu.wpi.first.networktables.RawPublisher;
-import edu.wpi.first.networktables.StringPublisher;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.NetworkTablesJNI;
+import org.wpilib.networktables.PubSubOption;
+import org.wpilib.networktables.RawPublisher;
+import org.wpilib.networktables.StringPublisher;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -24,8 +24,7 @@ import org.junit.jupiter.api.Test;
  * is a client.
  */
 @Tag("edge")
-class EdgeLumenDetectorNtTest {
-    private static final int NT3_PORT = 18829;
+class EdgeLumenDetectorNtTest {
     private static final int NT4_PORT = 18830;
     private static final String ROOT = "lumenvision";
 
@@ -35,10 +34,10 @@ class EdgeLumenDetectorNtTest {
     @BeforeEach
     void start() {
         robot = NetworkTableInstance.create();
-        robot.startServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
+        robot.startServer("", "127.0.0.1", "", NT4_PORT);
         coprocessor = NetworkTableInstance.create();
         coprocessor.setServer("127.0.0.1", NT4_PORT);
-        coprocessor.startClient4("coprocessor");
+        coprocessor.startClient("coprocessor");
         assertTrue(waitFor(() -> coprocessor.isConnected() && coprocessor.getServerTimeOffset().isPresent()));
     }
 
@@ -71,7 +70,7 @@ class EdgeLumenDetectorNtTest {
 
     private RawPublisher resultPublisher(String table) {
         return coprocessor.getRawTopic("/" + ROOT + "/" + table + "/result").publish("raw",
-                PubSubOption.sendAll(true), PubSubOption.keepDuplicates(true));
+                new PubSubOption.SendAll(true), new PubSubOption.KeepDuplicates(true));
     }
 
     // .version and .protocol are separate topics; when the robot reads a result after .version has arrived but before .protocol has
@@ -116,7 +115,7 @@ class EdgeLumenDetectorNtTest {
             coprocessor.close();
             coprocessor = NetworkTableInstance.create();
             coprocessor.setServer("127.0.0.1", NT4_PORT);
-            coprocessor.startClient4("coprocessor");
+            coprocessor.startClient("coprocessor");
             assertTrue(waitFor(() -> coprocessor.isConnected() && coprocessor.getServerTimeOffset().isPresent()));
             try (StringPublisher versionPub = coprocessor.getStringTopic("/" + ROOT + "/.version").publish();
                     IntegerPublisher protocolPub = coprocessor.getIntegerTopic("/" + ROOT + "/.protocol").publish();

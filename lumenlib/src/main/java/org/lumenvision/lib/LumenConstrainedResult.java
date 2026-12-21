@@ -1,6 +1,6 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose2d;
 
 /**
  * The coprocessor's floor-constrained solve: the robot's own field pose found from every visible tag with a known field pose, assuming

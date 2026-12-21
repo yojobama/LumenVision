@@ -1,23 +1,23 @@
 package org.lumenvision.lib.sim;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Quaternion;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.networktables.BooleanPublisher;
-import edu.wpi.first.networktables.BooleanSubscriber;
-import edu.wpi.first.networktables.DoubleArrayPublisher;
-import edu.wpi.first.networktables.DoubleArraySubscriber;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.IntegerSubscriber;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.NetworkTablesJNI;
-import edu.wpi.first.networktables.PubSubOption;
-import edu.wpi.first.networktables.RawPublisher;
-import edu.wpi.first.networktables.StringPublisher;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Quaternion;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.networktables.BooleanPublisher;
+import org.wpilib.networktables.BooleanSubscriber;
+import org.wpilib.networktables.DoubleArrayPublisher;
+import org.wpilib.networktables.DoubleArraySubscriber;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.IntegerSubscriber;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.lumenvision.lib.NtTime;
+import org.wpilib.networktables.PubSubOption;
+import org.wpilib.networktables.RawPublisher;
+import org.wpilib.networktables.StringPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -119,7 +119,7 @@ public class LumenCameraSim implements AutoCloseable {
             sims.add(this);
         }
         String base = root + detectorTable + "/";
-        resultPub = instance.getRawTopic(base + "result").publish("raw", PubSubOption.sendAll(true), PubSubOption.keepDuplicates(true));
+        resultPub = instance.getRawTopic(base + "result").publish("raw", new PubSubOption.SendAll(true), new PubSubOption.KeepDuplicates(true));
         intrinsicsPub = instance.getDoubleArrayTopic(base + "cameraIntrinsics").publish();
         distortionPub = instance.getDoubleArrayTopic(base + "cameraDistortion").publish();
         heartbeatPub = instance.getDoubleTopic(root + "heartbeat").publish();
@@ -205,7 +205,7 @@ public class LumenCameraSim implements AutoCloseable {
 
     /** Runs the camera at the current time; see {@link #update(long, Pose3d, Collection)}. */
     public boolean update(Pose3d cameraPoseInField, Collection<LumenSimTarget> targets) {
-        return update(NetworkTablesJNI.now(), cameraPoseInField, targets);
+        return update(NtTime.nowMicros(), cameraPoseInField, targets);
     }
 
     /**
@@ -255,7 +255,7 @@ public class LumenCameraSim implements AutoCloseable {
         }
 
         byte[] packet = LumenSimResultEncoder.encode(++sequence, latencyMicros, multiTag, multiTagIds, constrained, detected);
-        resultPub.set(packet, captureMicros);
+        resultPub.set(packet, NtTime.toNt(captureMicros));
         return true;
     }
 
@@ -296,7 +296,7 @@ public class LumenCameraSim implements AutoCloseable {
 
     // camera-frame (X forward, Y left, Z up) position of a field point
     private static Translation3d toCameraFrame(Pose3d cameraPose, Translation3d fieldPoint) {
-        return fieldPoint.minus(cameraPose.getTranslation()).rotateBy(cameraPose.getRotation().unaryMinus());
+        return fieldPoint.minus(cameraPose.getTranslation()).rotateBy(cameraPose.getRotation().inverse());
     }
 
     private double[] pixel(Translation3d inCamera) {

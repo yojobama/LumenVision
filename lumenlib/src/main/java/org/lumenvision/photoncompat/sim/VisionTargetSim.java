@@ -1,6 +1,6 @@
 package org.lumenvision.photoncompat.sim;
 
-import edu.wpi.first.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Pose3d;
 import org.lumenvision.lib.sim.LumenSimTarget;
 import org.lumenvision.lib.sim.LumenTargetModel;
 

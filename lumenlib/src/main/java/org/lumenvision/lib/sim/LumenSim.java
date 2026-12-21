@@ -1,10 +1,10 @@
 package org.lumenvision.lib.sim;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.fields.FieldTag;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,13 +68,13 @@ public class LumenSim {
     // ---- targets ----
 
     /** Adds every tag in the layout as a 6.5 inch 36h11 tag, and tells each camera which frame the coprocessor solves multi-tag poses in. */
-    public void addAprilTags(AprilTagFieldLayout layout) {
+    public void addAprilTags(Field layout) {
         addAprilTags(layout, LumenTargetModel.kAprilTag36h11);
     }
 
-    public void addAprilTags(AprilTagFieldLayout layout, LumenTargetModel tagModel) {
-        for (AprilTag tag : layout.getTags()) {
-            aprilTags.add(new LumenSimTarget(layout.getTagPose(tag.ID).orElse(tag.pose), tagModel, tag.ID));
+    public void addAprilTags(Field layout, LumenTargetModel tagModel) {
+        for (FieldTag tag : layout.getTags()) {
+            aprilTags.add(new LumenSimTarget(layout.getTagPose(tag.getID()).orElse(tag.getPose()), tagModel, tag.getID()));
         }
         layoutOrigin = layout.getOrigin();
         for (LumenCameraSim camera : cameras.keySet()) camera.setLayoutOrigin(layoutOrigin);

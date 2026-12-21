@@ -3,13 +3,14 @@ package org.lumenvision.photoncompat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
+import org.wpilib.fields.FieldTag;
+import org.lumenvision.TestFields;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,8 +25,8 @@ class PhotonPoseEstimatorTest {
     // tag 1 on the far wall facing the robot (yaw 180), tag 2 to its left facing back along -X and angled
     private static final Pose3d TAG1 = new Pose3d(8.0, 1.0, 1.2, new Rotation3d(0, 0, Math.PI));
     private static final Pose3d TAG2 = new Pose3d(8.0, 3.0, 0.9, new Rotation3d(0, 0, Math.PI - 0.4));
-    private static final AprilTagFieldLayout LAYOUT = new AprilTagFieldLayout(
-            List.of(new AprilTag(1, TAG1), new AprilTag(2, TAG2)), 16.0, 8.0);
+    private static final Field LAYOUT = TestFields.layout(
+            List.of(new FieldTag(1, TAG1), new FieldTag(2, TAG2)), 16.0, 8.0);
 
     // the camera sits 0.3 m forward, 0.2 m up on the robot, pitched up 0.2 rad
     private static final Transform3d ROBOT_TO_CAMERA = new Transform3d(new Translation3d(0.3, 0.0, 0.2), new Rotation3d(0, -0.2, 0));
@@ -55,7 +56,7 @@ class PhotonPoseEstimatorTest {
         assertEquals(expected.getX(), actual.getX(), tolerance);
         assertEquals(expected.getY(), actual.getY(), tolerance);
         assertEquals(expected.getZ(), actual.getZ(), tolerance);
-        assertEquals(0.0, expected.getRotation().minus(actual.getRotation()).getAngle(), tolerance);
+        assertEquals(0.0, expected.getRotation().rotateBy(actual.getRotation().inverse()).getAngle(), tolerance);
     }
 
     private static PhotonPoseEstimator estimator(PoseStrategy strategy) {
@@ -120,9 +121,9 @@ class PhotonPoseEstimatorTest {
         // a tag at the camera's height, solved a little high (as a real solve is), with no second solution: the coprocessor sends an
         // identity alternate and a -1 reprojection error, which as a hypothesis would put the camera on the tag at exactly its mount height
         Pose3d tag = new Pose3d(8.0, 1.0, ROBOT_TO_CAMERA.getZ(), new Rotation3d(0, 0, Math.PI));
-        PhotonPoseEstimator heightEstimator = new PhotonPoseEstimator(new AprilTagFieldLayout(List.of(new AprilTag(3, tag)), 16.0, 8.0),
+        PhotonPoseEstimator heightEstimator = new PhotonPoseEstimator(TestFields.layout(List.of(new FieldTag(3, tag)), 16.0, 8.0),
                 PoseStrategy.CLOSEST_TO_CAMERA_HEIGHT, ROBOT_TO_CAMERA);
-        PhotonPoseEstimator referenceEstimator = new PhotonPoseEstimator(new AprilTagFieldLayout(List.of(new AprilTag(3, tag)), 16.0, 8.0),
+        PhotonPoseEstimator referenceEstimator = new PhotonPoseEstimator(TestFields.layout(List.of(new FieldTag(3, tag)), 16.0, 8.0),
                 PoseStrategy.CLOSEST_TO_REFERENCE_POSE, ROBOT_TO_CAMERA);
         Pose3d solved = new Pose3d(ROBOT.getX(), ROBOT.getY(), 0.05, ROBOT.getRotation());
         Transform3d best = new Transform3d(solved.transformBy(ROBOT_TO_CAMERA), tag);
@@ -201,7 +202,7 @@ class PhotonPoseEstimatorTest {
     @Test
     void multiTagIsExpressedRelativeToTheLayoutOrigin() {
         // a red-origin layout: the coprocessor's solve is in the blue-origin frame, the robot pose in the red one
-        LAYOUT.setOrigin(AprilTagFieldLayout.OriginPosition.kRedAllianceWallRightSide);
+        LAYOUT.setOrigin(Field.OriginPosition.RED_ALLIANCE_WALL_RIGHT_SIDE);
         try {
             Pose3d blueCamera = ROBOT.transformBy(ROBOT_TO_CAMERA);
             LumenMultiTagResult multiTag = new LumenMultiTagResult(blueCamera, List.of(1, 2), 0.4);
@@ -212,7 +213,7 @@ class PhotonPoseEstimatorTest {
 
             assertPose(expected, actual, 1e-9);
         } finally {
-            LAYOUT.setOrigin(AprilTagFieldLayout.OriginPosition.kBlueAllianceWallRightSide);
+            LAYOUT.setOrigin(Field.OriginPosition.FIELD_CENTER); // 2027 default (2026 default was the blue wall frame)
         }
     }
 

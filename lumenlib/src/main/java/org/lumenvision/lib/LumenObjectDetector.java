@@ -1,6 +1,6 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.networktables.NetworkTableInstance;
+import org.wpilib.networktables.NetworkTableInstance;
 
 /**
  * An object-detection node of the coprocessor's graph. Each result has the objects the model found in a frame, with their class,

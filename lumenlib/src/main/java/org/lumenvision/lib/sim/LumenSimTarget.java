@@ -1,6 +1,6 @@
 package org.lumenvision.lib.sim;
 
-import edu.wpi.first.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Pose3d;
 
 /** A target placed in the simulated field: a pose, a shape and (for AprilTags) the fiducial id the camera will report. */
 public class LumenSimTarget {

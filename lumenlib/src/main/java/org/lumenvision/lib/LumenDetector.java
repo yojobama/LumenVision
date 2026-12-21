@@ -1,27 +1,26 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.math.MatBuilder;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.Nat;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Quaternion;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.numbers.N8;
-import edu.wpi.first.networktables.DoubleArrayPublisher;
-import edu.wpi.first.networktables.DoubleArraySubscriber;
-import edu.wpi.first.networktables.DoubleSubscriber;
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.IntegerSubscriber;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.NetworkTablesJNI;
-import edu.wpi.first.networktables.PubSubOption;
-import edu.wpi.first.networktables.RawSubscriber;
-import edu.wpi.first.networktables.StringSubscriber;
-import edu.wpi.first.networktables.TimestampedInteger;
-import edu.wpi.first.networktables.TimestampedRaw;
-import edu.wpi.first.networktables.TimestampedString;
+import org.wpilib.math.linalg.MatBuilder;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.util.Nat;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Quaternion;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.math.numbers.N8;
+import org.wpilib.networktables.DoubleArrayPublisher;
+import org.wpilib.networktables.DoubleArraySubscriber;
+import org.wpilib.networktables.DoubleSubscriber;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.IntegerSubscriber;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.PubSubOption;
+import org.wpilib.networktables.RawSubscriber;
+import org.wpilib.networktables.StringSubscriber;
+import org.wpilib.networktables.TimestampedInteger;
+import org.wpilib.networktables.TimestampedRaw;
+import org.wpilib.networktables.TimestampedString;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +102,7 @@ public abstract class LumenDetector<R extends LumenResult<?>> extends LumenNode 
         String base = "/" + getRootTable() + "/" + table + "/";
         // send-all so the queue sees every frame, not just the latest per network send period
         resultSub = instance.getRawTopic(base + "result").subscribe("raw", new byte[0],
-                PubSubOption.pollStorage(UNREAD_QUEUE_DEPTH), PubSubOption.keepDuplicates(true), PubSubOption.sendAll(true));
+                PubSubOption.pollStorage(UNREAD_QUEUE_DEPTH), new PubSubOption.KeepDuplicates(true), new PubSubOption.SendAll(true));
 
         fpsLimitPub = instance.getIntegerTopic(base + "config/fpsLimit").publish();
         fpsLimitSub = instance.getIntegerTopic(base + "status/fpsLimit").subscribe(-1);
@@ -180,7 +179,7 @@ public abstract class LumenDetector<R extends LumenResult<?>> extends LumenNode 
     private Optional<LumenPipelineResult> decode(TimestampedRaw sample) {
         if (sample.timestamp == 0 || sample.value.length == 0) return Optional.empty();
         // the coprocessor stamps the topic with the frame's capture time; NT converts it into this instance's clock
-        final double timestampSeconds = sample.timestamp / 1_000_000.0;
+        final double timestampSeconds = NtTime.toMicros(sample.timestamp) / 1_000_000.0;
         Optional<LumenResultPacket.Decoded> decoded = LumenResultPacket.decode(sample.value, timestampSeconds);
         if (decoded.isEmpty()) {
             if (!schemaWarned) {
@@ -248,7 +247,7 @@ public abstract class LumenDetector<R extends LumenResult<?>> extends LumenNode 
         TimestampedString version = versionSub.getAtomic();
         if (version.value.isEmpty()) return;
         TimestampedInteger protocolValue = protocolSub.getAtomic();
-        long now = NetworkTablesJNI.now();
+        long now = NtTime.nowMicros();
         if (version.timestamp != versionStamp) {
             versionStamp = version.timestamp;
             versionSeenMicros = now;
@@ -291,7 +290,7 @@ public abstract class LumenDetector<R extends LumenResult<?>> extends LumenNode 
     /** Whether the coprocessor is publishing: its heartbeat changed within the last second. */
     public boolean isConnected() {
         long stamp = heartbeatSub.getAtomic().timestamp; // 0 until a heartbeat has arrived
-        return stamp != 0 && (NetworkTablesJNI.now() - stamp) < HEARTBEAT_TIMEOUT_MICROS;
+        return stamp != 0 && (NtTime.nowMicros() - NtTime.toMicros(stamp)) < HEARTBEAT_TIMEOUT_MICROS;
     }
 
     // ---- control (written to config/*, read back from status/*) ----

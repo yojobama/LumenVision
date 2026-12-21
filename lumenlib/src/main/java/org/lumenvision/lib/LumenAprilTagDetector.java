@@ -1,8 +1,8 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.networktables.NetworkTableInstance;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.networktables.NetworkTableInstance;
 
 import java.util.Optional;
 

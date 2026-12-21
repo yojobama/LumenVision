@@ -1,13 +1,13 @@
 package org.lumenvision.lib;
 
-import edu.wpi.first.networktables.BooleanPublisher;
-import edu.wpi.first.networktables.BooleanSubscriber;
-import edu.wpi.first.networktables.IntegerPublisher;
-import edu.wpi.first.networktables.IntegerSubscriber;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StringSubscriber;
-import edu.wpi.first.networktables.TimestampedString;
+import org.wpilib.networktables.BooleanPublisher;
+import org.wpilib.networktables.BooleanSubscriber;
+import org.wpilib.networktables.IntegerPublisher;
+import org.wpilib.networktables.IntegerSubscriber;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringSubscriber;
+import org.wpilib.networktables.TimestampedString;
 
 import java.util.Optional;
 
@@ -113,7 +113,7 @@ public class LumenCoprocessor {
         TimestampedString latest = statusSub.getAtomic();
         if (latest.timestamp != statusTimestamp) {
             statusTimestamp = latest.timestamp;
-            status = latest.timestamp == 0 ? Optional.empty() : LumenBoardStatus.parse(latest.value, latest.timestamp / 1_000_000.0);
+            status = latest.timestamp == 0 ? Optional.empty() : LumenBoardStatus.parse(latest.value, NtTime.toMicros(latest.timestamp) / 1_000_000.0);
         }
         return status;
     }

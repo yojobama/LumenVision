@@ -1,15 +1,15 @@
 package org.lumenvision.photoncompat;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Quaternion;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
+import org.wpilib.fields.Field;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Quaternion;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.interpolation.TimeInterpolatableBuffer;
 import org.lumenvision.lib.LumenPipelineResult;
 import org.lumenvision.lib.LumenTrackedTarget;
 
@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  */
 public class PhotonPoseEstimator {
     private final PhotonCamera camera;
-    private AprilTagFieldLayout fieldTags;
+    private Field fieldTags;
     private PoseStrategy primaryStrategy;
     private PoseStrategy multiTagFallbackStrategy = PoseStrategy.LOWEST_AMBIGUITY;
     private Transform3d robotToCamera;
@@ -39,12 +39,12 @@ public class PhotonPoseEstimator {
     private final TimeInterpolatableBuffer<Rotation2d> headingBuffer = TimeInterpolatableBuffer.createBuffer(1.0);
 
     /** The current photonlib constructor: pass each camera's result to {@link #update(PhotonPipelineResult)}. */
-    public PhotonPoseEstimator(AprilTagFieldLayout fieldTags, PoseStrategy strategy, Transform3d robotToCamera) {
+    public PhotonPoseEstimator(Field fieldTags, PoseStrategy strategy, Transform3d robotToCamera) {
         this(fieldTags, strategy, null, robotToCamera);
     }
 
     /** The older photonlib constructor that also takes the camera, enabling {@link #update()}. */
-    public PhotonPoseEstimator(AprilTagFieldLayout fieldTags, PoseStrategy strategy, PhotonCamera camera, Transform3d robotToCamera) {
+    public PhotonPoseEstimator(Field fieldTags, PoseStrategy strategy, PhotonCamera camera, Transform3d robotToCamera) {
         this.fieldTags = fieldTags;
         this.primaryStrategy = strategy;
         this.camera = camera;
@@ -53,11 +53,11 @@ public class PhotonPoseEstimator {
 
     // ---- configuration ----
 
-    public AprilTagFieldLayout getFieldTags() {
+    public Field getFieldTags() {
         return fieldTags;
     }
 
-    public void setFieldTags(AprilTagFieldLayout fieldTags) {
+    public void setFieldTags(Field fieldTags) {
         this.fieldTags = fieldTags;
         invalidateCache();
     }
@@ -346,7 +346,7 @@ public class PhotonPoseEstimator {
     }
 
     private Optional<Pose3d> tagPose(LumenTrackedTarget target) {
-        if (fieldTags == null) throw new IllegalStateException("this pose strategy needs an AprilTagFieldLayout");
+        if (fieldTags == null) throw new IllegalStateException("this pose strategy needs a Field");
         return target.getFiducialId() < 0 ? Optional.empty() : fieldTags.getTagPose(target.getFiducialId());
     }
 
