@@ -30,22 +30,22 @@
 <p>If a name doesn't exist, or is the wrong kind of node, you get a warning on the driver station.</p>
 <h2 id="apriltag-pose-estimation">AprilTag pose estimation</h2>
 <p>This is the usual setup. It's a subsystem that feeds vision poses to your drivetrain's pose estimator. The numbers for <code>kRobotToCamera</code> describe where the camera is on your robot: forward, left and up from the robot's centre, and how it's tilted.</p>
-<pre><code class="language-java">import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.*;
-import edu.wpi.first.math.util.Units;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+<pre><code class="language-java">import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.*;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.command2.SubsystemBase;
 import java.util.Optional;
 import org.lumenvision.lib.*;
 
 public class VisionSubsystem extends SubsystemBase {
   // camera 10 in forward, 20 in up, pitched up 15 degrees
   private static final Transform3d kRobotToCamera = new Transform3d(
-      new Translation3d(Units.inchesToMeters(10), 0, Units.inchesToMeters(20)),
-      new Rotation3d(0, Units.degreesToRadians(-15), 0));
+      new Translation3d(UnitConversions.inchesToMeters(10), 0, UnitConversions.inchesToMeters(20)),
+      new Rotation3d(0, UnitConversions.degreesToRadians(-15), 0));
 
-  private final AprilTagFieldLayout m_layout =
-      AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+  private final Field m_layout =
+      Field.loadField(Fields.DEFAULT_FIELD);
   private final LumenAprilTagDetector m_detector = new LumenAprilTagDetector("front");
   private final LumenPoseEstimator m_estimator =
       new LumenPoseEstimator(m_layout, kRobotToCamera);
@@ -99,17 +99,17 @@ public void periodic() {
 <p>Use <code>getTargetsOfClass(id)</code> when your model detects more than one kind of thing. <code>getBoxWidthPixels()</code> and <code>getBoxHeightPixels()</code> give the box size, which is a handy rough distance estimate.</p>
 <h2 id="controlling-the-coprocessor-from-the-robot">Controlling the coprocessor from the robot</h2>
 <p>Besides detectors, <code>lumenlib</code> has a <code>LumenCoprocessor</code> for things that belong to the whole board rather than one camera: recording, the LED, its health, and the list of what's running. Every call is a quick NetworkTables read or write, so it's safe to call from <code>periodic()</code>.</p>
-<pre><code class="language-java">import edu.wpi.first.networktables.NetworkTableInstance;
+<pre><code class="language-java">import org.wpilib.networktables.NetworkTableInstance;
 import org.lumenvision.lib.*;
 
 LumenCoprocessor coprocessor = new LumenCoprocessor(NetworkTableInstance.getDefault());</code></pre>
 <h3 id="record-a-match">Record a match</h3>
 <p>Recording is a request: the coprocessor records every camera while it's on, and carries on after a reboot. Each recording has a file of per-frame data next to the video.</p>
-<pre><code class="language-java">@Override public void autonomousInit() { coprocessor.startRecording(); }
-@Override public void disabledInit()   { coprocessor.stopRecording(); }
+<pre><code class="language-java">@Override public void autonomousStart() { coprocessor.startRecording(); }
+@Override public void disabledStart()   { coprocessor.stopRecording(); }
 
 // somewhere in periodic(): is it really recording?
-SmartDashboard.putBoolean("Vision/recording", coprocessor.isRecording());</code></pre>
+Telemetry.log("Vision/recording", coprocessor.isRecording());</code></pre>
 <h3 id="the-led-ring">The LED ring</h3>
 <pre><code class="language-java">coprocessor.setLed(LumenLedMode.ON);      // AUTO (lit while a detector runs), OFF, ON or BLINK
 LumenLedMode applied = coprocessor.getLed();   // what the coprocessor says it is doing</code></pre>
@@ -117,15 +117,15 @@ LumenLedMode applied = coprocessor.getLed();   // what the coprocessor says it i
 <h3 id="watch-the-board-s-health">Watch the board's health</h3>
 <p>The coprocessor publishes its status several times a second. It is empty until the first one arrives, so check for that. A throttling board (too hot, so it slows down) is a common cause of slow or laggy detection.</p>
 <pre><code class="language-java">coprocessor.getBoardStatus().ifPresent(status -&gt; {
-  SmartDashboard.putNumber("Vision/cpuTempC", status.getMaxTemperatureCelsius());
-  SmartDashboard.putNumber("Vision/cpuPercent", status.getCpuUsagePercent());
-  SmartDashboard.putNumber("Vision/ramPercent", status.getRamUsagePercent());
-  SmartDashboard.putBoolean("Vision/throttled", status.isThrottled());
+  Telemetry.log("Vision/cpuTempC", status.getMaxTemperatureCelsius());
+  Telemetry.log("Vision/cpuPercent", status.getCpuUsagePercent());
+  Telemetry.log("Vision/ramPercent", status.getRamUsagePercent());
+  Telemetry.log("Vision/throttled", status.isThrottled());
 });</code></pre>
 <p>The same object also has disk space, uptime, and how many nodes are active. Check <code>status.getTimestampSeconds()</code> if you want to be sure it's fresh.</p>
 <h3 id="check-the-versions-match">Check the versions match</h3>
-<pre><code class="language-java">SmartDashboard.putString("Vision/versions", coprocessor.describeVersions());
-SmartDashboard.putBoolean("Vision/versionOk", coprocessor.getVersionMatch().orElse(true));</code></pre>
+<pre><code class="language-java">Telemetry.log("Vision/versions", coprocessor.describeVersions());
+Telemetry.log("Vision/versionOk", coprocessor.getVersionMatch().orElse(true));</code></pre>
 <h3 id="see-what-s-running">See what's running</h3>
 <p><code>getGraph()</code> is the list of cameras and detectors from the web page. It is empty until the coprocessor has published it.</p>
 <pre><code class="language-java">LumenGraph graph = coprocessor.getGraph();
@@ -168,31 +168,31 @@ detector.setEnabled(true);</code></pre>
   private final LumenAprilTagDetector m_tags = new LumenAprilTagDetector("front");
   private final LumenObjectDetector m_notes = new LumenObjectDetector("notes");
 
-  /** Call from Robot.autonomousInit(). */
+  /** Call from Robot.autonomousStart(). */
   public void autonomousStarted() {
     m_coprocessor.startRecording();
     m_tags.setEnabled(true);
     m_notes.setEnabled(false);
   }
 
-  /** Call from Robot.teleopInit(). */
+  /** Call from Robot.teleopStart(). */
   public void teleopStarted() {
     m_tags.setEnabled(true);
     m_notes.setEnabled(true);
   }
 
-  /** Call from Robot.disabledInit(). */
+  /** Call from Robot.disabledStart(). */
   public void disabled() {
     m_coprocessor.stopRecording();
   }
 
   @Override
   public void periodic() {
-    SmartDashboard.putBoolean("Vision/connected", m_tags.isConnected());
-    SmartDashboard.putString("Vision/versions", m_coprocessor.describeVersions());
+    Telemetry.log("Vision/connected", m_tags.isConnected());
+    Telemetry.log("Vision/versions", m_coprocessor.describeVersions());
     m_coprocessor.getBoardStatus().ifPresent(status -&gt; {
-      SmartDashboard.putNumber("Vision/tempC", status.getMaxTemperatureCelsius());
-      SmartDashboard.putBoolean("Vision/throttled", status.isThrottled());
+      Telemetry.log("Vision/tempC", status.getMaxTemperatureCelsius());
+      Telemetry.log("Vision/throttled", status.isThrottled());
     });
   }
 }</code></pre>
