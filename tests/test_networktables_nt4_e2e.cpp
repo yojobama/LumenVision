@@ -5,7 +5,7 @@
 #include "ObjectDetectionSink.h"
 #include "ResultPacket.h"
 #include "SystemMonitor.h"
-#include <networktables/RawTopic.h>
+#include <wpi/nt/RawTopic.hpp>
 #include <chrono>
 #include <thread>
 
@@ -74,8 +74,8 @@ TEST_CASE("NetworkTablesSink publishes the real NT4 schema end to end over a loo
 	constexpr unsigned int TEST_NT3_PORT = 17809;
 	constexpr unsigned int TEST_NT4_PORT = 17810;
 
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-e2e.log");
 	auto imageSource = std::make_shared<PgmFrameSource>(logger, "nt4-e2e-image", bgr);
@@ -94,9 +94,9 @@ TEST_CASE("NetworkTablesSink publishes the real NT4 schema end to end over a loo
 	static_cast<ISink&>(*detector).Toggle(true);
 	static_cast<ISink&>(*ntSink).Toggle(true);
 
-	nt::NetworkTableInstance client = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance client = wpi::nt::NetworkTableInstance::Create();
 	client.SetServer("127.0.0.1", TEST_NT4_PORT);
-	client.StartClient4("LumenCoreTests-nt4-e2e-reader");
+	client.StartClient("LumenCoreTests-nt4-e2e-reader");
 	auto clientTable = client.GetTable("lumenvision");
 	auto detectorTable = clientTable->GetSubTable("nt4-e2e-detector");
 
@@ -133,16 +133,16 @@ TEST_CASE("NetworkTablesSink publishes the real NT4 schema end to end over a loo
 
 	client.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(client);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(client);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink surfaces robot-writable per-node config writes keyed by node id", "[nt4]") {
 	constexpr unsigned int TEST_NT3_PORT = 17811;
 	constexpr unsigned int TEST_NT4_PORT = 17812;
 
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-config.log");
 	NetworkTablesConfig config;
@@ -155,9 +155,9 @@ TEST_CASE("NetworkTablesSink surfaces robot-writable per-node config writes keye
 	// No Process() tick runs; PollConfigRequests works from the listener callback alone.
 	REQUIRE(ntSink->PollConfigRequests() == "[]");
 
-	nt::NetworkTableInstance robot = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance robot = wpi::nt::NetworkTableInstance::Create();
 	robot.SetServer("127.0.0.1", TEST_NT4_PORT);
-	robot.StartClient4("LumenCoreTests-nt4-config-robot");
+	robot.StartClient("LumenCoreTests-nt4-config-robot");
 	auto robotSourceTable = robot.GetTable("lumenvision/some-detector-id");
 	robotSourceTable->PutBoolean("config/enabled", false);
 	robotSourceTable->PutNumber("config/fpsLimit", 12);
@@ -177,16 +177,16 @@ TEST_CASE("NetworkTablesSink surfaces robot-writable per-node config writes keye
 
 	robot.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(robot);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(robot);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink surfaces the robot's config/recording request and publishes status/recording", "[nt4]") {
 	constexpr unsigned int TEST_NT3_PORT = 17821;
 	constexpr unsigned int TEST_NT4_PORT = 17822;
 
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-recording.log");
 	NetworkTablesConfig config;
@@ -198,9 +198,9 @@ TEST_CASE("NetworkTablesSink surfaces the robot's config/recording request and p
 
 	REQUIRE(ntSink->PollRecordingRequest() == -1); // nothing written yet
 
-	nt::NetworkTableInstance robot = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance robot = wpi::nt::NetworkTableInstance::Create();
 	robot.SetServer("127.0.0.1", TEST_NT4_PORT);
-	robot.StartClient4("LumenCoreTests-nt4-recording-robot");
+	robot.StartClient("LumenCoreTests-nt4-recording-robot");
 	// As published by lumenlib LumenCoprocessor.setRecording().
 	auto recordingPub = robot.GetBooleanTopic("/lumenvision/config/recording").Publish();
 	recordingPub.Set(true);
@@ -225,8 +225,8 @@ TEST_CASE("NetworkTablesSink surfaces the robot's config/recording request and p
 
 	robot.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(robot);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(robot);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink publishes both pose solutions, ambiguity and capture-time stamps for a calibrated detector", "[nt4][e2e]") {
@@ -237,8 +237,8 @@ TEST_CASE("NetworkTablesSink publishes both pose solutions, ambiguity and captur
 
 	constexpr unsigned int TEST_NT3_PORT = 17831;
 	constexpr unsigned int TEST_NT4_PORT = 17832;
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-pose.log");
 	auto imageSource = std::make_shared<PgmFrameSource>(logger, "nt4-pose-image", bgr);
@@ -260,21 +260,21 @@ TEST_CASE("NetworkTablesSink publishes both pose solutions, ambiguity and captur
 	static_cast<ISink&>(*detector).Toggle(true);
 	static_cast<ISink&>(*ntSink).Toggle(true);
 
-	nt::NetworkTableInstance client = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance client = wpi::nt::NetworkTableInstance::Create();
 	client.SetServer("127.0.0.1", TEST_NT4_PORT);
-	client.StartClient4("LumenCoreTests-nt4-pose-reader");
-	nt::RawSubscriber resultSub = client.GetRawTopic("/lumenvision/front_camera/result").Subscribe("raw", {});
+	client.StartClient("LumenCoreTests-nt4-pose-reader");
+	wpi::nt::RawSubscriber resultSub = client.GetRawTopic("/lumenvision/front_camera/result").Subscribe("raw", {});
 
 	std::vector<uint8_t> packet;
-	int64_t valueTimeUs = 0;
+	int64_t valueTimeNs = 0;
 	REQUIRE(WaitUntil([&] {
-		nt::TimestampedRaw sample = resultSub.GetAtomic();
+		wpi::nt::TimestampedRaw sample = resultSub.GetAtomic();
 		if (sample.value.size() < 3) return false;
 		packet = sample.value;
-		valueTimeUs = sample.time;
+		valueTimeNs = sample.time;
 		return true;
 	}));
-	int64_t readAtUs = client.GetServerTimeOffset().has_value() ? nt::Now() + client.GetServerTimeOffset().value() : nt::Now();
+	int64_t readAtNs = client.GetServerTimeOffset().has_value() ? wpi::nt::Now() + client.GetServerTimeOffset().value() : wpi::nt::Now();
 
 	imageSource->Toggle(false);
 	static_cast<ISink&>(*detector).Toggle(false);
@@ -295,21 +295,21 @@ TEST_CASE("NetworkTablesSink publishes both pose solutions, ambiguity and captur
 	REQUIRE(header.sequenceId > 0);
 
 	// the NT value timestamp is the frame's capture time, so it is not in the future and is older than the packet's own latency allows
-	REQUIRE(valueTimeUs > 0);
-	REQUIRE(valueTimeUs <= readAtUs);
+	REQUIRE(valueTimeNs > 0);
+	REQUIRE(valueTimeNs <= readAtNs);
 
 	client.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(client);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(client);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink surfaces the robot's fps, snapshot and LED requests and publishes status read-backs", "[nt4]") {
 	constexpr unsigned int TEST_NT3_PORT = 17841;
 	constexpr unsigned int TEST_NT4_PORT = 17842;
 
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-controls.log");
 	NetworkTablesConfig config;
@@ -322,9 +322,9 @@ TEST_CASE("NetworkTablesSink surfaces the robot's fps, snapshot and LED requests
 
 	REQUIRE(ntSink->PollLedRequest() == -2);
 
-	nt::NetworkTableInstance robot = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance robot = wpi::nt::NetworkTableInstance::Create();
 	robot.SetServer("127.0.0.1", TEST_NT4_PORT);
-	robot.StartClient4("LumenCoreTests-nt4-controls-robot");
+	robot.StartClient("LumenCoreTests-nt4-controls-robot");
 	auto front = robot.GetTable("lumenvision/front");
 	front->PutNumber("config/fpsLimit", 15);
 	front->PutNumber("config/snapshot", 1);
@@ -355,16 +355,16 @@ TEST_CASE("NetworkTablesSink surfaces the robot's fps, snapshot and LED requests
 
 	robot.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(robot);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(robot);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink surfaces per-node enabled and snapshot writes and publishes the graph and protocol", "[nt4]") {
 	constexpr unsigned int TEST_NT3_PORT = 17851;
 	constexpr unsigned int TEST_NT4_PORT = 17852;
 
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", TEST_NT3_PORT, TEST_NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", TEST_NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-node-controls.log");
 	NetworkTablesConfig config;
@@ -375,9 +375,9 @@ TEST_CASE("NetworkTablesSink surfaces per-node enabled and snapshot writes and p
 	auto ntSink = std::make_shared<NetworkTablesSink>(logger, "nt4-node-controls-sink", config);
 	ntSink->SetNodeAlias("node-9", "tags");
 
-	nt::NetworkTableInstance robot = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance robot = wpi::nt::NetworkTableInstance::Create();
 	robot.SetServer("127.0.0.1", TEST_NT4_PORT);
-	robot.StartClient4("LumenCoreTests-nt4-node-controls-robot");
+	robot.StartClient("LumenCoreTests-nt4-node-controls-robot");
 	auto tags = robot.GetTable("lumenvision/tags");
 	tags->PutBoolean("config/enabled", false);
 	tags->PutBoolean("config/recording", true);
@@ -421,8 +421,8 @@ TEST_CASE("NetworkTablesSink surfaces per-node enabled and snapshot writes and p
 	upstream->Toggle(false);
 	robot.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(robot);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(robot);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 // A NetworkTablesSink the server rebuilds in place (the NT settings changed) must keep publishing its bound detector's results.
@@ -435,11 +435,11 @@ TEST_CASE("a NetworkTablesSink rebuilt under the same id keeps publishing the bo
 
 	constexpr unsigned int NT3_PORT = 17851;
 	constexpr unsigned int NT4_PORT = 17852;
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
-	nt::NetworkTableInstance client = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", NT4_PORT);
+	wpi::nt::NetworkTableInstance client = wpi::nt::NetworkTableInstance::Create();
 	client.SetServer("127.0.0.1", NT4_PORT);
-	client.StartClient4("LumenCoreTests-rebuild-reader");
+	client.StartClient("LumenCoreTests-rebuild-reader");
 	auto clientTable = client.GetTable("lumenvision");
 	auto detectorTable = clientTable->GetSubTable("rebuild-detector");
 
@@ -486,18 +486,18 @@ TEST_CASE("a NetworkTablesSink rebuilt under the same id keeps publishing the bo
 	imageSource->Toggle(false);
 	client.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(client);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(client);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("NetworkTablesSink publishes the board's status on its own clock, with no node producing results", "[nt4][e2e]") {
 	constexpr unsigned int NT3_PORT = 17861;
 	constexpr unsigned int NT4_PORT = 17862;
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
-	nt::NetworkTableInstance client = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", NT4_PORT);
+	wpi::nt::NetworkTableInstance client = wpi::nt::NetworkTableInstance::Create();
 	client.SetServer("127.0.0.1", NT4_PORT);
-	client.StartClient4("status-reader");
+	client.StartClient("status-reader");
 	auto clientTable = client.GetTable("lumenvision");
 
 	SystemMonitor monitor(100);
@@ -541,18 +541,18 @@ TEST_CASE("NetworkTablesSink publishes the board's status on its own clock, with
 	monitor.StopMonitoring();
 	client.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(client);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(client);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("an object detector's calibration is published as its camera intrinsics, with or without detections", "[nt4][e2e]") {
 	constexpr unsigned int NT3_PORT = 17871;
 	constexpr unsigned int NT4_PORT = 17872;
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
-	nt::NetworkTableInstance client = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", NT4_PORT);
+	wpi::nt::NetworkTableInstance client = wpi::nt::NetworkTableInstance::Create();
 	client.SetServer("127.0.0.1", NT4_PORT);
-	client.StartClient4("intrinsics-reader");
+	client.StartClient("intrinsics-reader");
 	auto root = client.GetTable("lumenvision");
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-nt4-object-intrinsics.log");
@@ -597,8 +597,8 @@ TEST_CASE("an object detector's calibration is published as its camera intrinsic
 	uncalibrated->Toggle(false);
 	client.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(client);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(client);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 TEST_CASE("an object detector reports the calibration it was given, and none after an empty one", "[nt4]") {

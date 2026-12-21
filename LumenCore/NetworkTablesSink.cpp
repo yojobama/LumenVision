@@ -139,7 +139,7 @@ namespace {
 
 NetworkTablesSink::NetworkTablesSink(std::shared_ptr<Logger> logger, std::string id, NetworkTablesConfig config, SystemMonitor* systemMonitor)
 	: ISink(logger, MAX_BOUND_SOURCES, true /* requireJson */, false /* requireFrame */, id)
-	, m_Instance(nt::NetworkTableInstance::Create())
+	, m_Instance(wpi::nt::NetworkTableInstance::Create())
 	, m_Config(config)
 	, m_Logger(logger)
 	, m_SystemMonitor(systemMonitor)
@@ -148,11 +148,11 @@ NetworkTablesSink::NetworkTablesSink(std::shared_ptr<Logger> logger, std::string
 	if (m_Logger) m_Logger->EnterLog("NetworkTablesSink constructed, identity=" + config.clientIdentity);
 
 	if (config.teamNumber.has_value()) {
-		m_Instance.SetServerTeam(config.teamNumber.value(), config.port);
+		m_Instance.SetServerTeam(std::to_string(config.teamNumber.value()), config.port);
 	} else {
 		m_Instance.SetServer(config.serverAddress, config.port);
 	}
-	m_Instance.StartClient4(config.clientIdentity);
+	m_Instance.StartClient(config.clientIdentity);
 
 	// prefix-subscribed to this sink's whole subtree (not per bound source) so a robot can write
 	// "<rootTable>/<sourceId>/config/..." for any node, bound or not.
@@ -160,7 +160,7 @@ NetworkTablesSink::NetworkTablesSink(std::shared_ptr<Logger> logger, std::string
 	std::string configPrefix = "/" + m_Config.rootTable + "/";
 	std::array<std::string_view, 1> prefixes{ std::string_view(configPrefix) };
 	m_ConfigListener = m_Instance.AddListener(prefixes, NT_EVENT_VALUE_REMOTE,
-		[this](const nt::Event& event) { OnConfigValueChanged(event); });
+		[this](const wpi::nt::Event& event) { OnConfigValueChanged(event); });
 
 	m_RecordingStatusPublisher = m_Instance.GetBooleanTopic("/" + m_Config.rootTable + "/status/recording").Publish();
 	m_RecordingStatusPublisher.Set(false);
@@ -173,16 +173,16 @@ NetworkTablesSink::~NetworkTablesSink()
 	m_Instance.RemoveListener(m_ConfigListener);
 	m_Instance.StopClient();
 	// ntcore allows a small fixed number of instances; a sink rebuilt on every settings change would exhaust them
-	nt::NetworkTableInstance::Destroy(m_Instance);
+	wpi::nt::NetworkTableInstance::Destroy(m_Instance);
 }
 
-void NetworkTablesSink::OnConfigValueChanged(const nt::Event& event)
+void NetworkTablesSink::OnConfigValueChanged(const wpi::nt::Event& event)
 {
-	const nt::ValueEventData* valueData = event.GetValueEventData();
+	const wpi::nt::ValueEventData* valueData = event.GetValueEventData();
 	if (valueData == nullptr) return;
 
 	// "/<rootTable>/<sourceId>/config/<setting>"; GetTopicName returns a leading-slash absolute name, so the prefix includes it
-	std::string name = nt::GetTopicName(valueData->topic);
+	std::string name = wpi::nt::GetTopicName(valueData->topic);
 	std::string prefix = "/" + m_Config.rootTable + "/";
 	if (name.rfind(prefix, 0) != 0) return;
 	std::string rest = name.substr(prefix.size());
@@ -379,18 +379,19 @@ void NetworkTablesSink::PublishSourceResult(const SourceResult& result)
 	// Every per-camera topic is published with the frame's capture time as its NT timestamp, so a robot reading it (or its
 	// readQueue) gets the time the image was taken. ntcore converts this client-local time to the server's time base itself.
 	// SourceResult times are wall-clock; only their difference (the frame's age) is used, so the two clocks never mix.
-	const int64_t publishNtUs = nt::Now();
+	// ntcore (WPILib 2027) timestamps are nanoseconds; the wire format is still microseconds and ntcore converts.
+	const int64_t publishNtNs = wpi::nt::Now();
 	const int64_t ageUs = static_cast<int64_t>(SourceResult::NowUs()) - static_cast<int64_t>(result.captureTimeUs);
-	int64_t captureNtUs = publishNtUs - std::clamp<int64_t>(ageUs, 0, publishNtUs);
-	captureNtUs = std::max(captureNtUs, stats.lastNtCaptureUs + 1); // a topic's timestamps must not go backwards
-	stats.lastNtCaptureUs = captureNtUs;
+	int64_t captureNtNs = publishNtNs - std::clamp<int64_t>(ageUs * 1000, 0, publishNtNs);
+	captureNtNs = std::max(captureNtNs, stats.lastNtCaptureNs + 1); // a topic's timestamps must not go backwards
+	stats.lastNtCaptureNs = captureNtNs;
 
-	auto putBoolean = [&](const std::string& key, bool v) { table->GetEntry(key).SetValue(nt::Value::MakeBoolean(v, captureNtUs)); };
-	auto putNumber = [&](const std::string& key, double v) { table->GetEntry(key).SetValue(nt::Value::MakeDouble(v, captureNtUs)); };
+	auto putBoolean = [&](const std::string& key, bool v) { table->GetEntry(key).SetValue(wpi::nt::Value::MakeBoolean(v, captureNtNs)); };
+	auto putNumber = [&](const std::string& key, double v) { table->GetEntry(key).SetValue(wpi::nt::Value::MakeDouble(v, captureNtNs)); };
 	auto putNumberArray = [&](const std::string& key, const std::vector<double>& v) {
-		table->GetEntry(key).SetValue(nt::Value::MakeDoubleArray(v, captureNtUs));
+		table->GetEntry(key).SetValue(wpi::nt::Value::MakeDoubleArray(v, captureNtNs));
 	};
-	auto putString = [&](const std::string& key, const std::string& v) { table->GetEntry(key).SetValue(nt::Value::MakeString(v, captureNtUs)); };
+	auto putString = [&](const std::string& key, const std::string& v) { table->GetEntry(key).SetValue(wpi::nt::Value::MakeString(v, captureNtNs)); };
 
 	// AprilTag detector shape: a bare array of {id, centre, corners, pose:{x,y,z,R}} objects, or an object envelope
 	// {"tags": [...], "multiTag": {...} | null, "calibration": {...} | null}; ObjectDetectionSink publishes a bare array of
@@ -482,7 +483,7 @@ void NetworkTablesSink::PublishSourceResult(const SourceResult& result)
 		putNumber("targetYaw", best ? best->yawDeg : 0.0);
 		putNumber("targetPitch", best ? best->pitchDeg : 0.0);
 		putNumber("targetArea", best ? best->areaPercent : 0.0);
-		// [x, y, z, qw, qx, qy, qz]: translation + unit quaternion as a flat double array (no wpi::Struct<Transform3d> specialisation here)
+		// [x, y, z, qw, qx, qy, qz]: translation + unit quaternion as a flat double array (no wpi::util::Struct<Transform3d> specialisation here)
 		putNumberArray("targetPose", best
 			? std::vector<double>{best->bestT[0], best->bestT[1], best->bestT[2], best->bestQ[0], best->bestQ[1], best->bestQ[2], best->bestQ[3]}
 			: std::vector<double>{0, 0, 0, 1, 0, 0, 0});
@@ -492,12 +493,12 @@ void NetworkTablesSink::PublishSourceResult(const SourceResult& result)
 		const std::string resultTopic = "/" + m_Config.rootTable + "/" + TableNameForNode(sourceId) + "/result";
 		auto publisher = m_ResultPublishers.find(resultTopic);
 		if (publisher == m_ResultPublishers.end()) {
-			nt::PubSubOptions options;
+			wpi::nt::PubSubOptions options;
 			options.sendAll = true;
 			options.keepDuplicates = true;
 			publisher = m_ResultPublishers.emplace(resultTopic, m_Instance.GetRawTopic(resultTopic).Publish("raw", options)).first;
 		}
-		publisher->second.Set(BuildResultPacket(header, targets), captureNtUs);
+		publisher->second.Set(BuildResultPacket(header, targets), captureNtNs);
 	}
 
 	double latencyMs = static_cast<double>(std::max<int64_t>(ageUs, 0)) / 1000.0;
@@ -552,8 +553,9 @@ void NetworkTablesSink::PublishStatus()
 		if (stats.lastPublishedUs != 0 && now - stats.lastPublishedUs < 1'000'000) nodeCount++;
 	}
 
-	// server time offset (nt::GetServerTimeOffset), surfaced as-is so a robot program can tell when its addVisionMeasurement() timestamps can't be trusted yet
-	std::optional<int64_t> serverTimeOffsetUs = m_Instance.GetServerTimeOffset();
+	// server time offset (wpi::nt::GetServerTimeOffset), surfaced as-is so a robot program can tell when its addVisionMeasurement() timestamps can't be trusted yet
+	std::optional<int64_t> serverTimeOffsetNs = m_Instance.GetServerTimeOffset(); // nanoseconds in WPILib 2027; the status JSON stays in microseconds
+	std::optional<int64_t> serverTimeOffsetUs = serverTimeOffsetNs.has_value() ? std::optional<int64_t>(*serverTimeOffsetNs / 1000) : std::nullopt;
 	nlohmann::json statusJson{
 		{"uptimeSeconds", static_cast<double>(now - m_ConstructedAtUs) / 1'000'000.0},
 		{"nodeCount", nodeCount},

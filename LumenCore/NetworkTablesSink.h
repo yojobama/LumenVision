@@ -2,10 +2,10 @@
 #ifdef LUMEN_WITH_NT4
 
 #include "ISink.h"
-#include <networktables/NetworkTableInstance.h>
-#include <networktables/BooleanTopic.h>
-#include <networktables/IntegerTopic.h>
-#include <networktables/RawTopic.h>
+#include <wpi/nt/NetworkTableInstance.hpp>
+#include <wpi/nt/BooleanTopic.hpp>
+#include <wpi/nt/IntegerTopic.hpp>
+#include <wpi/nt/RawTopic.hpp>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -31,7 +31,7 @@ struct NetworkTablesStreamStats {
 	uint64_t lastFrameNumber = 0;
 	uint64_t lastCaptureTimeUs = 0;
 	// last NT timestamp a frame's topics were written with; keeps them monotonic
-	int64_t lastNtCaptureUs = 0;
+	int64_t lastNtCaptureNs = 0; // ntcore timestamps are nanoseconds (WPILib 2027)
 	// when this sink last published the source's result (SourceResult::NowUs); ".status" nodeCount counts the recent ones
 	uint64_t lastPublishedUs = 0;
 	double fps = 0.0;
@@ -86,9 +86,9 @@ public:
 	void SetNodeAlias(const std::string& nodeId, const std::string& alias);
 
 private:
-	// nt::Event callback for every topic under this sink's root table; parses the source id and
+	// wpi::nt::Event callback for every topic under this sink's root table; parses the source id and
 	// per-node config writes out of the topic name.
-	void OnConfigValueChanged(const nt::Event& event);
+	void OnConfigValueChanged(const wpi::nt::Event& event);
 	void Process(const std::vector<SourceResult>& results) override;
 	// publishes ".status" every kStatusIntervalUs, whether or not any node is producing results
 	void OnPoll() override;
@@ -107,7 +107,7 @@ private:
 	std::string TableNameForNode(const std::string& nodeId) const;
 	std::string NodeIdForTableName(const std::string& tableName) const;
 
-	nt::NetworkTableInstance m_Instance;
+	wpi::nt::NetworkTableInstance m_Instance;
 	NetworkTablesConfig m_Config;
 	std::shared_ptr<Logger> m_Logger;
 	SystemMonitor* m_SystemMonitor;
@@ -136,10 +136,10 @@ private:
 	std::string m_GraphJson;                // guarded by m_ConfigMutex too
 
 	// one per camera topic; "send all" so a robot reading its queue sees every frame rather than only the latest per send period
-	std::unordered_map<std::string, nt::RawPublisher> m_ResultPublishers;
+	std::unordered_map<std::string, wpi::nt::RawPublisher> m_ResultPublishers;
 
-	nt::BooleanPublisher m_RecordingStatusPublisher;
-	nt::IntegerPublisher m_LedStatusPublisher;
+	wpi::nt::BooleanPublisher m_RecordingStatusPublisher;
+	wpi::nt::IntegerPublisher m_LedStatusPublisher;
 };
 
 #endif // LUMEN_WITH_NT4

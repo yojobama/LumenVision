@@ -35,8 +35,8 @@ bool EdgeOutputsWaitUntil(Predicate predicate, int maxAttempts = 100, int delayM
 TEST_CASE("E: after two cameras swap names, a robot config write on either name still reaches its node id", "[edge][outputs]") {
 	constexpr unsigned int NT3_PORT = 18541;
 	constexpr unsigned int NT4_PORT = 18542;
-	nt::NetworkTableInstance server = nt::NetworkTableInstance::Create();
-	server.StartServer("", "127.0.0.1", NT3_PORT, NT4_PORT);
+	wpi::nt::NetworkTableInstance server = wpi::nt::NetworkTableInstance::Create();
+	server.StartServer("", "127.0.0.1", "", NT4_PORT);
 
 	auto logger = std::make_shared<Logger>("LumenCoreTests-edge-outputs-alias.log");
 	NetworkTablesConfig config;
@@ -51,9 +51,9 @@ TEST_CASE("E: after two cameras swap names, a robot config write on either name 
 	ntSink->SetNodeAlias("1", "back");
 	ntSink->SetNodeAlias("2", "front");
 
-	nt::NetworkTableInstance robot = nt::NetworkTableInstance::Create();
+	wpi::nt::NetworkTableInstance robot = wpi::nt::NetworkTableInstance::Create();
 	robot.SetServer("127.0.0.1", NT4_PORT);
-	robot.StartClient4("edge-outputs-alias-robot");
+	robot.StartClient("edge-outputs-alias-robot");
 	robot.GetTable("lumenvision/back")->PutBoolean("config/enabled", false);   // camera 1, by its new name
 	robot.GetTable("lumenvision/front")->PutNumber("config/fpsLimit", 7);       // camera 2, by its new name
 
@@ -75,8 +75,8 @@ TEST_CASE("E: after two cameras swap names, a robot config write on either name 
 	ntSink.reset();
 	robot.StopClient();
 	server.StopServer();
-	nt::NetworkTableInstance::Destroy(robot);
-	nt::NetworkTableInstance::Destroy(server);
+	wpi::nt::NetworkTableInstance::Destroy(robot);
+	wpi::nt::NetworkTableInstance::Destroy(server);
 }
 
 // ObjectDetectionSink puts each detection's className (a line of the model's labels file, read as raw bytes) into its JSON. The NT sink

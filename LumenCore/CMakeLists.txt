@@ -147,13 +147,13 @@ if(WIN32 AND (LUMEN_BUILD_TESTS OR LUMEN_BUILD_TOOLS))
 endif()
 
 set_target_properties(LumenCore PROPERTIES
-    CXX_STANDARD 20
+    CXX_STANDARD 23
     CXX_STANDARD_REQUIRED ON
     CXX_EXTENSIONS OFF
 )
-# CXX_STANDARD only affects LumenCore's own sources; PUBLIC cxx_std_20 makes consumers (tests/) compile as C++20, as the public
+# CXX_STANDARD only affects LumenCore's own sources; PUBLIC cxx_std_23 makes consumers (tests/) compile as C++23, as the public
 # headers use std::jthread.
-target_compile_features(LumenCore PUBLIC cxx_std_20)
+target_compile_features(LumenCore PUBLIC cxx_std_23)
 
 target_compile_definitions(LumenCore PRIVATE ${LUMEN_ENABLED_DEFINES})
 
