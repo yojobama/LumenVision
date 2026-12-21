@@ -26,6 +26,17 @@
 <h2 id="2-add-the-depth-sink">2. Add the depth sink</h2>
 <p>On the <b>Graph</b> page choose <b>Add Sink</b> and pick <b>Stereo Depth</b>. Choose the saved calibration, the left and right camera, a backend and the depth range you care about. A tighter range gives cleaner results.</p>
 <figure><picture><source media="(prefers-color-scheme: dark)" srcset="assets/img/add-stereo-sink-dark-800.jpg 800w, assets/img/add-stereo-sink-dark.jpg 1568w" sizes="(max-width: 800px) 100vw, 740px"><img src="assets/img/add-stereo-sink.jpg" srcset="assets/img/add-stereo-sink-800.jpg 800w, assets/img/add-stereo-sink.jpg 1568w" sizes="(max-width: 800px) 100vw, 740px" alt="The Add Sink dialog showing the Stereo Depth form" loading="lazy" width="1568" height="726"></picture><figcaption>The <b>Add Sink</b> dialog with the <b>Stereo Depth</b> form: calibration, the two cameras, backend, output picture and depth range.</figcaption></figure>
+<p>What each setting in the dialog means:</p>
+<table>
+<tr><th>Setting</th><th>What it does</th></tr>
+<tr><td>Name</td><td>What the sink is called in the graph and to robot code.</td></tr>
+<tr><td>Calibration</td><td>The saved stereo calibration for exactly this pair of cameras at the resolution they run at. Use one with an epipolar error under 0.5 px.</td></tr>
+<tr><td>Left camera, Right camera</td><td>The two eyes, as seen from behind the cameras. One half of a split side-by-side camera works too. Swapping them makes the depth wrong.</td></tr>
+<tr><td>Backend</td><td>How depth is computed, see the next table. Auto picks the best codec backend that is available.</td></tr>
+<tr><td>Output frame</td><td>The picture the sink publishes: a colour map of depth, the rectified left picture (bind a detector to it for depth fusion), or the colour map blended over the left picture.</td></tr>
+<tr><td>Min depth, Max depth</td><td>The range of distances to measure, in metres. Things outside it come out empty. A tighter range gives a cleaner picture, and a larger minimum is faster because it shortens the search for matches.</td></tr>
+<tr><td>Max capture skew</td><td>The largest gap in capture time between the two cameras that still counts as the same moment, in microseconds. 33000 is one frame at 30 fps. Raise it if pairs are being dropped; lower it if the robot moves fast.</td></tr>
+</table>
 <table>
 <tr><th>Backend</th><th>What it is</th></tr>
 <tr><td>SGBM</td><td>Always available. A classic software method that works anywhere; a good first choice.</td></tr>

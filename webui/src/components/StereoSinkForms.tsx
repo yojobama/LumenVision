@@ -10,10 +10,10 @@ import type { StoredStereoCalibration } from '../types';
 import { StereoDepthBackendKind, StereoFrameOutput, STEREO_BACKEND_LABELS, STEREO_FRAME_OUTPUT_LABELS } from '../types';
 
 // A camera, or one half of a split side-by-side camera (a crop source), can be one eye of a stereo pair.
-const EyeSelect: React.FC<{ label: string; value: number | ''; onChange: (id: number | '') => void }> = ({ label, value, onChange }) => {
+const EyeSelect: React.FC<{ label: string; hint?: string; value: number | ''; onChange: (id: number | '') => void }> = ({ label, hint, value, onChange }) => {
   const { snapshot } = useSnapshot();
   const sources = (snapshot?.Sources ?? []).map(s => ({ id: s.Id, name: s.Name, type: sourceTypeName(s.Type).toLowerCase() }));
-  return <CameraSelect sources={sources} value={value} onChange={onChange} label={label} includeSplitHalves />;
+  return <CameraSelect sources={sources} value={value} onChange={onChange} label={label} hint={hint} includeSplitHalves />;
 };
 
 // Creates a stereo depth sink bound to a left and a right camera. The pair is calibrated in the Calibration tab first.
@@ -60,8 +60,8 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
         uncalibrated pair produces an empty depth map.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Field label="Name"><Input value={name} onChange={e => setName(e.target.value)} /></Field>
-        <Field label="Calibration">
+        <Field label="Name" hint="What this sink is called in the graph and to robot code."><Input value={name} onChange={e => setName(e.target.value)} /></Field>
+        <Field label="Calibration" hint="The saved stereo calibration for exactly this pair of cameras at the resolution they run at. Use one with an epipolar error under 0.5 px.">
           <Select value={calibrationIndex} onChange={e => setCalibrationIndex(e.target.value ? Number(e.target.value) : '')}>
             <option value="">Select a saved calibration…</option>
             {saved.map((c, i) => (
@@ -69,21 +69,21 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
             ))}
           </Select>
         </Field>
-        <EyeSelect label="Left camera" value={left} onChange={setLeft} />
-        <EyeSelect label="Right camera" value={right} onChange={setRight} />
-        <Field label="Backend">
+        <EyeSelect label="Left camera" hint="The camera on the left, as seen from behind them. One half of a split side-by-side camera works too." value={left} onChange={setLeft} />
+        <EyeSelect label="Right camera" hint="The camera on the right. Swapping left and right makes the depth wrong, so match the calibration." value={right} onChange={setRight} />
+        <Field label="Backend" hint="How depth is computed. SGBM matches the two pictures in software and works anywhere. The codec options read the motion vectors of a video encoder, which is much cheaper on the board; Auto picks the best one that is available.">
           <Select value={backend} onChange={e => setBackend(Number(e.target.value))}>
             {Object.entries(STEREO_BACKEND_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </Select>
         </Field>
-        <Field label="Output frame">
+        <Field label="Output frame" hint="The picture this sink publishes: a colour map of depth, the rectified left picture (bind a detector to it for depth fusion), or the colour map blended over the left picture.">
           <Select value={frameOutput} onChange={e => setFrameOutput(Number(e.target.value))}>
             {Object.entries(STEREO_FRAME_OUTPUT_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </Select>
         </Field>
-        <Field label="Min depth (m)"><Input type="number" step="0.1" value={minDepth} onChange={e => setMinDepth(Number(e.target.value))} /></Field>
-        <Field label="Max depth (m)"><Input type="number" step="0.1" value={maxDepth} onChange={e => setMaxDepth(Number(e.target.value))} /></Field>
-        <Field label="Max capture skew (µs)"><Input type="number" value={maxSkewUs} onChange={e => setMaxSkewUs(Number(e.target.value))} /></Field>
+        <Field label="Min depth (m)" hint="The nearest distance to measure. Closer things come out empty. A larger value is faster, because it shortens the search for matches."><Input type="number" step="0.1" value={minDepth} onChange={e => setMinDepth(Number(e.target.value))} /></Field>
+        <Field label="Max depth (m)" hint="The farthest distance to measure; farther things come out empty. A tighter range gives a cleaner picture."><Input type="number" step="0.1" value={maxDepth} onChange={e => setMaxDepth(Number(e.target.value))} /></Field>
+        <Field label="Max capture skew (µs)" hint="The largest gap in capture time between the two cameras that still counts as the same moment. 33000 is one frame at 30 fps. Raise it if pairs are being dropped; lower it if the robot moves fast."><Input type="number" value={maxSkewUs} onChange={e => setMaxSkewUs(Number(e.target.value))} /></Field>
       </div>
       <div className="flex justify-end"><Button variant="primary" disabled={busy} onClick={create}>Create stereo depth sink</Button></div>
     </div>
