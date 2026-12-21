@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benchmarks vs PhotonVision · LumenVision</title><meta name="description" content="LumenVision and PhotonVision measured one after the other on the same Orange Pi 5 Plus, cameras and scene: CPU use, frame age, frame rate and memory."><link rel="canonical" href="https://yojobama.github.io/LumenVision/benchmarks.html"><meta property="og:type" content="website"><meta property="og:site_name" content="LumenVision docs"><meta property="og:title" content="Benchmarks vs PhotonVision · LumenVision"><meta property="og:description" content="LumenVision and PhotonVision measured one after the other on the same Orange Pi 5 Plus, cameras and scene: CPU use, frame age, frame rate and memory."><meta property="og:url" content="https://yojobama.github.io/LumenVision/benchmarks.html"><meta property="og:image" content="https://yojobama.github.io/LumenVision/assets/logo.jpg"><meta name="twitter:card" content="summary"><link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="assets/hljs/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="assets/hljs/styles/github-dark.min.css" media="(prefers-color-scheme: dark)"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidenav">&#9776;</button><a class="brand" href="index.html"><img class="logo" src="assets/logo.jpg" alt="Piece Of Mind 8175 logo" width="32" height="32"><span class="name">Lumen<span>Vision</span> docs</span></a>
+<div class="search" role="search"><input id="q" type="search" placeholder="Search the docs (press /)" aria-label="Search the docs" autocomplete="off" aria-controls="results" aria-expanded="false"><ul id="results" role="listbox" hidden></ul></div><a class="gh" href="https://github.com/yojobama/LumenVision">GitHub</a></header>
+<div class="layout"><nav class="side" id="sidenav" aria-label="Documentation"><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="calibration.html">Camera calibration</a><a href="apriltags.html">AprilTag detection</a><a href="object-detection.html">Object detection</a><a href="stereo.html">Stereo depth</a><a href="recording.html">Recording</a><a href="robot-code.html">Java & WPILib</a><a href="troubleshooting.html">Troubleshooting</a><a href="benchmarks.html" class="cur">Benchmarks</a><a href="javadoc/index.html">API reference</a></nav>
+<main id="main">
+
+<h1>Benchmarks vs PhotonVision</h1>
+<p class="lead">LumenVision and PhotonVision measured one after the other on the same Orange Pi 5 Plus, with the same cameras, the same camera settings and the same scene. Short version: LumenVision finds the same tags using a fraction of the CPU and reports each frame sooner, at the price of more memory and some GPU time.</p>
+<div class="note"><b>Read the caveats at the bottom.</b>This is one board, one scene and one run of the tests, with no AprilTag in view. It shows what each program costs, not how many tags it finds. Your numbers will differ.</div>
+
+<h2 id="the-short-version">The short version</h2>
+<table>
+<tr><th>1280x720 at 30 fps, AprilTag</th><th>PhotonVision</th><th>LumenVision (GPU)</th></tr>
+<tr><td>CPU used, decimation 2</td><td>1.04 cores</td><td>0.17 cores (6x less)</td></tr>
+<tr><td>CPU used, decimation 1</td><td>2.03 cores</td><td>0.21 cores (10x less)</td></tr>
+<tr><td>Frame age when published, decimation 1</td><td>27.9 ms</td><td>10.5 ms</td></tr>
+<tr><td>Memory, decimation 1</td><td>246 MB</td><td>357 MB</td></tr>
+<tr><td>GPU load, decimation 1</td><td>0%</td><td>8%</td></tr>
+</table>
+<p>With <b>LumenVision's CPU backend</b> (the same libapriltag algorithm PhotonVision uses, on four threads) it still comes out ahead: 1.20 cores against 2.03 at decimation 1, and a 21.7 ms frame age against 27.9 ms.</p>
+
+<h2 id="how-it-was-measured">How it was measured</h2>
+<ul>
+<li><b>Board:</b> Orange Pi 5 Plus (RK3588), Armbian 26.11. LumenVision 0.1.0-beta.1 (the current release) and PhotonVision v2026.3.4 (the latest stable release), run one at a time on the same board.</li>
+<li><b>Cameras:</b> a Lenovo Performance USB camera (MJPEG 1280x720 at 30 fps) and a side-by-side USB stereo camera (MJPEG 2560x720 at 60 fps, the whole frame as one picture).</li>
+<li><b>Settings:</b> both left at their defaults, AprilTag family tag36h11, 4 threads on the CPU paths. Exposure was fixed to the same manual 2 ms on both (PhotonVision's own default), because a camera's exposure time is a large part of the frame age. Decimation 1 and 2 were both measured.</li>
+<li><b>Each run:</b> 15 s of warm-up, then 60 s. The 1280x720 tests ran twice each and the table shows the average; the whole-frame stereo tests ran once.</li>
+<li><b>CPU</b> is the program's own process time over the window, in cores (1.0 is one core fully busy; the board has 8). <b>Frame age</b> is how old each frame is when its result is published, as each program reports it from the camera's capture time. <b>Frame rate</b> is PhotonVision's own reported rate and LumenVision's frame interval.</li>
+</ul>
+
+<h2 id="apriltag-1280x720">AprilTag, 1280x720 at 30 fps</h2>
+<table>
+<tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th><th>GPU</th></tr>
+<tr><td>PhotonVision, decimation 2</td><td>29.9 fps</td><td>17.2 / 20.1 ms</td><td>1.04 cores</td><td>234 MB</td><td>0%</td></tr>
+<tr><td>PhotonVision, decimation 1</td><td>29.9 fps</td><td>27.9 / 33.3 ms</td><td>2.03 cores</td><td>246 MB</td><td>0%</td></tr>
+<tr><td>LumenVision GPU (Vulkan), decimation 2</td><td>30.0 fps</td><td>8.6 / 11.5 ms</td><td>0.17 cores</td><td>252 MB</td><td>3%</td></tr>
+<tr><td>LumenVision GPU (Vulkan), decimation 1</td><td>30.0 fps</td><td>10.5 / 13.3 ms</td><td>0.21 cores</td><td>357 MB</td><td>8%</td></tr>
+<tr><td>LumenVision CPU, 4 threads, decimation 2</td><td>30.0 fps</td><td>11.2 / 13.8 ms</td><td>0.40 cores</td><td>218 MB</td><td>0%</td></tr>
+<tr><td>LumenVision CPU, 4 threads, decimation 1</td><td>30.0 fps</td><td>21.7 / 25.4 ms</td><td>1.20 cores</td><td>228 MB</td><td>0%</td></tr>
+</table>
+<p>LumenVision also has an "ultrafast refine" setting with a minimum-margin gate; it measured within noise of the defaults here (0.16 and 0.19 cores), so the table shows the defaults.</p>
+
+<h2 id="apriltag-2560x720">AprilTag, whole 2560x720 frame at 60 fps</h2>
+<p>A stereo camera's two eyes arrive as one wide picture. Here the camera runs at 60 fps and a detector looks at the whole frame.</p>
+<table>
+<tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th></tr>
+<tr><td>PhotonVision, decimation 2</td><td>30.0 fps</td><td>34.2 / 37.1 ms</td><td>1.27 cores</td><td>260 MB</td></tr>
+<tr><td>PhotonVision, decimation 1</td><td>29.9 fps</td><td>39.1 / 44.3 ms</td><td>1.83 cores</td><td>275 MB</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>60.1 fps</td><td>19.5 / 22.9 ms</td><td>0.13 cores</td><td>263 MB</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>60.1 fps</td><td>19.9 / 23.4 ms</td><td>0.14 cores</td><td>489 MB</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>60.0 fps</td><td>21.1 / 24.6 ms</td><td>0.40 cores</td><td>194 MB</td></tr>
+<tr><td>LumenVision CPU, decimation 1</td><td>60.1 fps</td><td>24.7 / 28.2 ms</td><td>0.99 cores</td><td>206 MB</td></tr>
+</table>
+<p>PhotonVision reported 30 frames a second on this camera; LumenVision kept up with all 60. Memory is the one place PhotonVision is lighter: LumenVision's GPU path holds its working buffers in memory (489 MB against 275 MB at decimation 1).</p>
+
+<h2 id="object-detection">Object detection on the NPU</h2>
+<p>Both ran the same YOLOv8n COCO model (the file PhotonVision ships), confidence 0.25, NMS 0.45, on the Lenovo camera at 1280x720 and 30 fps.</p>
+<table>
+<tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th><th>NPU</th></tr>
+<tr><td>PhotonVision</td><td>29.8 fps</td><td>33.2 / 36.0 ms</td><td>0.74 cores</td><td>238 MB</td><td>15.3%</td></tr>
+<tr><td>LumenVision</td><td>30.0 fps</td><td>24.2 / 26.0 ms</td><td>0.17 cores</td><td>200 MB</td><td>13.2%</td></tr>
+</table>
+
+<h2 id="an-earlier-round-with-tags-in-view">An earlier round, with tags in view</h2>
+<p>An earlier round used a screen showing a field of 16 to 22 tags in view, against an older LumenVision build and without the exposure fixed. It showed the same pattern: at decimation 1, 1280x720 at 30 fps, PhotonVision used 2.29 cores against 0.31 for LumenVision's GPU detector and reported a 38 ms frame age against 18 ms, and on the NPU 0.74 cores against 0.08. The write-up, with every number, is in <a href="https://github.com/yojobama/LumenVision/blob/main/docs/research/hw-accel/IMPLEMENTATION_STATUS.md">IMPLEMENTATION_STATUS.md</a> (the "Tenth round").</p>
+
+<h2 id="caveats">Caveats</h2>
+<ul>
+<li><b>No tag was in view.</b> Both programs were measured looking at an ordinary room, so these are costs, not detection quality. Finding quads in the picture dominates the work for both, so the cost should not change much with tags in view, but the detector's tag-decoding work does (see the earlier round, which had tags).</li>
+<li><b>A 2 ms exposure gives a dark picture,</b> which is cheap to process. A brighter picture costs both programs more. The comparison is fair because both saw the same image, but the absolute numbers are on the low side.</li>
+<li><b>Frame age is each program's own figure,</b> measured from the camera's capture time to the moment the result is published. Neither was checked against an outside clock, and the two programs timestamp frames slightly differently, so treat gaps of a few milliseconds as noise.</li>
+<li><b>The stereo-frame tests ran once, not twice.</b> The board had both cameras behind one USB hub, so they shared bandwidth.</li>
+<li><b>PhotonVision ran as its release jar</b> on a stock OpenJDK 25 on the board's Armbian image, not on PhotonVision's own image. A tuned PhotonVision install may do better.</li>
+<li><b>Only speed and cost were measured.</b> Pose accuracy was not compared. PhotonVision also has pipelines (such as colored shapes) that this page did not touch, and unlike LumenVision it supports several coprocessors on one robot.</li>
+<li>The raw measurements and the scripts to repeat them are in <a href="https://github.com/yojobama/LumenVision/tree/main/docs/research/hw-accel/profiles/photonvision-comparison-2026-12">docs/research/hw-accel/profiles/photonvision-comparison-2026-12</a>.</li>
+</ul>
+
+<div class="pager"><a href="troubleshooting.html">&larr; Troubleshooting</a><span></span></div>
+<p class="edit"><a href="https://github.com/yojobama/LumenVision/edit/main/site/benchmarks.html">Edit this page on GitHub</a></p>
+</main></div><script src="assets/site.js"></script>
+<script src="assets/hljs/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body></html>
