@@ -91,7 +91,7 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
             <Field label="Matching tiles across" hint="SGBM only. Splits the picture into this many columns of tiles, matched at the same time on separate cores, so a frame is ready sooner on the board's many cores and each matcher needs less memory. The total work is not smaller (tiles overlap a little). 1 matches the whole picture at once; up to 8.">
               <Input type="number" min={1} max={8} step={1} value={tilesX} onChange={e => setTilesX(Math.min(8, Math.max(1, Math.round(Number(e.target.value)) || 1)))} />
             </Field>
-            <Field label="Matching tiles down" hint="SGBM only. The same, in rows of tiles. A 2 by 2 grid is a good start; very small tiles are skipped automatically.">
+            <Field label="Matching tiles down" hint="SGBM only. The same, in rows of tiles. On a 12-core PC 4 across by 2 down was about 1.7 times faster than 1 by 1, while 2 by 2 gained nothing, so try a few and watch the frame time. Very small tiles are skipped automatically.">
               <Input type="number" min={1} max={8} step={1} value={tilesY} onChange={e => setTilesY(Math.min(8, Math.max(1, Math.round(Number(e.target.value)) || 1)))} />
             </Field>
           </>

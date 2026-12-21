@@ -142,3 +142,27 @@ TEST_CASE("SgbmStereoBackend clamps its tile counts", "[stereo][sgbm]") {
 		REQUIRE(rows == 6);
 	}
 }
+
+// Not run by default: how long one frame takes at a realistic size for each tile grid (LumenCoreTests "[.bench-sgbm]"). The times depend on the machine.
+TEST_CASE("SgbmStereoBackend tile timing", "[.bench-sgbm]") {
+	const int W = 1280, H = 720, SHIFT = 40;
+	cv::Mat coarse((H + 7) / 8, (W + SHIFT + 7) / 8, CV_8UC1);
+	cv::randu(coarse, 0, 255);
+	cv::Mat base;
+	cv::resize(coarse, base, cv::Size(W + SHIFT, H), 0, 0, cv::INTER_NEAREST);
+	cv::Mat left = base(cv::Rect(SHIFT, 0, W, H)).clone(), right = base(cv::Rect(0, 0, W, H)).clone();
+	for (auto [tx, ty] : {std::pair{1, 1}, std::pair{2, 2}, std::pair{4, 2}, std::pair{4, 4}}) {
+		SgbmStereoBackend backend(16, 16, 16, 64, 2, tx, ty);
+		std::vector<float> disparity;
+		int cols = 0, rows = 0;
+		backend.Compute(left, right, disparity, cols, rows); // warm-up
+		std::vector<double> ms;
+		for (int i = 0; i < 20; ++i) {
+			const int64_t t0 = cv::getTickCount();
+			backend.Compute(left, right, disparity, cols, rows);
+			ms.push_back((cv::getTickCount() - t0) * 1000.0 / cv::getTickFrequency());
+		}
+		std::sort(ms.begin(), ms.end());
+		printf("sgbm %dx%d tiles: median %.2f ms (best %.2f), %d threads\n", tx, ty, ms[ms.size() / 2], ms.front(), cv::getNumThreads());
+	}
+}
