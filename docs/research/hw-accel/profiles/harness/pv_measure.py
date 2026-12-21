@@ -58,7 +58,7 @@ for d in messages(ws, seconds):
         latencies.append(v['latency'])
         per_frame.append(len(v['targets']))
         reported_fps.append(v['fps'])
-        ids.update(t['fiducialId'] for t in v['targets'])
+        ids.update(t['fiducialId'] for t in v['targets'] if 'fiducialId' in t)
 mon.wait()
 sysmon = json.loads(ssh('cat /tmp/sysmon-pv.json') or '{}')
 latencies.sort()

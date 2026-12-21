@@ -453,7 +453,7 @@ branch (vkapriltag 1.10.1, OpenCV 5.1; these predate the move to vkapriltag 2.0.
 Against PhotonVision v2026.3.4 on the same board, cameras and scene (AprilTags at decimation 1, 1280x720@30): LumenVision's Vulkan detector uses 0.31 cores
 against 2.29 and reports an 18 ms frame age against 38 ms; its CPU backend 1.67 cores; the NPU detector on the same YOLOv8n model 0.08 cores against 0.74
 and 29 ms against 39 ms; at 2560x720@60 LumenVision delivers 60 fps where PhotonVision reported 30. The Vulkan path uses more memory (360 MB against 280 MB) and
-3-10% of the GPU. Method, caveats and every number are in `docs/research/hw-accel/IMPLEMENTATION_STATUS.md`.
+3-10% of the GPU. Method, caveats and every number are in `docs/research/hw-accel/IMPLEMENTATION_STATUS.md`. A repeat on `v0.1.0-beta.1` with the exposure fixed for both is on the docs site (`site/benchmarks.html`): about 6 to 10 times less CPU for AprilTags on the GPU, a younger frame age, and 60 fps on the stereo camera where PhotonVision reported 30.
 
 Accuracy (a synthetic corpus with ground truth, RX 9060 XT): corner error 0.209 to 0.189 px median at decimation 1, with the
 same tags found and no wrong ids, and rotation error 6.1 to 5.1 degrees (libapriltag 6.4-6.6). OpenCV 5.1 makes

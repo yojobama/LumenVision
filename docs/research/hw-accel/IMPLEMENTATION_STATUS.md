@@ -491,3 +491,15 @@ Vulkan AprilTag workloads (`ab_env.py` V and V1: the Lenovo camera at 1280x720@3
 At the defaults 2.0 is 27% (V) and 18% (V1) faster per frame and uses about 30% less service CPU, mostly in the tag stage (candidate rejection). Against the old ultrafast preset, which refined only quads that already decode and which 2.0 no longer has, it is within 4% at decimation 2 and 4% faster at decimation 1, with a slightly more expensive tag stage. The scene had no tag in view, so these are costs of rejecting non-tag candidates, not of decoding or posing tags; accuracy against ground truth and the pose path on a real tag were not measured on the board (the poses are tested against the CPU backend's on the desktop only: `[apriltag][pose][vulkan]`).
 
 What changed in the code: `VkApriltagBackend` on the public `Detector`, one shared `Device` per GPU with a stream per sink, the four candidate filters as detector options; poses solved by the library's detector (the pinhole model on the detection's homography), so the Vulkan backend publishes no `altPose` / `poseAmbiguity` and no undistorted-corner reseed, and the web UI no longer offers pose iterations; the refine mode is fixed to the profile fit (`REFINE_PROFILE`); libapriltag is the unpatched upstream build and serves the CPU backend. A per-sink `maxHamming` below 2 only filters after the decode.
+
+## Twelfth round: the PhotonVision comparison again, on `v0.1.0-beta.1`
+
+Repeated on 2026-12-21 against the release `v0.1.0-beta.1` and PhotonVision v2026.3.4 (still the latest stable), the same Orange Pi 5 Plus, with the exposure pinned to 2 ms on both (the point the tenth round left open) and **no tag in view**,
+so these rows are costs, not detection quality. The cameras were behind one USB hub on this setup (`usb-0:1.3` and `usb-0:1.4`), so `ab_env.py`'s camera paths changed. `mc_test.py` gained `AB_EXPOSURE` (manual exposure, units of 0.1 ms) and
+`pv_measure.py` tolerates object-detection targets. The raw runs, `summarize.py` and the tables are in `profiles/photonvision-comparison-2026-12/`; the user-facing version is `site/benchmarks.html`. PhotonVision's frame rate is its own
+reported fps (its result stream to the web socket is throttled to about 12 messages a second, so the count of delivered messages is not the rate).
+
+Results (1280x720@30, two runs each; whole-frame 2560x720@60 once): decimation 1, PhotonVision 2.03 cores and 27.9 ms against LumenVision Vulkan 0.21 cores and 10.5 ms, LumenVision CPU (4 threads) 1.20 cores and 21.7 ms; decimation 2, 1.04 cores
+and 17.2 ms against 0.17 and 8.6 ms (CPU 0.40 and 11.2). Whole 2560x720 frame: PhotonVision 30 fps, 1.83 cores (decimation 1); LumenVision 60 fps, 0.14 cores (Vulkan), 0.99 (CPU). YOLOv8n COCO on the NPU: PhotonVision 0.74 cores, 33.2 ms;
+LumenVision 0.17 cores, 24.2 ms. Memory is the one cost in PhotonVision's favour with the Vulkan path (357 against 246 MB; 489 against 275 MB on the wide frame). The board's saved graph (`3DCamera`) holds the stereo camera open, so the whole-frame runs
+set `data.json` aside and put it back; PhotonVision, its JDK and the model were removed afterwards and the service was restored.

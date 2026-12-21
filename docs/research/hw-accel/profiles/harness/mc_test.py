@@ -133,8 +133,22 @@ def create_camera(name, path):
     return int(req('POST', '/cameraSource/create?name=' + name, {'Name': name, 'Path': path}))
 
 
+def pin_exposure(src, value):
+    """Manual exposure of `value` (units of 0.1 ms; PhotonVision's AprilTag default is 20) so both systems run with the same exposure."""
+    ctl = req('GET', '/cameraSource/%d/controlList' % src)
+    auto = [c for c in ctl if 'auto' in (c.get('Name') or '').lower() and 'exposure' in (c.get('Name') or '').lower()]
+    absx = [c for c in ctl if (c.get('Name') or '').lower() == 'exposure time, absolute']
+    if auto and absx:
+        req('PATCH', '/cameraSource/%d/control?controlId=%d&value=1' % (src, auto[0]['Id']))
+        req('PATCH', '/cameraSource/%d/control?controlId=%d&value=%d' % (src, absx[0]['Id'], value))
+
+
 def set_mode(src, w, h, fps, fmt=5):
-    return req('PATCH', '/cameraSource/%d/mode' % src, {'Width': w, 'Height': h, 'Fps': fps, 'PixelFormat': fmt, 'IsNative': False})
+    r = req('PATCH', '/cameraSource/%d/mode' % src, {'Width': w, 'Height': h, 'Fps': fps, 'PixelFormat': fmt, 'IsNative': False})
+    if os.environ.get('AB_EXPOSURE'):  # AB_EXPOSURE=20 pins the exposure to 2 ms for every camera the harness opens
+        time.sleep(1)
+        pin_exposure(src, int(os.environ['AB_EXPOSURE']))
+    return r
 
 
 def vk(name, src, w, h):
