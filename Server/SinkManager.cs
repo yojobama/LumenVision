@@ -649,11 +649,13 @@ namespace Server
         public void RefreshDetectorCalibrations(int sourceId)
         {
             Source? source = SourceManager.Instance.GetSourceById(sourceId);
-            if (source?.CameraHardwareInfo == null) return; // only a camera has a calibration to look up; a file source keeps what it was given
+            if (CalibrationManager.KeyFor(source) == null) return; // only a camera (or a half of one) has a calibration to look up; a file source keeps what it was given
             CameraCalibrationResult calibration;
             try
             {
-                calibration = CalibrationManager.Instance.GetForSource(sourceId) ?? new CameraCalibrationResult();
+                CameraCalibrationResult? saved = CalibrationManager.Instance.GetForSource(sourceId);
+                if (saved == null && source!.Type == SourceType.Crop) return; // a split half with no calibration of its own keeps any intrinsics it was given
+                calibration = saved ?? new CameraCalibrationResult();
             }
             catch (Exception)
             {

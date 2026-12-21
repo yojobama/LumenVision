@@ -13,7 +13,8 @@ namespace Server
     public record struct CalibrationStatus(bool HasCalibration, bool MatchesCurrentResolution, int? CalibratedWidth, int? CalibratedHeight);
 
     // Persists calibration results keyed by camera device path + resolution (a result is only valid
-    // at the resolution it was computed at), so they survive a server restart.
+    // at the resolution it was computed at), so they survive a server restart. One half of a split camera (a crop source) is calibrated
+    // on its own, under the camera's path plus the half ("/dev/v4l/...#left"), because its two halves share a path and a resolution.
     public class CalibrationManager
     {
         public static CalibrationManager Instance { get; } = new CalibrationManager();
@@ -42,7 +43,31 @@ namespace Server
             File.WriteAllText(path, JsonSerializer.Serialize(calibrations, new JsonSerializerOptions { WriteIndented = true }));
         }
 
-        // persists the result under the camera's device path; not persisted without one (e.g. a video file)
+        // The key a source's calibration is stored under: a camera's device path, or the device path plus the half for a split (crop) source;
+        // null for anything with no device behind it (a video or image file).
+        public static string? KeyFor(Source? source)
+        {
+            if (source == null) return null;
+            if (source.CameraHardwareInfo?.path is string path) return path;
+            if (source.Type == SourceType.Crop && source.CropParentId is int parentId
+                && SourceManager.Instance.GetSourceById(parentId)?.CameraHardwareInfo?.path is string parentPath)
+            {
+                string part = source.CropLayout ?? (source.CropRegion is CropRegionDto r ? $"{r.X},{r.Y},{r.Width},{r.Height}" : "crop");
+                return parentPath + "#" + part;
+            }
+            return null;
+        }
+
+        // The picture size a source's calibration is for: the camera's current mode, or the region a split source keeps.
+        public static (int width, int height) NativeSize(int sourceId)
+        {
+            Source? source = SourceManager.Instance.GetSourceById(sourceId);
+            if (source?.Type == SourceType.Crop && source.CropRegion is CropRegionDto r) return (r.Width, r.Height);
+            CameraMode mode = ManagerWrapper.Instance.GetCameraCurrentMode(sourceId);
+            return (mode.width, mode.height);
+        }
+
+        // persists the result under the camera's key (see KeyFor); not persisted without one (e.g. a video file)
         public void SaveResult(string? cameraPath, CameraCalibrationResult result)
         {
             if (cameraPath == null) return;
@@ -58,7 +83,7 @@ namespace Server
 
             // detectors already bound to this camera pick the new calibration up now, not at their next restart
             foreach (int sourceId in SourceManager.Instance.GetAllSourceIds())
-                if (SourceManager.Instance.GetSourceById(sourceId)?.CameraHardwareInfo?.path == cameraPath)
+                if (KeyFor(SourceManager.Instance.GetSourceById(sourceId)) == cameraPath)
                     SinkManager.Instance.RefreshDetectorCalibrations(sourceId);
         }
 
@@ -73,10 +98,12 @@ namespace Server
         // The saved calibration for a camera source at its current resolution; null for non-camera sources or when none matches.
         public CameraCalibrationResult? GetForSource(int sourceId)
         {
-            string? cameraPath = SourceManager.Instance.GetSourceById(sourceId)?.CameraHardwareInfo?.path;
+            Source? source = SourceManager.Instance.GetSourceById(sourceId);
+            string? cameraPath = KeyFor(source);
             if (cameraPath == null) return null;
-            CameraMode mode = ManagerWrapper.Instance.GetCameraCurrentMode(sourceId);
-            CameraCalibrationResult? native = GetLatest(cameraPath, mode.width, mode.height)?.Result;
+            var (width, height) = NativeSize(sourceId);
+            CameraCalibrationResult? native = GetLatest(cameraPath, width, height)?.Result;
+            if (source!.Type == SourceType.Crop) return native; // a split half is calibrated as it is; the frame transform belongs to the camera it was cut from
             // calibrations are stored for the camera's own pixels; a transformed source needs them carried across
             FrameTransformDto transform = SourceManager.Instance.GetCameraTransform(sourceId);
             return native != null && !transform.IsIdentity ? ManagerWrapper.Instance.TransformCameraCalibration(native, transform.ToNative()) : native;
@@ -89,7 +116,7 @@ namespace Server
         public CalibrationStatus GetCalibrationStatus(int sourceId)
         {
             Source? source = SourceManager.Instance.GetSourceById(sourceId);
-            string? cameraPath = source?.CameraHardwareInfo?.path;
+            string? cameraPath = KeyFor(source);
             if (cameraPath == null) return new CalibrationStatus(false, false, null, null);
 
             StoredCalibration? latest = calibrations
@@ -98,8 +125,8 @@ namespace Server
                 .FirstOrDefault();
             if (latest == null) return new CalibrationStatus(false, false, null, null);
 
-            CameraMode currentMode = ManagerWrapper.Instance.GetCameraCurrentMode(sourceId);
-            bool matches = latest.Result.imageWidth == currentMode.width && latest.Result.imageHeight == currentMode.height;
+            var (currentWidth, currentHeight) = NativeSize(sourceId);
+            bool matches = latest.Result.imageWidth == currentWidth && latest.Result.imageHeight == currentHeight;
             return new CalibrationStatus(true, matches, latest.Result.imageWidth, latest.Result.imageHeight);
         }
     }

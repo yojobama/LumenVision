@@ -26,6 +26,33 @@ public class CalibrationResultPersistenceTests
         new(fx, fx, width / 2.0, height / 2.0, 0.3, new VectorDouble(), width, height);
 
     [Fact]
+    public void TheTwoHalvesOfASplitCameraAreStoredSeparately()
+    {
+        // both halves share the camera's path and (here) a resolution, so the store keys each by path plus its half
+        string left = "/dev/video-split-test#left", right = "/dev/video-split-test#right";
+
+        CalibrationManager.Instance.SaveResult(left, MonoResult(1920, 1080, 900));
+        CalibrationManager.Instance.SaveResult(right, MonoResult(1920, 1080, 910));
+
+        Assert.Equal(900, CalibrationManager.Instance.GetLatest(left, 1920, 1080)!.Result.fx);
+        Assert.Equal(910, CalibrationManager.Instance.GetLatest(right, 1920, 1080)!.Result.fx);
+        Assert.Null(CalibrationManager.Instance.GetLatest("/dev/video-split-test", 1920, 1080));
+    }
+
+    [Fact]
+    public void ACalibrationKeyIsTheDevicePathAndNothingForASourceWithoutADevice()
+    {
+        var camera = new Source(1, "cam", SourceType.Camera) { CameraHardwareInfo = new CameraHardwareInfo { path = "/dev/video-key-test" } };
+        var file = new Source(2, "file", SourceType.ImageFile);
+        var orphanHalf = new Source(3, "half", SourceType.Crop) { CropParentId = 987654, CropLayout = "left" };
+
+        Assert.Equal("/dev/video-key-test", CalibrationManager.KeyFor(camera));
+        Assert.Null(CalibrationManager.KeyFor(file));
+        Assert.Null(CalibrationManager.KeyFor(orphanHalf)); // its camera is not there
+        Assert.Null(CalibrationManager.KeyFor(null));
+    }
+
+    [Fact]
     public void CameraResultIsSavedUnderTheCameraPathAndResolution()
     {
         string path = "/dev/video-persist-test";

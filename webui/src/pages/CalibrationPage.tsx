@@ -90,10 +90,10 @@ const CameraCalibrationCard: React.FC<{ sources: CameraChoice[]; onToast: Toast 
       <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1 flex items-center gap-2"><Camera className="w-5 h-5" />Camera calibration</h2>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
         Capture views of a printed board to compute a camera's intrinsics. The result is saved per camera and resolution
-        and used automatically by AprilTag pipelines.
+        and used automatically by AprilTag pipelines. A camera split into a left and right half can be calibrated half by half; each half keeps its own result.
       </p>
       <div className="space-y-3 mb-4">
-        <CameraSelect sources={sources} value={camera} onChange={setCamera} label="Camera" />
+        <CameraSelect sources={sources} value={camera} onChange={setCamera} label="Camera" includeSplitHalves />
         {status && (
           <p className="text-xs">
             {!status.HasCalibration && <span className="text-gray-500 dark:text-gray-400">Not calibrated yet</span>}
