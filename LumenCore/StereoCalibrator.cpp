@@ -1,4 +1,6 @@
 #include "StereoCalibrator.h"
+#include <algorithm>
+#include <future>
 #include <stdexcept>
 #include <chrono>
 #include <algorithm>
@@ -52,13 +54,12 @@ void StereoCalibrator::SetPriorIntrinsics(const CameraCalibrationResult& left, c
 bool StereoCalibrator::DetectCheckerboard(const cv::Mat& gray, std::vector<cv::Point2f>& corners,
 	std::vector<cv::Point3f>& objectPoints)
 {
+	// Live detection only: the corners are good to about a pixel of the picture it is given (a shrunken copy, see Process). The sub-pixel
+	// refinement happens once, at full resolution, for the pair that is actually saved (RefineCorners).
 	cv::Size patternSize(m_BoardConfig.cols, m_BoardConfig.rows);
 	bool found = cv::findChessboardCorners(gray, patternSize, corners,
 		cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE | cv::CALIB_CB_FAST_CHECK);
 	if (!found) return false;
-
-	cv::cornerSubPix(gray, corners, cv::Size(11, 11), cv::Size(-1, -1),
-		cv::TermCriteria(cv::TermCriteria::EPS + cv::TermCriteria::COUNT, 30, 0.1));
 
 	objectPoints.clear();
 	for (int i = 0; i < m_BoardConfig.rows; i++) {
@@ -67,6 +68,32 @@ bool StereoCalibrator::DetectCheckerboard(const cv::Mat& gray, std::vector<cv::P
 		}
 	}
 	return true;
+}
+
+// The picture detection runs on: a copy no wider than kDetectWidth (the original, uncopied, when it already is). `scale` is small / original.
+static cv::Mat ShrinkForDetection(const cv::Mat& gray, double& scale)
+{
+	if (gray.cols <= StereoCalibrator::kDetectWidth) { scale = 1.0; return gray; }
+	scale = static_cast<double>(StereoCalibrator::kDetectWidth) / gray.cols;
+	cv::Mat small;
+	cv::resize(gray, small, cv::Size(StereoCalibrator::kDetectWidth, std::max(1, cvRound(gray.rows * scale))), 0, 0, cv::INTER_AREA);
+	scale = static_cast<double>(small.cols) / gray.cols; // the width was rounded, so the exact factor is the one that was applied
+	return small;
+}
+
+// corners found on the shrunken picture, expressed in the original's pixels (pixel centres, hence the half-pixel shifts)
+static void ScaleCornersUp(std::vector<cv::Point2f>& corners, double scale)
+{
+	if (scale == 1.0) return;
+	for (cv::Point2f& c : corners) c = cv::Point2f(static_cast<float>((c.x + 0.5) / scale - 0.5), static_cast<float>((c.y + 0.5) / scale - 0.5));
+}
+
+// Sub-pixel refinement on the full-resolution picture. The window grows when the corners came from a shrunken copy, so it still covers their error.
+static void RefineCorners(const cv::Mat& fullGray, std::vector<cv::Point2f>& corners, double scale)
+{
+	const int half = std::clamp(static_cast<int>(std::ceil(3.0 / scale)), 11, 25);
+	cv::cornerSubPix(fullGray, corners, cv::Size(half, half), cv::Size(-1, -1),
+		cv::TermCriteria(cv::TermCriteria::EPS + cv::TermCriteria::COUNT, 30, 0.1));
 }
 
 void StereoCalibrator::Process(const std::vector<SourceResult>& results)
@@ -94,10 +121,20 @@ void StereoCalibrator::Process(const std::vector<SourceResult>& results)
 	const cv::Mat& grayLeft = left.frame->AsGray();
 	const cv::Mat& grayRight = right.frame->AsGray();
 
-	std::vector<cv::Point2f> leftCorners, rightCorners;
+	// Detect on shrunken copies, both eyes at the same time: at 1080p or wider a full-resolution detection per eye per frame was what made the live view lag.
+	double scaleLeft = 1.0, scaleRight = 1.0;
+	cv::Mat smallLeft, smallRight;
+	std::vector<cv::Point2f> leftCorners, rightCorners; // in the shrunken pictures' pixels, for drawing
 	std::vector<cv::Point3f> leftObjPoints, rightObjPoints;
-	bool foundLeft = DetectCheckerboard(grayLeft, leftCorners, leftObjPoints);
-	bool foundRight = DetectCheckerboard(grayRight, rightCorners, rightObjPoints);
+	bool foundLeft = false, foundRight = false;
+	{
+		ScopedStage stage(SinkProfile(), "detect");
+		smallLeft = ShrinkForDetection(grayLeft, scaleLeft);
+		smallRight = ShrinkForDetection(grayRight, scaleRight);
+		auto leftJob = std::async(std::launch::async, [&] { return DetectCheckerboard(smallLeft, leftCorners, leftObjPoints); });
+		foundRight = DetectCheckerboard(smallRight, rightCorners, rightObjPoints);
+		foundLeft = leftJob.get();
+	}
 	// Two cameras at different modes see the board in different pixel grids: such a pair is shown, but it cannot be saved as a calibration pair.
 	const bool sameSize = grayLeft.size() == grayRight.size();
 	if (!sameSize) {
@@ -118,14 +155,22 @@ void StereoCalibrator::Process(const std::vector<SourceResult>& results)
 		if (m_LastPairFound) {
 			m_LastLeftCorners = leftCorners;
 			m_LastRightCorners = rightCorners;
+			ScaleCornersUp(m_LastLeftCorners, scaleLeft);
+			ScaleCornersUp(m_LastRightCorners, scaleRight);
+			m_LastScale = scaleLeft;
 			m_LastObjectPoints = leftObjPoints; // identical grid for both eyes
 			m_LastFrameSize = grayLeft.size();
+			// the frames' buffers are recycled, so the saved pair's full-resolution pictures (for RefineCorners) are copies
+			m_LastGrayLeft = grayLeft.clone();
+			m_LastGrayRight = grayRight.clone();
 		}
 	}
 
-	// side-by-side display: each eye annotated with its own detection state
-	cv::Mat displayLeft = left.frame->AsBgr().clone();
-	cv::Mat displayRight = right.frame->AsBgr().clone();
+	// side-by-side display, built from the same shrunken pictures the detection ran on (no full-resolution copies, drawing or concatenation)
+	ScopedStage previewStage(SinkProfile(), "preview");
+	cv::Mat displayLeft, displayRight;
+	cv::cvtColor(smallLeft, displayLeft, cv::COLOR_GRAY2BGR);
+	cv::cvtColor(smallRight, displayRight, cv::COLOR_GRAY2BGR);
 	cv::Size patternSize(m_BoardConfig.cols, m_BoardConfig.rows);
 	if (foundLeft) cv::drawChessboardCorners(displayLeft, patternSize, leftCorners, true);
 	if (foundRight) cv::drawChessboardCorners(displayRight, patternSize, rightCorners, true);
@@ -143,7 +188,7 @@ void StereoCalibrator::Process(const std::vector<SourceResult>& results)
 
 	nlohmann::json json = {
 		{"foundLeft", foundLeft}, {"foundRight", foundRight},
-		{"pairFound", m_LastPairFound}, {"skewUs", skewUs}, {"pairCount", GetPairCount()}, {"sizeMismatch", !sameSize},
+		{"pairFound", foundLeft && foundRight && sameSize}, {"skewUs", skewUs}, {"pairCount", GetPairCount()}, {"sizeMismatch", !sameSize},
 	};
 
 	SetLatestResult(SourceResult(json, sideBySide));
@@ -151,28 +196,52 @@ void StereoCalibrator::Process(const std::vector<SourceResult>& results)
 
 bool StereoCalibrator::SaveStereoDetection()
 {
-	std::lock_guard<std::mutex> lock(m_DetectionMutex);
-	if (!m_LastPairFound) {
-		if (m_Logger) m_Logger->EnterLog(LogLevel::Warning,
-			"StereoCalibrator: SaveStereoDetection called with no matched both-eyes detection "
-			"available (foundLeft=" + std::to_string(m_LastFoundLeft) +
-			" foundRight=" + std::to_string(m_LastFoundRight) + " skewUs=" + std::to_string(m_LastSkewUs) + ")");
-		return false;
+	// take the matched pair under the lock, refine it at full resolution outside it (about a frame's work, and the live view keeps running),
+	// then add it
+	std::vector<cv::Point2f> leftCorners, rightCorners;
+	std::vector<cv::Point3f> objectPoints;
+	cv::Mat grayLeft, grayRight;
+	cv::Size frameSize;
+	double scale = 1.0;
+	{
+		std::lock_guard<std::mutex> lock(m_DetectionMutex);
+		if (!m_LastPairFound) {
+			if (m_Logger) m_Logger->EnterLog(LogLevel::Warning,
+				"StereoCalibrator: SaveStereoDetection called with no matched both-eyes detection "
+				"available (foundLeft=" + std::to_string(m_LastFoundLeft) +
+				" foundRight=" + std::to_string(m_LastFoundRight) + " skewUs=" + std::to_string(m_LastSkewUs) + ")");
+			return false;
+		}
+		leftCorners = m_LastLeftCorners;
+		rightCorners = m_LastRightCorners;
+		objectPoints = m_LastObjectPoints;
+		grayLeft = m_LastGrayLeft;
+		grayRight = m_LastGrayRight;
+		frameSize = m_LastFrameSize;
+		scale = m_LastScale;
+		m_LastPairFound = false; // require a fresh matched pair before this can be saved again
 	}
 
+	{
+		ScopedStage stage(SinkProfile(), "refine");
+		auto leftJob = std::async(std::launch::async, [&] { RefineCorners(grayLeft, leftCorners, scale); });
+		RefineCorners(grayRight, rightCorners, scale);
+		leftJob.get();
+	}
+
+	std::lock_guard<std::mutex> lock(m_DetectionMutex);
 	// pairs from two picture sizes cannot go into one calibration: a pair at a new size starts a new set (see CameraCalibrator::SaveBoardDetection)
-	if (!m_ObjPoints.empty() && m_FrameSize != m_LastFrameSize) {
+	if (!m_ObjPoints.empty() && m_FrameSize != frameSize) {
 		if (m_Logger) m_Logger->EnterLog(LogLevel::Warning, "StereoCalibrator: the picture size changed: the " + std::to_string(m_ObjPoints.size()) +
 			" earlier pair(s) were dropped");
 		m_ObjPoints.clear();
 		m_LeftImgPoints.clear();
 		m_RightImgPoints.clear();
 	}
-	m_ObjPoints.push_back(m_LastObjectPoints);
-	m_LeftImgPoints.push_back(m_LastLeftCorners);
-	m_RightImgPoints.push_back(m_LastRightCorners);
-	m_FrameSize = m_LastFrameSize;
-	m_LastPairFound = false; // require a fresh matched pair before this can be saved again
+	m_ObjPoints.push_back(objectPoints);
+	m_LeftImgPoints.push_back(leftCorners);
+	m_RightImgPoints.push_back(rightCorners);
+	m_FrameSize = frameSize;
 
 	if (m_Logger) m_Logger->EnterLog("StereoCalibrator: pair saved, total=" + std::to_string(m_ObjPoints.size()));
 	return true;
