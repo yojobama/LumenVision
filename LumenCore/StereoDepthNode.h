@@ -22,7 +22,7 @@ public:
 	StereoDepthNode(std::shared_ptr<Logger> logger, std::string id,
 		StereoDepthBackendKind backend, StereoCalibrationResult calibration,
 		double minDepthMeters, double maxDepthMeters,
-		int64_t maxSkewUs, StereoFrameOutput frameOutput);
+		int64_t maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX = 1, int sgbmTilesY = 1);
 	~StereoDepthNode();
 
 	// IStereoRoleReceiver

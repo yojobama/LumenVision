@@ -904,28 +904,31 @@ namespace Server
         // creates a StereoDepthNode with nothing bound; bind its left/right sources with BindStereoSourcesToSink.
         // `calibration` is a saved stereo calibration result.
         public int AddStereoDepthSink(string name, StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-            double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput)
+            double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX = 1, int sgbmTilesY = 1)
         {
             RequireFinite("minDepthMeters", minDepthMeters);
             RequireFinite("maxDepthMeters", maxDepthMeters);
             if (!(minDepthMeters > 0.0 && maxDepthMeters > minDepthMeters)) throw Server.Web.ApiException.BadRequest("minDepthMeters must be above 0 and below maxDepthMeters");
+            // the native matcher clamps the grid to what the picture can hold (1 to 8 each way); keep what is saved within the same range
+            sgbmTilesX = Math.Clamp(sgbmTilesX, 1, 8);
+            sgbmTilesY = Math.Clamp(sgbmTilesY, 1, 8);
             int id;
             try
             {
-                id = ManagerWrapper.Instance.CreateStereoDepthNode(backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput);
+                id = ManagerWrapper.Instance.CreateStereoDepthNode(backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput, sgbmTilesX, sgbmTilesY);
             }
             catch (Exception ex) when (ex is not Server.Web.ApiException)
             {
                 // the native node refuses a malformed calibration (short rectification arrays, ...)
                 throw Server.Web.ApiException.BadRequest(ex.Message);
             }
-            sinks.Add(NewStereoDepthSinkRecord(id, name, backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput));
+            sinks.Add(NewStereoDepthSinkRecord(id, name, backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput, sgbmTilesX, sgbmTilesY));
             DB.Instance.Save();
             return id;
         }
 
         private static Sink NewStereoDepthSinkRecord(int id, string name, StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-            double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput) =>
+            double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX = 1, int sgbmTilesY = 1) =>
             new Sink(id, name, SinkType.StereoDepthSink)
             {
                 StereoDepthBackend = backend,
@@ -934,6 +937,8 @@ namespace Server
                 StereoDepthMaxMeters = maxDepthMeters,
                 StereoDepthMaxSkewUs = maxSkewUs,
                 StereoDepthFrameOutput = frameOutput,
+                StereoDepthSgbmTilesX = sgbmTilesX,
+                StereoDepthSgbmTilesY = sgbmTilesY,
             };
 
         // DB.Load() restore path: recreates the StereoDepthSink at the same id from what its record kept; false for a record saved before the
@@ -945,8 +950,9 @@ namespace Server
             int maxSkewUs = persisted.StereoDepthMaxSkewUs ?? 0;
             StereoFrameOutput frameOutput = persisted.StereoDepthFrameOutput ?? default;
             StereoCalibrationResult calibration = calibrationDto.ToNative();
-            int id = ManagerWrapper.Instance.CreateStereoDepthNode(persisted.Id, backend, calibration, minDepth, maxDepth, maxSkewUs, frameOutput);
-            sinks.Add(NewStereoDepthSinkRecord(id, persisted.Name, backend, calibration, minDepth, maxDepth, maxSkewUs, frameOutput));
+            int tilesX = persisted.StereoDepthSgbmTilesX ?? 1, tilesY = persisted.StereoDepthSgbmTilesY ?? 1; // a record saved before the setting existed matches the whole picture
+            int id = ManagerWrapper.Instance.CreateStereoDepthNode(persisted.Id, backend, calibration, minDepth, maxDepth, maxSkewUs, frameOutput, tilesX, tilesY);
+            sinks.Add(NewStereoDepthSinkRecord(id, persisted.Name, backend, calibration, minDepth, maxDepth, maxSkewUs, frameOutput, tilesX, tilesY));
             return true;
         }
 

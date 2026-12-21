@@ -26,6 +26,8 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
   const [minDepth, setMinDepth] = useState(0.5);
   const [maxDepth, setMaxDepth] = useState(6.0);
   const [maxSkewUs, setMaxSkewUs] = useState(33000);
+  const [tilesX, setTilesX] = useState(1);
+  const [tilesY, setTilesY] = useState(1);
   const [calibrationIndex, setCalibrationIndex] = useState<number | ''>('');
   const [left, setLeft] = useState<number | ''>('');
   const [right, setRight] = useState<number | ''>('');
@@ -42,7 +44,7 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
     }
     setBusy(true);
     try {
-      const id = await api.createStereoDepthSink({ name, backend, minDepthMeters: minDepth, maxDepthMeters: maxDepth, maxSkewUs, frameOutput, calibration });
+      const id = await api.createStereoDepthSink({ name, backend, minDepthMeters: minDepth, maxDepthMeters: maxDepth, maxSkewUs, frameOutput, calibration, sgbmTilesX: tilesX, sgbmTilesY: tilesY });
       await api.bindStereoDepthSources(id, left, right);
       toast(`Stereo depth sink #${id} created`, 'success');
       onDone();
@@ -84,6 +86,16 @@ export const StereoDepthForm: React.FC<{ onDone: () => void }> = ({ onDone }) =>
         <Field label="Min depth (m)" hint="The nearest distance to measure. Closer things come out empty. A larger value is faster, because it shortens the search for matches."><Input type="number" step="0.1" value={minDepth} onChange={e => setMinDepth(Number(e.target.value))} /></Field>
         <Field label="Max depth (m)" hint="The farthest distance to measure; farther things come out empty. A tighter range gives a cleaner picture."><Input type="number" step="0.1" value={maxDepth} onChange={e => setMaxDepth(Number(e.target.value))} /></Field>
         <Field label="Max capture skew (µs)" hint="The largest gap in capture time between the two cameras that still counts as the same moment. 33000 is one frame at 30 fps. Raise it if pairs are being dropped; lower it if the robot moves fast."><Input type="number" value={maxSkewUs} onChange={e => setMaxSkewUs(Number(e.target.value))} /></Field>
+        {backend === StereoDepthBackendKind.SGBM && (
+          <>
+            <Field label="Matching tiles across" hint="SGBM only. Splits the picture into this many columns of tiles, matched at the same time on separate cores, so a frame is ready sooner on the board's many cores and each matcher needs less memory. The total work is not smaller (tiles overlap a little). 1 matches the whole picture at once; up to 8.">
+              <Input type="number" min={1} max={8} step={1} value={tilesX} onChange={e => setTilesX(Math.min(8, Math.max(1, Math.round(Number(e.target.value)) || 1)))} />
+            </Field>
+            <Field label="Matching tiles down" hint="SGBM only. The same, in rows of tiles. A 2 by 2 grid is a good start; very small tiles are skipped automatically.">
+              <Input type="number" min={1} max={8} step={1} value={tilesY} onChange={e => setTilesY(Math.min(8, Math.max(1, Math.round(Number(e.target.value)) || 1)))} />
+            </Field>
+          </>
+        )}
       </div>
       <div className="flex justify-end"><Button variant="primary" disabled={busy} onClick={create}>Create stereo depth sink</Button></div>
     </div>

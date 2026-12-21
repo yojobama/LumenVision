@@ -636,11 +636,13 @@ export class ApiService {
   async createStereoDepthSink(params: {
     name: string; backend: number; minDepthMeters: number; maxDepthMeters: number;
     maxSkewUs: number; frameOutput: number; calibration: StereoCalibrationResult;
+    sgbmTilesX?: number; sgbmTilesY?: number;
   }): Promise<number> {
     const query = new URLSearchParams({
       name: params.name, backend: String(params.backend),
       minDepthMeters: String(params.minDepthMeters), maxDepthMeters: String(params.maxDepthMeters),
       maxSkewUs: String(params.maxSkewUs), frameOutput: String(params.frameOutput),
+      sgbmTilesX: String(params.sgbmTilesX ?? 1), sgbmTilesY: String(params.sgbmTilesY ?? 1),
     });
     const response = await fetch(`${this.baseUrl}/stereoDepthSink/create?${query.toString()}`, {
       method: 'POST',

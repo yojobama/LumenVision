@@ -12,10 +12,11 @@ namespace Server.Controllers.sinks
         [HttpPost("stereoDepthSink/create")]
         public async Task<int> Create([FromQuery] string name, [FromQuery] StereoDepthBackendKind backend,
             [FromQuery] double minDepthMeters, [FromQuery] double maxDepthMeters,
-            [FromQuery] int maxSkewUs, [FromQuery] StereoFrameOutput frameOutput)
+            [FromQuery] int maxSkewUs, [FromQuery] StereoFrameOutput frameOutput,
+            [FromQuery] int sgbmTilesX = 1, [FromQuery] int sgbmTilesY = 1)
         {
             StereoCalibrationResultDto calibration = await HttpContext.ReadJsonBodyAsync<StereoCalibrationResultDto>();
-            int sinkId = SinkManager.Instance.AddStereoDepthSink(name, backend, calibration.ToNative(), minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput);
+            int sinkId = SinkManager.Instance.AddStereoDepthSink(name, backend, calibration.ToNative(), minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput, sgbmTilesX, sgbmTilesY);
             return sinkId;
         }
 

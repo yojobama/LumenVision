@@ -1320,19 +1320,19 @@ StereoCalibrationResult Manager::GetStereoCalibrationResult(int calibratorId)
 }
 
 int Manager::CreateStereoDepthNode(StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-    double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput)
+    double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX, int sgbmTilesY)
 {
     int id = GenerateUUID();
-    return CreateStereoDepthNode(id, backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput);
+    return CreateStereoDepthNode(id, backend, calibration, minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput, sgbmTilesX, sgbmTilesY);
 }
 
 int Manager::CreateStereoDepthNode(int id, StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-    double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput)
+    double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX, int sgbmTilesY)
 {
     m_Logger->EnterLog("CreateStereoDepthNode called with id=" + std::to_string(id) + ", backend=" + std::to_string(backend));
 
     auto p_Node = std::make_shared<StereoDepthNode>(m_Logger, std::to_string(id), backend, calibration,
-        minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput);
+        minDepthMeters, maxDepthMeters, maxSkewUs, frameOutput, sgbmTilesX, sgbmTilesY);
 
     // dual-role: ISink (consumes the left/right pair) and ISource (produces depth JSON + a
     // colormap/rectified frame) - a downstream WebRTCSink or DepthFusionNode binds to this same id

@@ -98,6 +98,9 @@ namespace Server
         public double? StereoDepthMaxMeters { get; set; }
         public int? StereoDepthMaxSkewUs { get; set; }
         public StereoFrameOutput? StereoDepthFrameOutput { get; set; }
+        // the SGBM backend's tile grid (matched in parallel tiles); null = 1 x 1, the whole picture, as before the setting existed
+        public int? StereoDepthSgbmTilesX { get; set; }
+        public int? StereoDepthSgbmTilesY { get; set; }
 
         // RecordSink only: persisted so DB.Load() can recreate it with its original config. Null for other sink types.
         public string? RecordDstFolder { get; set; }
