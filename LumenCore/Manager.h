@@ -262,9 +262,9 @@ public:
 
 	// StereoDepthNode: bind with BindStereoSources. `calibration` is normally GetStereoCalibrationResult from a StereoCalibrator sink.
 	int CreateStereoDepthNode(StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-		double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput);
+		double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX = 1, int sgbmTilesY = 1);
 	int CreateStereoDepthNode(int id, StereoDepthBackendKind backend, StereoCalibrationResult calibration,
-		double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput);
+		double minDepthMeters, double maxDepthMeters, int maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX = 1, int sgbmTilesY = 1);
 	// which backend actually ended up running (e.g. "lavc_sw", "rkmpp_hwenc", "sgbm")
 	string GetStereoDepthBackendName(int sinkId);
 	// fraction of blocks that came back valid in the most recent pair and their median depth in metres (the full per-block grid is in GetSinkResult's JSON).

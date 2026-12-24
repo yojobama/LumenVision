@@ -69,6 +69,15 @@ namespace Server
             return session;
         }
 
+        // The key a single-camera calibration is saved under: the device path, or the path plus the half for a split (crop) source.
+        private static string RequireCalibrationKey(int sourceId)
+        {
+            Source source = SourceManager.Instance.GetSourceById(sourceId)
+                ?? throw ApiException.NotFound($"no source with id {sourceId}");
+            return CalibrationManager.KeyFor(source)
+                ?? throw ApiException.BadRequest($"source {sourceId} is not a camera or a half of one");
+        }
+
         private static string RequireCameraPath(int sourceId)
         {
             Source source = SourceManager.Instance.GetSourceById(sourceId)
@@ -136,9 +145,11 @@ namespace Server
             float squareSizeMeters, float markerSizeMeters, int arucoDictionaryId)
         {
             RequireBoard(boardType, rows, cols, squareSizeMeters);
-            string cameraPath = RequireCameraPath(sourceId);
-            FrameTransformDto transform = SourceManager.Instance.GetCameraTransform(sourceId);
-            CameraMode nativeMode = ManagerWrapper.Instance.GetCameraCurrentMode(sourceId);
+            string cameraPath = RequireCalibrationKey(sourceId);
+            // a split half has no transform of its own (the camera it was cut from may); it is calibrated as the frames arrive
+            bool isCrop = SourceManager.Instance.GetSourceById(sourceId)?.Type == SourceType.Crop;
+            FrameTransformDto transform = isCrop ? default : SourceManager.Instance.GetCameraTransform(sourceId);
+            var (nativeWidth, nativeHeight) = CalibrationManager.NativeSize(sourceId);
             bool wasActive = SourceManager.Instance.IsSourceActive(sourceId);
 
             int id = ManagerWrapper.Instance.CreateCameraCalibrator(boardType, rows, cols, squareSizeMeters, markerSizeMeters, arucoDictionaryId);
@@ -162,7 +173,7 @@ namespace Server
             {
                 Id = id, Kind = CalibrationSessionKind.Camera, PreviewSinkId = previewId, FallbackPreviewSinkId = fallbackId,
                 SourceId = sourceId, CameraPath = cameraPath,
-                Transform = transform, NativeWidth = nativeMode.width, NativeHeight = nativeMode.height,
+                Transform = transform, NativeWidth = nativeWidth, NativeHeight = nativeHeight,
                 ManagedSources = new Dictionary<int, bool> { [sourceId] = wasActive },
             };
             sessions[id] = session;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { ArrowLeft, Camera, CheckCircle, XCircle, Trash2, Play, RefreshCw, Layers } from 'lucide-react';
 import { api } from '../services/ApiService';
@@ -36,22 +36,28 @@ export const CalibrationWizardPage: React.FC<{ mode: 'camera' | 'stereo' }> = ({
   const [busy, setBusy] = useState(false);
   const ready = state.status === 'ready';
 
-  const refresh = useCallback(async () => {
+  // The coverage maps (every saved pair's corners, for both eyes) only change when a pair is saved, removed or cleared, so the 2 s poll asks for the count alone
+  // and fetches the maps when it changed. `force` (a capture, a clear, the first load, the Refresh button) always fetches them.
+  const lastCount = useRef<number | null>(null);
+  const refresh = useCallback(async (force = true) => {
     try {
+      const n = await api.getCalibrationCount(id);
+      setCount(n);
+      if (!force && n === lastCount.current) return;
+      lastCount.current = n;
       if (mode === 'stereo') {
-        const [n, left, right] = await Promise.all([api.getCalibrationCount(id), api.getCalibrationCoverage(id, 'left'), api.getCalibrationCoverage(id, 'right')]);
-        setCount(n); setCoverage(left); setCoverageRight(right);
+        const [left, right] = await Promise.all([api.getCalibrationCoverage(id, 'left'), api.getCalibrationCoverage(id, 'right')]);
+        setCoverage(left); setCoverageRight(right);
       } else {
-        const [n, cov] = await Promise.all([api.getCalibrationCount(id), api.getCalibrationCoverage(id)]);
-        setCount(n); setCoverage(cov);
+        setCoverage(await api.getCalibrationCoverage(id));
       }
     } catch {
       onToast('Failed to refresh calibration state', 'error');
     }
   }, [id, mode, onToast]);
 
-  useEffect(() => { if (ready) refresh(); }, [ready, refresh]);
-  usePolling(refresh, 2000, ready);
+  useEffect(() => { if (ready) refresh(true); }, [ready, refresh]);
+  usePolling(() => refresh(false), 2000, ready);
 
   if (state.status === 'missing') return <Navigate to="/calibration" replace />;
   if (state.status === 'loading') return <Spinner label="Loading calibration session" />;
@@ -148,7 +154,7 @@ export const CalibrationWizardPage: React.FC<{ mode: 'camera' | 'stereo' }> = ({
             The epipolar error must be under {EPIPOLAR_RMS_GATE}px for a stereo depth sink to produce useful output; the stereo error alone does not predict this.
           </p>
         )}
-        <Button variant="primary" disabled={busy || count < m.minimum} onClick={run}><Play className="w-4 h-4" aria-hidden="true" />Run calibration</Button>
+        <Button variant="primary" disabled={busy || count < m.minimum} onClick={run}><Play className="w-4 h-4" aria-hidden="true" />{busy ? 'Calibrating, this can take a minute…' : 'Run calibration'}</Button>
         {result && (
           <div role="status" className="mt-4 flex items-center gap-2">
             {passed ? <CheckCircle className="w-5 h-5 text-green-500" aria-hidden="true" /> : <XCircle className="w-5 h-5 text-red-500" aria-hidden="true" />}
@@ -156,7 +162,7 @@ export const CalibrationWizardPage: React.FC<{ mode: 'camera' | 'stereo' }> = ({
           </div>
         )}
         <div className="flex items-center gap-2 mt-4">
-          <Button size="sm" variant="ghost" onClick={refresh}><RefreshCw className="w-3 h-3" aria-hidden="true" />Refresh</Button>
+          <Button size="sm" variant="ghost" onClick={() => refresh(true)}><RefreshCw className="w-3 h-3" aria-hidden="true" />Refresh</Button>
           <Button size="sm" variant="ghost" onClick={() => navigate('/calibration')}>Finish</Button>
         </div>
       </Card>

@@ -24,7 +24,7 @@ namespace {
 StereoDepthNode::StereoDepthNode(std::shared_ptr<Logger> logger, std::string id,
 	StereoDepthBackendKind backend, StereoCalibrationResult calibration,
 	double minDepthMeters, double maxDepthMeters,
-	int64_t maxSkewUs, StereoFrameOutput frameOutput)
+	int64_t maxSkewUs, StereoFrameOutput frameOutput, int sgbmTilesX, int sgbmTilesY)
 	: ISink(logger, 2, false, true, id), ISource(logger, id),
 	  m_Logger(logger), m_BackendKind(backend), m_Calibration(calibration),
 	  m_MinDepthMeters(minDepthMeters), m_MaxDepthMeters(maxDepthMeters),
@@ -56,7 +56,7 @@ StereoDepthNode::StereoDepthNode(std::shared_ptr<Logger> logger, std::string id,
 	if (backend == STEREO_BACKEND_SGBM) {
 		int minDisparity = std::max(0, (int)std::floor(dFar));
 		int numDisparities = (int)std::ceil(dNear - minDisparity) + 16;
-		m_Backend = std::make_unique<SgbmStereoBackend>(blockW, blockH, minDisparity, numDisparities);
+		m_Backend = std::make_unique<SgbmStereoBackend>(blockW, blockH, minDisparity, numDisparities, 2, sgbmTilesX, sgbmTilesY);
 	} else {
 #ifdef LUMEN_WITH_CODEC_STEREO
 		CodecStereoBackend::Config cfg;

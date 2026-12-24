@@ -50,6 +50,9 @@ public:
 	int GetFrameWidth() const;
 	int GetFrameHeight() const;
 
+	// the width the live detection runs at (a wider picture is shrunk to it first); the saved pair is refined at the picture's own resolution
+	static constexpr int kDetectWidth = 800;
+
 	// runs cv::stereoCalibrate + cv::stereoRectify over every saved pair; throws if fewer than 8 pairs are saved
 	StereoCalibrationResult RunCalibration();
 	StereoCalibrationResult GetCalibrationResult() const;
@@ -74,6 +77,8 @@ private:
 	std::vector<cv::Point2f> m_LastLeftCorners, m_LastRightCorners;
 	std::vector<cv::Point3f> m_LastObjectPoints;
 	cv::Size m_LastFrameSize;
+	cv::Mat m_LastGrayLeft, m_LastGrayRight; // the matched pair's full-resolution pictures, for the sub-pixel refinement when it is saved
+	double m_LastScale = 1.0;                // how much the live detection shrank them (small / full)
 
 	std::vector<std::vector<cv::Point3f>> m_ObjPoints;
 	std::vector<std::vector<cv::Point2f>> m_LeftImgPoints, m_RightImgPoints;
