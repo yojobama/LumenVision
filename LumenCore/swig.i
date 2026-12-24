@@ -64,6 +64,10 @@
 // on Manager.h's own #include is not enough, even though SWIG's preprocessor otherwise follows
 // #include chains fine (e.g. through ISink.h -> SourceResult.h -> <opencv2/opencv.hpp>).
 %include "IDetectionBackend.h"
+// used by the native backend only; the managed side passes the level list as text (ApriltagTuning::levels)
+%ignore ApriltagLevel;
+%ignore ParseApriltagLevels;
+%ignore IApriltagBackend::ReportVulkanOptions;
 %include "IApriltagBackend.h"
 %include "CalibrationBoardType.h"
 %include "StereoDepthBackendKind.h"

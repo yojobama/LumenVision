@@ -217,6 +217,14 @@ namespace Server
             if (advanced?.QuadSigma is float sigma) RequireFinite("quadSigma", sigma);
             if (advanced?.DecisionMargin is float margin) RequireFinite("decisionMargin", margin);
             if (advanced?.ProbeMargin is float probe) RequireFinite("probeMargin", probe);
+            if (advanced?.PipelineDepth is < 1 or > 2) throw Server.Web.ApiException.BadRequest("pipelineDepth must be 1 or 2");
+            if (advanced?.Levels is string levels)
+            {
+                if (!ApriltagAdvancedTuning.IsValidLevels(levels))
+                    throw Server.Web.ApiException.BadRequest("levels must be up to 4 'D[b][:min-max]' entries separated by ';', with D from 1 to 8");
+                if (levels.Length > 0 && advanced.Mode is ApriltagModeKind mode && mode != ApriltagModeKind.APRILTAG_MODE_SYNC)
+                    throw Server.Web.ApiException.BadRequest("multi-level detection works only in synchronous mode");
+            }
             var tuning = new ApriltagTuning { nthreads = nthreads, quadDecimate = quadDecimate, refineEdges = refineEdges, refineMode = refineMode };
             advanced?.ApplyTo(tuning);
             return tuning;

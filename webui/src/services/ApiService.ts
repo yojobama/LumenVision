@@ -363,7 +363,7 @@ export class ApiService {
     advanced?: Partial<ApriltagAdvancedSettings>): Promise<void> {
     let url = `${this.baseUrl}/apriltagSink/backend?sinkId=${sinkId}&backend=${backend}`;
     if (advanced) {
-      for (const [key, value] of Object.entries(advanced)) if (value !== undefined) url += `&${key}=${value}`;
+      for (const [key, value] of Object.entries(advanced)) if (value !== undefined) url += `&${key}=${encodeURIComponent(String(value))}`;
     }
     if (nthreads !== undefined) url += `&nthreads=${nthreads}`;
     if (quadDecimate !== undefined) url += `&quadDecimate=${quadDecimate}`;
@@ -387,6 +387,8 @@ export class ApiService {
         family: dto.Family, quadSigma: dto.QuadSigma, maxHamming: dto.MaxHamming, decisionMargin: dto.DecisionMargin,
         poseIterations: dto.PoseIterations, multiTag: dto.MultiTag, singleTagPose: dto.SingleTagPose, gpuDevice: dto.GpuDevice ?? -1, probeMargin: dto.ProbeMargin ?? 0,
         minWhiteBlackDiff: dto.MinWhiteBlackDiff ?? 0, minClusterPixels: dto.MinClusterPixels ?? 0, minTagPixels: dto.MinTagPixels ?? 0,
+        hullQuad: dto.HullQuad ?? false, polish: dto.Polish ?? false, smallTagRescue: dto.SmallTagRescue ?? false,
+        mode: dto.Mode ?? 0, pipelineDepth: dto.PipelineDepth ?? 1, trackingAsync: dto.TrackingAsync ?? false, levels: dto.Levels ?? '',
       },
     };
   }

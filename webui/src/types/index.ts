@@ -410,11 +410,22 @@ export interface ApriltagAdvancedSettings {
   minWhiteBlackDiff: number;
   minClusterPixels: number;
   minTagPixels: number;
+  // Vulkan backend only: convex-hull quads (partly covered tags), appearance polish (more precise corners), small-tag rescue
+  hullQuad: boolean;
+  polish: boolean;
+  smallTagRescue: boolean;
+  // Vulkan backend only: 0 synchronous, 1 pipelined (pipelineDepth 1 or 2), 2 tracking (trackingAsync: new tags found in the background)
+  mode: number;
+  pipelineDepth: number;
+  trackingAsync: boolean;
+  // Vulkan backend, synchronous mode only: several decimations at once as "D[b][:min-max]" entries separated by ';'; empty is off
+  levels: string;
 }
 
 export const DEFAULT_APRILTAG_ADVANCED: ApriltagAdvancedSettings = {
   family: 0, quadSigma: 0, maxHamming: 2, decisionMargin: 0, poseIterations: 50, multiTag: true, singleTagPose: true, gpuDevice: -1, probeMargin: 0,
   minWhiteBlackDiff: 0, minClusterPixels: 0, minTagPixels: 0,
+  hullQuad: false, polish: false, smallTagRescue: false, mode: 0, pipelineDepth: 1, trackingAsync: false, levels: '',
 };
 
 // mirrors Server/Dtos.cs's FrameTransformDto: crop (camera pixels; 0 width/height = none), then a clockwise rotation, then mirrors

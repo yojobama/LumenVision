@@ -229,22 +229,26 @@ stale" badge when a saved calibration is for a different resolution).
 ## AprilTag detection
 
 `ApriltagSink` runs on the CPU (libapriltag) or on the GPU through the vkapriltag submodule (Vulkan compute,
-pinned to tag `v2.0.0-pre2`); Vulkan falls back to CPU when no usable device exists. Pick the backend and tune it with
+pinned to tag `v2.0.0-pre3`); Vulkan falls back to CPU when no usable device exists. Pick the backend and tune it with
 `PATCH /api/apriltagSink/backend` (or `refine*` parameters on `createWithBackend`); `GET /api/apriltagSink/tuning` returns what is actually in effect.
 
 - **Refine edges** sharpens corner positions. vkapriltag 2.0 has one refinement, a profile fit, so the Vulkan backend ignores `refineMode`
   and reports `4` (profile fit) with `refineModeSupported` false; the CPU backend always runs upstream's (`0`). The values `1` to `3`
   (exact, fast, ultra-fast of vkapriltag 1.x) are still accepted and stored so saved graphs keep loading, but they change nothing.
-- **Pose on the Vulkan backend** comes from vkapriltag 2.0's detector (the detection's homography under a pinhole model): one solution per tag,
-  so no `altPose` or `poseAmbiguity`, no pose-iteration setting, and no undistorted-corner reseed (strong lens distortion costs accuracy). The CPU
-  backend still solves with libapriltag (both solutions, `poseIterations` up to 500, corners undistorted).
+- **Pose** is solved the same way on both backends, from the detected corners with libapriltag: both solutions of the planar ambiguity
+  (`altPose`, `poseAmbiguity`), `poseIterations` up to 500, and corners undistorted with the camera calibration.
+- **Vulkan detector options** (query parameters of the same endpoints, all off by default): `hullQuad` (partly covered borders), `polish`
+  (appearance fit for more precise corners), `smallTagRescue`, `mode` (0 synchronous, 1 pipelined with `pipelineDepth` 1 or 2, 2 tracking with
+  `trackingAsync`) and `levels` (multi-level search, synchronous only: `D[b][:min-max]` entries separated by `;`). A pipelined result carries
+  the capture time of the frame it belongs to. If the GPU fails while detecting, the detector is rebuilt, and after three failures in a row it
+  stays on the CPU; a frame that failed publishes nothing.
 - **Refine margin cutoff** (`probeMargin`, grey levels, Vulkan only, `0` = off) skips edge refinement for quads whose decision
   margin before refinement is below it, which saves CPU time on frames full of non-tag shapes. `APRILTAG_VK_PROBE_MARGIN`
   overrides it; `GET /api/apriltagSink/tuning` reports the value in effect.
 - **Frame ingest**: pooled grey frames are page-aligned so a GPU with `VK_EXT_external_memory_host` reads them in place
   (`ingestMode` is `host-import`; `LUMEN_APRILTAG_FRAME_IMPORT=0` forces the upload path). The Orange Pi's Mali driver does not
   offer that extension, but its unified memory already takes the frame as a direct write, so it reports `copy`.
-- **vkapriltag 1.10** (historical; the repo now pins **2.0.0-pre2**, which has a single profile-fit refinement and no refine modes) turned its accuracy work on by default (a profile-fit edge refinement, retries for quads with a grey
+- **vkapriltag 1.10** (historical; the repo now pins **2.0.0-pre3**, which has a single profile-fit refinement and no refine modes) turned its accuracy work on by default (a profile-fit edge refinement, retries for quads with a grey
   margin or fitted a cell too far out, a third corrected bit, per-family limits, early rejection of dark quads, block-averaging
   decimation, a noise-adaptive contrast floor) and is faster; each can be switched off with an environment variable
   (for example `APRILTAG_VK_BOX_DECIMATE=0`; see the library's CHANGELOG). Measurements are under [Performance](#performance).

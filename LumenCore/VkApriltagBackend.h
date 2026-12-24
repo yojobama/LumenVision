@@ -33,6 +33,13 @@ public:
 	VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTuning tuning = ApriltagTuning());
 	~VkApriltagBackend() override;
 
+	// The device or its driver failed while detecting: the backend is unusable and must be rebuilt (on a freshly opened device).
+	struct DeviceFailure : std::runtime_error {
+		using std::runtime_error::runtime_error;
+	};
+	// makes the next `count` Detect() calls of any Vulkan backend throw DeviceFailure; for tests of the recovery
+	static void InjectDeviceFailures(int count);
+
 	zarray_t* Detect(const cv::Mat& grayFrame) override;
 	void ReleaseResult(zarray_t* detections) override; // no-op: the backend owns the list until the next Detect()
 	std::string Name() const override { return "Vulkan (vkapriltag)"; }
@@ -55,9 +62,9 @@ public:
 	// the library's gate, so an APRILTAG_VK_PROBE_MARGIN override shows
 	float GetProbeMargin() const override { return m_ProbeMargin; }
 	void LastStageTimingsUs(std::vector<std::pair<std::string, double>>& out) const override { out = m_LastStageUs; }
-	bool SolvesPoses() const override { return true; }
-	void ConfigurePose(double fx, double fy, double cx, double cy, double tagSize) override;
-	bool GetPose(int index, double* R, double* t, double& error) const override;
+	void ReportVulkanOptions(ApriltagTuning& tuning) const override;
+	bool LastResultReady() const override { return m_LastReady; }
+	size_t FramesInFlight() const override { return m_InFlight; }
 	std::string GetIngestMode() const override { return m_LastFrameImported.load() ? "host-import" : "copy"; }
 
 	// the names of the Vulkan devices a sink can run on, in vkEnumeratePhysicalDevices order (the index ApriltagTuning::gpuDevice takes);
@@ -87,6 +94,7 @@ private:
 		uint32_t stream = 0; // this sink's index among the device's streams
 	};
 	static SharedDevice AcquireDevice(int deviceIndex);
+	static void ForgetDevice(const apriltag_vulkan::Device* device); // the next AcquireDevice opens a new one
 public:
 	// how many Vulkan contexts are alive (one per distinct GPU in use); for tests
 	static size_t LiveContextCount();
@@ -118,11 +126,9 @@ private:
 	std::vector<std::pair<std::string, double>> m_LastStageUs; // written by Detect(), read by the same thread right after
 	std::shared_ptr<void> m_PackedFrameOwner; // keeps the repacked copy of the last non-contiguous frame alive while the GPU reads it
 
-	// what the detector was built with, kept to rebuild it when the pose configuration changes (ConfigurePose)
-	apriltag_vulkan::DetectorOptions m_Options;
-	double m_PoseConfig[5] = {};
-	std::vector<apriltag_vulkan::TagPose> m_Poses; // aligned with m_Result
-	void BuildDetector();
+	ApriltagTuning m_Effective; // the Vulkan-only options the detector was built with
+	bool m_LastReady = true;
+	size_t m_InFlight = 0;
 	bool m_RefineEdges = true;
 	uint32_t m_Threads = 4;
 	float m_ProbeMargin = 0.0f;

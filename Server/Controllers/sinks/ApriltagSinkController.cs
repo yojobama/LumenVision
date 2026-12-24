@@ -39,12 +39,13 @@ namespace Server.Controllers.sinks
             [FromQuery] RefineEdgesMode? refineMode = null, [FromQuery] ApriltagFamilyKind? family = null, [FromQuery] float? quadSigma = null,
             [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null, [FromQuery] int? poseIterations = null,
             [FromQuery] bool? multiTag = null, [FromQuery] bool? singleTagPose = null, [FromQuery] int? gpuDevice = null, [FromQuery] float? probeMargin = null,
-            [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null)
+            [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null,
+            [FromQuery] VulkanDetectorOptions? vulkan = null)
         {
             int sinkId = SinkManager.Instance.AddApriltagSinkWithBackend(name, tagSize, backend, frameWidth, frameHeight,
                 nthreads ?? 0, quadDecimate ?? 0.0f, refineEdges ?? true, refineMode ?? RefineEdgesMode.REFINE_EXACT,
                 ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, poseIterations, multiTag, singleTagPose, gpuDevice, probeMargin,
-                    minWhiteBlackDiff, minClusterPixels, minTagPixels));
+                    minWhiteBlackDiff, minClusterPixels, minTagPixels, vulkan));
             return Task.FromResult(sinkId);
         }
 
@@ -89,6 +90,13 @@ namespace Server.Controllers.sinks
                 MinWhiteBlackDiff = effective.minWhiteBlackDiff,
                 MinClusterPixels = effective.minClusterPixels,
                 MinTagPixels = effective.minTagPixels,
+                HullQuad = effective.hullQuad,
+                Polish = effective.polish,
+                SmallTagRescue = effective.smallTagRescue,
+                Mode = effective.mode,
+                PipelineDepth = effective.pipelineDepth,
+                TrackingAsync = effective.trackingAsync,
+                Levels = effective.levels,
                 IngestMode = ManagerWrapper.Instance.GetApriltagDetectorIngestMode(sinkId),
                 HasCalibration = ManagerWrapper.Instance.GetApriltagDetectorHasCalibration(sinkId),
                 GpuDeviceName = ManagerWrapper.Instance.GetApriltagDetectorGpuDeviceName(sinkId),
@@ -119,11 +127,12 @@ namespace Server.Controllers.sinks
             [FromQuery] RefineEdgesMode? refineMode = null, [FromQuery] ApriltagFamilyKind? family = null, [FromQuery] float? quadSigma = null,
             [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null, [FromQuery] int? poseIterations = null,
             [FromQuery] bool? multiTag = null, [FromQuery] bool? singleTagPose = null, [FromQuery] int? gpuDevice = null, [FromQuery] float? probeMargin = null,
-            [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null)
+            [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null,
+            [FromQuery] VulkanDetectorOptions? vulkan = null)
         {
             SinkManager.Instance.SetApriltagBackend(sinkId, backend, nthreads, quadDecimate, refineEdges, refineMode,
                 ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, poseIterations, multiTag, singleTagPose, gpuDevice, probeMargin,
-                    minWhiteBlackDiff, minClusterPixels, minTagPixels));
+                    minWhiteBlackDiff, minClusterPixels, minTagPixels, vulkan));
             return Task.CompletedTask;
         }
 
