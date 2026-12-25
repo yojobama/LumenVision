@@ -65,6 +65,11 @@ cp -r "$PUBLISH_DIR/." "$STAGE_DIR/opt/lumenvision/"
 mkdir -p "$STAGE_DIR/opt/lumenvision/wwwroot"
 cp -r webui/dist/. "$STAGE_DIR/opt/lumenvision/wwwroot/"
 chmod +x "$STAGE_DIR/opt/lumenvision/Server"
+# the licence and the notices of everything bundled, where Debian looks and beside the program
+mkdir -p "$STAGE_DIR/usr/share/doc/lumenvision-backend"
+cp LICENSE "$STAGE_DIR/usr/share/doc/lumenvision-backend/copyright"
+cp THIRD_PARTY_LICENSES "$STAGE_DIR/usr/share/doc/lumenvision-backend/THIRD_PARTY_LICENSES"
+cp LICENSE THIRD_PARTY_LICENSES "$STAGE_DIR/opt/lumenvision/"
 
 # Every FFmpeg library the bundle links must be in it: the system's FFmpeg SONAME differs between releases (an amd64 package linked to Ubuntu
 # 24.04's libavcodec.so.60 could not load LumenCore on 26.04, and systemd restarted the server forever)

@@ -501,3 +501,8 @@ frequencies and accelerator load.
 
 See `docs/history/IMPLEMENTATION_PLAN.md`'s phase status lines for the historical record and `ROADMAP.md` for the plan
 written at the start of the CMake and Windows work.
+
+## Licences
+
+LumenVision is licensed under the [GPL-3.0](LICENSE). The software it ships with is listed, with each licence text, in
+[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) (regenerate it with `python scripts/third-party-licenses.py`).

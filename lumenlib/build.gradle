@@ -25,6 +25,10 @@ java {
     withSourcesJar()
 }
 
+tasks.withType(Jar).configureEach {
+    from("../LICENSE") { into "META-INF" }
+}
+
 repositories {
     mavenCentral()
     maven { url = "https://frcmaven.wpi.edu/artifactory/release/" }
