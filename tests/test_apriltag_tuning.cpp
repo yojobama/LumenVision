@@ -769,3 +769,51 @@ TEST_CASE("the Vulkan backend's pose matches the CPU backend's", "[apriltag][pos
 	}
 }
 #endif
+
+namespace {
+
+// a large busy frame every millisecond: far more than the CPU detector can keep up with
+class FloodSource : public ISource {
+public:
+	FloodSource(std::shared_ptr<Logger> logger, std::string id) : ISource(logger, id), m_Frame(1440, 2560, CV_8UC1)
+	{
+		cv::randu(m_Frame, 0, 255);
+	}
+
+protected:
+	void CaptureFrame() override {
+		SetLatestResult(SourceResult(std::nullopt, Frame(m_Frame), ++m_Count));
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+
+private:
+	cv::Mat m_Frame;
+	uint64_t m_Count = 0;
+};
+
+}
+
+// std::recursive_mutex is not fair. The starvation this guards against showed on an arm64 board; x86 hosts rarely reproduce it.
+TEST_CASE("an AprilTag detector that cannot keep up still answers for its calibration", "[apriltag][tuning]") {
+	auto logger = std::make_shared<Logger>("LumenCoreTests-apriltag-overload.log");
+	auto source = std::make_shared<FloodSource>(logger, "flood-source");
+	ApriltagTuning tuning;
+	tuning.nthreads = 1;
+	ApriltagDetector detector(logger, "overloaded-detector", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_CPU, 0, 0, tuning);
+	REQUIRE(detector.BindSource(source));
+	source->Toggle(true);
+	static_cast<ISink&>(detector).Toggle(true);
+	std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+	double worstSeconds = 0.0;
+	for (int i = 0; i < 10; i++) {
+		const auto before = std::chrono::steady_clock::now();
+		detector.SetCalibration(CameraCalibrationResult());
+		REQUIRE_FALSE(detector.HasCalibration());
+		worstSeconds = std::max(worstSeconds, std::chrono::duration<double>(std::chrono::steady_clock::now() - before).count());
+	}
+	source->Toggle(false);
+	static_cast<ISink&>(detector).Toggle(false);
+	// a frame here takes tens to hundreds of milliseconds, and each call waits for at most the one in progress
+	REQUIRE(worstSeconds < 2.0);
+}

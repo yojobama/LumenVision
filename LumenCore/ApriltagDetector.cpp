@@ -102,15 +102,23 @@ void ApriltagDetector::SetConstrainedSeed(double x, double y, double yawRadians,
 	m_RobotToCamera = robotToCamera;
 }
 
+std::unique_lock<std::recursive_mutex> ApriltagDetector::LockCalibration() const
+{
+	m_CalibrationWaiters++;
+	std::unique_lock<std::recursive_mutex> lock(m_CalibrationMutex);
+	m_CalibrationWaiters--;
+	return lock;
+}
+
 CameraCalibrationResult ApriltagDetector::GetCalibration() const
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	return m_OriginalCalibration;
 }
 
 void ApriltagDetector::SetCalibration(const CameraCalibrationResult& calibration)
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	m_HasDistortion = false;
 	m_CameraMatrix = cv::Mat();
 	m_OriginalCalibration = calibration;
@@ -142,7 +150,7 @@ void ApriltagDetector::SetCalibration(const CameraCalibrationResult& calibration
 
 bool ApriltagDetector::HasCalibration() const
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	return m_HasCalibration;
 }
 
@@ -464,6 +472,8 @@ bool ApriltagDetector::SolveTagPose(const apriltag_detection_t& poseDetection, S
 
 void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 {
+	while (m_CalibrationWaiters.load() > 0)
+		std::this_thread::sleep_for(std::chrono::microseconds(100));
 	std::lock_guard<std::recursive_mutex> calibrationLock(m_CalibrationMutex);
 	for (const SourceResult& result : results)
 	{

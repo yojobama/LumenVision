@@ -8,6 +8,7 @@
 #include <apriltag/apriltag_pose.h>
 #include <opencv2/opencv.hpp>
 #include <opencv2/calib3d.hpp> // cv::undistortPoints - not pulled in by <opencv2/opencv.hpp> alone
+#include <atomic>
 #include <deque>
 #include <memory>
 #include <mutex>
@@ -136,6 +137,10 @@ private:
 	CameraCalibrationResult m_OriginalCalibration;
 	// held while a batch of frames is processed and while the calibration is replaced, so a frame never sees half of one
 	mutable std::recursive_mutex m_CalibrationMutex;
+	// Process holds m_CalibrationMutex for a whole frame and, when the detector cannot keep up, takes it again at once; std mutexes are
+	// not fair, so everyone else counts themselves here while they wait and Process lets them in first.
+	mutable std::atomic<int> m_CalibrationWaiters{ 0 };
+	std::unique_lock<std::recursive_mutex> LockCalibration() const;
 
 	// present only when the calibration had distortion coefficients; otherwise pose estimation runs on
 	// the raw corners
