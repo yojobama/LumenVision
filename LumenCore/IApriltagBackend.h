@@ -37,6 +37,48 @@ enum ApriltagFamilyKind {
 	APRILTAG_FAMILY_STANDARD41H12
 };
 
+// How the Vulkan detector processes frames (plain enum for SWIG). PIPELINED returns each frame's tags pipelineDepth frames later, while the GPU works
+// on the next one (higher rate, later result); TRACKING follows the tags of earlier frames and skips most of the GPU work on slow scenes.
+enum ApriltagModeKind {
+	APRILTAG_MODE_SYNC,
+	APRILTAG_MODE_PIPELINED,
+	APRILTAG_MODE_TRACKING
+};
+
+// One level of a multi-level search: the frame is searched at `decimation` (averaging blocks when `box`, else taking one pixel of each) for tags
+// whose side is between minPixels and maxPixels in the full-resolution picture (0: no limit).
+struct ApriltagLevel {
+	int decimation = 1;
+	bool box = false;
+	int minPixels = 0;
+	int maxPixels = 0;
+};
+
+// Parses ApriltagTuning::levels, "D[b][:min-max]" entries separated by ';' (for example "1:0-40;4b:40-0"), into `out`. An empty string is no
+// levels. False (and `out` empty) when the text is malformed: more than 4 entries, a decimation outside 1..8, or max below min.
+inline bool ParseApriltagLevels(const std::string& text, std::vector<ApriltagLevel>& out)
+{
+	out.clear();
+	size_t at = 0;
+	auto number = [&](int& value) {
+		const size_t start = at;
+		value = 0;
+		while (at < text.size() && text[at] >= '0' && text[at] <= '9' && at - start < 6) value = value * 10 + (text[at++] - '0');
+		return at > start;
+	};
+	auto take = [&](char c) { if (at < text.size() && text[at] == c) { at++; return true; } return false; };
+	while (at < text.size()) {
+		ApriltagLevel level;
+		bool ok = number(level.decimation) && level.decimation >= 1 && level.decimation <= 8;
+		if (ok) level.box = take('b');
+		if (ok && take(':')) ok = number(level.minPixels) && take('-') && number(level.maxPixels);
+		ok = ok && (level.maxPixels == 0 || level.maxPixels >= level.minPixels) && out.size() < 4 && (at == text.size() || take(';'));
+		if (!ok) { out.clear(); return false; }
+		out.push_back(level);
+	}
+	return true;
+}
+
 // The runtime-tunable detector knobs, shared by both backends so a sink can be rebuilt (backend
 // switch, frame-size change) with exactly the same settings.
 //   nthreads     <= 0: the backend's own default (CPU: apriltag's 1; Vulkan: hardware_concurrency)
@@ -57,6 +99,11 @@ enum ApriltagFamilyKind {
 //                      least minWhiteBlackDiff grey levels to count as an edge, a connected cluster needs minClusterPixels pixels, and minTagPixels
 //                      (0 = off) is the smallest tag side in full-resolution pixels (it raises the cluster minimum to match). 0 keeps the library's
 //                      default for the first two. Raising them discards clutter before the CPU quad fit, which costs more the more blobs there are.
+//   hullQuad:          Vulkan backend only: also fits a quad to the convex hull of a blob, which recovers tags whose border is partly covered.
+//   polish:            Vulkan backend only: fits the whole tag's appearance for more precise corners, at a higher CPU cost.
+//   smallTagRescue:    Vulkan backend only: finds tags below about 24 pixels that the decimated image loses.
+//   mode, pipelineDepth (1 or 2, PIPELINED only), trackingAsync (TRACKING only: new tags are found on a background thread): Vulkan backend only.
+//   levels:            Vulkan backend only, SYNC mode only: several decimations at once (see ParseApriltagLevels); empty uses quadDecimate alone.
 // The next three are applied by ApriltagDetector after detection, on either backend:
 //   decisionMargin:    detections with a lower decision margin are dropped (0 keeps every detection).
 //   poseIterations:    orthogonal-iteration steps of the per-tag pose solve.
@@ -75,6 +122,13 @@ struct ApriltagTuning {
 	int minWhiteBlackDiff = 0;
 	int minClusterPixels = 0;
 	int minTagPixels = 0;
+	bool hullQuad = false;
+	bool polish = false;
+	bool smallTagRescue = false;
+	ApriltagModeKind mode = APRILTAG_MODE_SYNC;
+	int pipelineDepth = 1;
+	bool trackingAsync = false;
+	std::string levels;
 	float decisionMargin = 0.0f;
 	int poseIterations = 50;
 	bool multiTag = true;
@@ -114,13 +168,18 @@ public:
 	// where the last Detect() spent its time, as (stage, microseconds), for the node's stage profile. Empty for a backend that does not break
 	// its work down (the whole call is then profiled as "detect").
 	virtual void LastStageTimingsUs(std::vector<std::pair<std::string, double>>& out) const { (void)out; }
-	// Pose solved inside the backend (vkapriltag 2.0's detector does it from the detection's homography under a pinhole model). A backend that does
-	// reports SolvesPoses(); ApriltagDetector then calls ConfigurePose() with the intrinsics (pixels) and tag size before each Detect() (all zeros switch
-	// the pose off) and reads GetPose(i) for the i-th detection of the returned list: R row-major, t and the error in the tag size's unit. False when
-	// there is no pose for it. Backends that return false from SolvesPoses() leave the solve to ApriltagDetector.
-	virtual bool SolvesPoses() const { return false; }
-	virtual void ConfigurePose(double fx, double fy, double cx, double cy, double tagSize) { (void)fx; (void)fy; (void)cx; (void)cy; (void)tagSize; }
-	virtual bool GetPose(int index, double* R, double* t, double& error) const { (void)index; (void)R; (void)t; (void)error; return false; }
+	// writes the Vulkan-only options in effect (hullQuad .. levels) into `tuning`; the CPU backend has none of them and reports them off
+	virtual void ReportVulkanOptions(ApriltagTuning& tuning) const
+	{
+		tuning.hullQuad = tuning.polish = tuning.smallTagRescue = tuning.trackingAsync = false;
+		tuning.mode = APRILTAG_MODE_SYNC;
+		tuning.pipelineDepth = 1;
+		tuning.levels.clear();
+	}
+	// A pipelined backend returns the detections of an earlier frame. After Detect(): whether it returned any frame's result (false while the
+	// pipeline fills), and how many frames it has been given and not yet returned.
+	virtual bool LastResultReady() const { return true; }
+	virtual size_t FramesInFlight() const { return 0; }
 	// the GPU the backend runs on; empty on the CPU backend
 	virtual std::string GetGpuDeviceName() const { return std::string(); }
 	// the margin gate in effect (see ApriltagTuning::probeMargin); 0 on the CPU backend, which has none

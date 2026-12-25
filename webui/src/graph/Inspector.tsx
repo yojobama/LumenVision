@@ -18,6 +18,7 @@ import { useSinkActions } from '../hooks/useSinkActions';
 import { useRecordSegments } from '../hooks/useRecordSegments';
 import { RecordingSegmentRow } from '../components/RecordingSegmentRow';
 import { StreamView } from '../components/StreamView';
+import { VulkanDetectionOptions } from './VulkanDetectionOptions';
 
 // LumenCore/FrameFormat.h's declaration order - see CameraMode's own comment in types/index.ts.
 const PIXEL_FORMAT_NAMES = ['BGR24', 'RGB24', 'GRAY8', 'NV12', 'YUYV', 'MJPEG', 'Y10', 'Y16', 'Y10P', 'Y10BPACK'];
@@ -414,6 +415,8 @@ export const Inspector: React.FC<{
               </div>
             )}
 
+            {isApriltagSink && sinkBackend === 1 && <VulkanDetectionOptions value={advanced} onChange={setAdvanced} />}
+
             {isApriltagSink && sinkBackend === 1 && (
               <div>
                 <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Refine margin cutoff</label>
@@ -506,6 +509,12 @@ export const Inspector: React.FC<{
                       Decision margin
                       <input type="number" min={0} step={1} value={advanced.decisionMargin}
                         onChange={e => setAdvanced({ ...advanced, decisionMargin: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
+                    </label>
+                    <label className="text-xs text-gray-500 dark:text-gray-400" title="Steps of the per-tag pose refinement. More is slower and rarely changes the answer.">
+                      Pose iterations
+                      <input type="number" min={1} max={500} step={1} value={advanced.poseIterations}
+                        onChange={e => setAdvanced({ ...advanced, poseIterations: Math.min(500, Math.max(1, parseInt(e.target.value) || 50)) })}
                         className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
                     </label>
                   </div>

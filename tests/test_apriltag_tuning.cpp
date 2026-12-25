@@ -551,10 +551,183 @@ TEST_CASE("a Vulkan backend that cannot get its device throws and hands back the
 }
 #endif
 
+TEST_CASE("the multi-level list parses, and malformed lists are refused", "[apriltag][tuning]") {
+	std::vector<ApriltagLevel> levels;
+	REQUIRE(ParseApriltagLevels("", levels));
+	REQUIRE(levels.empty());
+	REQUIRE(ParseApriltagLevels("1:0-40;4b:40-0", levels));
+	REQUIRE(levels.size() == 2);
+	REQUIRE(levels[0].decimation == 1);
+	REQUIRE_FALSE(levels[0].box);
+	REQUIRE(levels[0].maxPixels == 40);
+	REQUIRE(levels[1].decimation == 4);
+	REQUIRE(levels[1].box);
+	REQUIRE(levels[1].minPixels == 40);
+	REQUIRE(ParseApriltagLevels("2;4;", levels));
+	for (const char* bad : { "0", "9", "x", "1:40-10", "1:5", "1;2;3;4;5", ";", "1b2" }) {
+		INFO(bad);
+		REQUIRE_FALSE(ParseApriltagLevels(bad, levels));
+		REQUIRE(levels.empty());
+	}
+}
+
+TEST_CASE("the CPU backend reports every Vulkan-only option off", "[apriltag][tuning]") {
+	ApriltagTuning tuning;
+	tuning.hullQuad = tuning.polish = tuning.smallTagRescue = true;
+	tuning.mode = APRILTAG_MODE_PIPELINED;
+	ApriltagDetector detector(nullptr, "options-test", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_CPU, 0, 0, tuning);
+	const ApriltagTuning effective = detector.GetEffectiveTuning();
+	REQUIRE_FALSE(effective.hullQuad);
+	REQUIRE_FALSE(effective.polish);
+	REQUIRE_FALSE(effective.smallTagRescue);
+	REQUIRE(effective.mode == APRILTAG_MODE_SYNC);
+}
+
 #ifdef LUMEN_WITH_VULKAN_APRILTAG
-// vkapriltag 2.0 solves the Vulkan backend's poses inside its detector (the detection's homography under a pinhole model); the CPU backend's come from
-// libapriltag with the corners undistorted. Without distortion the two must agree; with it, the library's pose is only as good as the pinhole model.
-TEST_CASE("the Vulkan backend's pose from vkapriltag's detector matches the CPU backend's", "[apriltag][pose][vulkan]") {
+namespace {
+
+// the ids the backend finds, or nullopt without a usable GPU
+std::optional<std::vector<int>> VulkanIds(const cv::Mat& gray, ApriltagTuning tuning)
+{
+	std::unique_ptr<VkApriltagBackend> backend;
+	try {
+		backend = std::make_unique<VkApriltagBackend>(gray.cols, gray.rows, tuning);
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+	zarray_t* detections = backend->Detect(gray);
+	// a pipelined detector answers a call later; a tracking one needs no more than the first frame
+	for (int i = 0; i < 3 && !backend->LastResultReady(); i++) detections = backend->Detect(gray);
+	std::vector<int> ids;
+	for (int i = 0; i < zarray_size(detections); i++) {
+		apriltag_detection_t* detection;
+		zarray_get(detections, i, &detection);
+		ids.push_back(detection->id);
+	}
+	return ids;
+}
+
+// frames alternate between tags 3 and 4, and each frame's capture time says which it shows
+class AlternatingTagSource : public ISource {
+public:
+	AlternatingTagSource(std::shared_ptr<Logger> logger, std::string id) : ISource(logger, id)
+	{
+		cv::cvtColor(RenderTag(APRILTAG_FAMILY_36H11, 3), m_Frames[0], cv::COLOR_GRAY2BGR);
+		cv::cvtColor(RenderTag(APRILTAG_FAMILY_36H11, 4), m_Frames[1], cv::COLOR_GRAY2BGR);
+	}
+
+protected:
+	void CaptureFrame() override {
+		m_Count++;
+		SetLatestResult(SourceResult(std::nullopt, Frame(m_Frames[m_Count % 2]), 1000 + m_Count));
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	}
+
+private:
+	cv::Mat m_Frames[2];
+	uint64_t m_Count = 0;
+};
+
+}
+
+TEST_CASE("each Vulkan option and mode still finds a clean tag", "[hitl][vulkan][apriltag][tuning]") {
+	const cv::Mat image = RenderTag(APRILTAG_FAMILY_36H11, 3);
+	std::vector<std::pair<std::string, ApriltagTuning>> cases;
+	auto add = [&](const std::string& name, auto change) {
+		ApriltagTuning tuning;
+		change(tuning);
+		cases.emplace_back(name, tuning);
+	};
+	add("hull", [](ApriltagTuning& t) { t.hullQuad = true; });
+	add("polish", [](ApriltagTuning& t) { t.polish = true; });
+	add("small tag rescue", [](ApriltagTuning& t) { t.smallTagRescue = true; });
+	add("pipelined", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_PIPELINED; });
+	add("pipelined, two deep", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_PIPELINED; t.pipelineDepth = 2; });
+	add("tracking", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_TRACKING; });
+	add("tracking, background", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_TRACKING; t.trackingAsync = true; });
+	add("multi-level", [](ApriltagTuning& t) { t.levels = "1;4b"; });
+	for (const auto& [name, tuning] : cases) {
+		INFO(name);
+		const auto ids = VulkanIds(image, tuning);
+		if (!ids) SKIP("no usable Vulkan compute device");
+		if (tuning.trackingAsync && ids->empty()) continue; // the background search has not delivered yet
+		REQUIRE(*ids == std::vector<int>{ 3 });
+	}
+}
+
+TEST_CASE("the hull option finds a tag whose border is partly covered", "[hitl][vulkan][apriltag][tuning]") {
+	const cv::Mat clean = RenderTag(APRILTAG_FAMILY_36H11, 3);
+	ApriltagTuning plain, hull;
+	plain.quadDecimate = hull.quadDecimate = 1.0f;
+	hull.hullQuad = true;
+	if (!VulkanIds(clean, plain)) SKIP("no usable Vulkan compute device");
+	int recovered = 0;
+	for (int leg : { 50, 70, 90, 110, 130 }) {
+		// a white object over one corner: the outline has five sides, and the four long ones still meet at the hidden corner
+		cv::Mat covered = clean.clone();
+		const std::vector<cv::Point> corner = { { 55, 55 }, { 60 + leg, 55 }, { 55, 60 + leg } };
+		cv::fillConvexPoly(covered, corner, cv::Scalar(255));
+		const auto without = VulkanIds(covered, plain), with = VulkanIds(covered, hull);
+		REQUIRE((without && with));
+		WARN("corner " << leg << ": plain " << without->size() << ", hull " << with->size());
+		if (without->empty() && with->size() == 1) recovered++;
+	}
+	REQUIRE(recovered > 0);
+}
+
+TEST_CASE("a pipelined detector publishes each frame's tags under that frame's capture time", "[hitl][vulkan][apriltag]") {
+	for (int depth : { 1, 2 }) {
+		ApriltagTuning tuning;
+		tuning.mode = APRILTAG_MODE_PIPELINED;
+		tuning.pipelineDepth = depth;
+		auto logger = std::make_shared<Logger>("LumenCoreTests-apriltag-pipelined.log");
+		auto source = std::make_shared<AlternatingTagSource>(logger, "pipelined-source");
+		ApriltagDetector detector(logger, "pipelined-detector", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_VULKAN, 0, 0, tuning);
+		REQUIRE(detector.BindSource(source));
+		source->Toggle(true);
+		static_cast<ISink&>(detector).Toggle(true);
+		int checked = 0;
+		for (int i = 0; i < 200 && checked < 30; i++) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			const SourceResult result = detector.GetLatestResult();
+			if (!result.json.has_value() || (*result.json)["tags"].empty()) continue;
+			const int expected = result.captureTimeUs % 2 == 0 ? 3 : 4; // 1000 + count shows m_Frames[count % 2]
+			REQUIRE((*result.json)["tags"][0]["id"].get<int>() == expected);
+			checked++;
+		}
+		source->Toggle(false);
+		static_cast<ISink&>(detector).Toggle(false);
+		if (detector.GetBackendKind() != APRILTAG_BACKEND_VULKAN) SKIP("no usable Vulkan compute device");
+		REQUIRE(checked > 5);
+	}
+}
+
+TEST_CASE("a device failure rebuilds the Vulkan detector, and repeated failures fall back to the CPU", "[hitl][vulkan][apriltag]") {
+	const cv::Mat gray = RenderTag(APRILTAG_FAMILY_36H11, 3);
+	if (!VulkanIds(gray, ApriltagTuning())) SKIP("no usable Vulkan compute device");
+	auto run = [&](int failures) {
+		auto logger = std::make_shared<Logger>("LumenCoreTests-apriltag-failure.log");
+		auto source = std::make_shared<StillFrameSource>(logger, "failure-source", gray);
+		ApriltagDetector detector(logger, "failure-detector", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_VULKAN);
+		VkApriltagBackend::InjectDeviceFailures(failures);
+		REQUIRE(detector.BindSource(source));
+		source->Toggle(true);
+		static_cast<ISink&>(detector).Toggle(true);
+		std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+		source->Toggle(false);
+		static_cast<ISink&>(detector).Toggle(false);
+		VkApriltagBackend::InjectDeviceFailures(0);
+		const SourceResult result = detector.GetLatestResult();
+		REQUIRE(result.json.has_value());
+		REQUIRE((*result.json)["tags"].size() == 1);
+		return detector.GetBackendKind();
+	};
+	REQUIRE(run(2) == APRILTAG_BACKEND_VULKAN);
+	REQUIRE(run(3) == APRILTAG_BACKEND_CPU);
+}
+
+// Both backends' poses are solved by the detector from the corners, so they carry the same fields and agree with or without lens distortion.
+TEST_CASE("the Vulkan backend's pose matches the CPU backend's", "[apriltag][pose][vulkan]") {
 	cv::Mat flat = RenderTag(APRILTAG_FAMILY_36H11, 3);
 	const std::vector<cv::Point2f> from = { { 0, 0 }, { (float)flat.cols, 0 }, { (float)flat.cols, (float)flat.rows }, { 0, (float)flat.rows } };
 	const std::vector<cv::Point2f> to = { { 150, 120 }, { 470, 90 }, { 450, 400 }, { 170, 360 } };
@@ -587,15 +760,60 @@ TEST_CASE("the Vulkan backend's pose from vkapriltag's detector matches the CPU 
 		if (!vkRan || vk["pose"].is_null()) SKIP("no usable Vulkan compute device");
 		REQUIRE(vk.contains("pose"));
 		REQUIRE(vk.contains("reprojErr"));
-		// the library gives one solution: no second pose; the ambiguity is reported as 0 (consumers read a missing one as "no pose")
-		REQUIRE_FALSE(vk.contains("altPose"));
 		REQUIRE(vk.contains("poseAmbiguity"));
-		REQUIRE(vk["poseAmbiguity"].get<double>() == 0.0);
-		// corners differ by a fraction of a pixel (about 0.5 mm here); distortion adds the pinhole model's error
-		const double tolerance = distortion.empty() ? 0.005 : 0.03;
+		REQUIRE(vk.contains("altPose") == cpu.contains("altPose"));
+		// the corners differ by a fraction of a pixel (about 0.5 mm here)
 		for (const char* axis : { "x", "y", "z" }) {
-			REQUIRE(vk["pose"][axis].get<double>() == Catch::Approx(cpu["pose"][axis].get<double>()).margin(tolerance));
+			REQUIRE(vk["pose"][axis].get<double>() == Catch::Approx(cpu["pose"][axis].get<double>()).margin(0.005));
 		}
 	}
 }
 #endif
+
+namespace {
+
+// a large busy frame every millisecond: far more than the CPU detector can keep up with
+class FloodSource : public ISource {
+public:
+	FloodSource(std::shared_ptr<Logger> logger, std::string id) : ISource(logger, id), m_Frame(1440, 2560, CV_8UC1)
+	{
+		cv::randu(m_Frame, 0, 255);
+	}
+
+protected:
+	void CaptureFrame() override {
+		SetLatestResult(SourceResult(std::nullopt, Frame(m_Frame), ++m_Count));
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+
+private:
+	cv::Mat m_Frame;
+	uint64_t m_Count = 0;
+};
+
+}
+
+// std::recursive_mutex is not fair. The starvation this guards against showed on an arm64 board; x86 hosts rarely reproduce it.
+TEST_CASE("an AprilTag detector that cannot keep up still answers for its calibration", "[apriltag][tuning]") {
+	auto logger = std::make_shared<Logger>("LumenCoreTests-apriltag-overload.log");
+	auto source = std::make_shared<FloodSource>(logger, "flood-source");
+	ApriltagTuning tuning;
+	tuning.nthreads = 1;
+	ApriltagDetector detector(logger, "overloaded-detector", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_CPU, 0, 0, tuning);
+	REQUIRE(detector.BindSource(source));
+	source->Toggle(true);
+	static_cast<ISink&>(detector).Toggle(true);
+	std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+	double worstSeconds = 0.0;
+	for (int i = 0; i < 10; i++) {
+		const auto before = std::chrono::steady_clock::now();
+		detector.SetCalibration(CameraCalibrationResult());
+		REQUIRE_FALSE(detector.HasCalibration());
+		worstSeconds = std::max(worstSeconds, std::chrono::duration<double>(std::chrono::steady_clock::now() - before).count());
+	}
+	source->Toggle(false);
+	static_cast<ISink&>(detector).Toggle(false);
+	// a frame here takes tens to hundreds of milliseconds, and each call waits for at most the one in progress
+	REQUIRE(worstSeconds < 2.0);
+}

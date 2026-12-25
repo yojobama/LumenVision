@@ -1,0 +1,165 @@
+== pre2 base decimation 1
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.024   0.052  
+border-occlusion       8     4   50.0%     0   0.315   1.061  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.010   0.025  
+grey-margin           11    11  100.0%     0   0.014   0.023  
+low-contrast           8     8  100.0%     0   0.024   0.060  
+many-tags              5     5  100.0%     0   0.005   0.010  
+motion-blur            9     9  100.0%     0   0.044   0.199  
+one-tag                5     5  100.0%     0   0.010   0.017  
+small-tags            12    12  100.0%     0   0.025   0.033  
+OVERALL               76    72   94.7%     0   0.020   0.117  
+time: 0.979 ms per frame, mean over scenarios
+(no baseline for label 'd1' in /nonexistent)
+== pre3 base decimation 1
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.024   0.052  
+border-occlusion       8     4   50.0%     0   0.289   1.061  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.014  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.033   0.040  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.044   0.199  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.022   0.028  
+OVERALL               76    72   94.7%     0   0.019   0.162  
+time: 0.692 ms per frame, mean over scenarios
+(no baseline for label 'd1' in /nonexistent)
+== pre3 hull decimation 1
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.024   0.052  
+border-occlusion       8     4   50.0%     0   0.207   0.289  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.014  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.033   0.040  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.044   0.199  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.022   0.028  
+OVERALL               76    72   94.7%     0   0.019   0.117  
+time: 0.708 ms per frame, mean over scenarios
+(no baseline for label 'd1' in /nonexistent)
+== pre3 polish decimation 1
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.019   0.030  
+border-occlusion       8     4   50.0%     0   0.157   0.264  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.010   0.035  
+grey-margin           11    11  100.0%     0   0.012   0.022  
+low-contrast           8     8  100.0%     0   0.015   0.034  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.033   0.104  
+one-tag                5     5  100.0%     0   0.006   0.015  
+small-tags            12    12  100.0%     0   0.014   0.023  
+OVERALL               76    72   94.7%     0   0.013   0.064  
+time: 1.000 ms per frame, mean over scenarios
+(no baseline for label 'd1' in /nonexistent)
+== pre3 rescue decimation 1
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.024   0.052  
+border-occlusion       8     4   50.0%     0   0.289   1.061  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.014  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.033   0.040  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.044   0.199  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.022   0.028  
+OVERALL               76    72   94.7%     0   0.019   0.162  
+time: 0.697 ms per frame, mean over scenarios
+(no baseline for label 'd1' in /nonexistent)
+== pre2 base decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.022   0.054  
+border-occlusion       8     4   50.0%     0   0.373   0.414  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.028  
+grey-margin           11    11  100.0%     0   0.013   0.023  
+low-contrast           8     8  100.0%     0   0.026   0.058  
+many-tags              5     5  100.0%     0   0.004   0.010  
+motion-blur            9     9  100.0%     0   0.048   0.200  
+one-tag                5     5  100.0%     0   0.007   0.018  
+small-tags            12    12  100.0%     0   0.022   0.030  
+OVERALL               76    72   94.7%     0   0.019   0.117  
+time: 0.666 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)
+== pre3 base decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.022   0.054  
+border-occlusion       8     4   50.0%     0   0.211   0.414  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.013  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.031   0.041  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.048   0.200  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.020   0.030  
+OVERALL               76    72   94.7%     0   0.019   0.162  
+time: 0.494 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)
+== pre3 hull decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.022   0.054  
+border-occlusion       8     4   50.0%     0   0.211   0.414  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.013  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.031   0.041  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.048   0.200  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.020   0.030  
+OVERALL               76    72   94.7%     0   0.019   0.162  
+time: 0.507 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)
+== pre3 polish decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.019   0.030  
+border-occlusion       8     4   50.0%     0   0.157   0.193  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.010   0.035  
+grey-margin           11    11  100.0%     0   0.012   0.022  
+low-contrast           8     8  100.0%     0   0.015   0.034  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.048   0.104  
+one-tag                5     5  100.0%     0   0.006   0.015  
+small-tags            12    12  100.0%     0   0.014   0.023  
+OVERALL               76    72   94.7%     0   0.013   0.067  
+time: 0.795 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)
+== pre3 rescue decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.022   0.054  
+border-occlusion       8     4   50.0%     0   0.211   0.414  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.013  
+grey-margin           11    11  100.0%     0   0.016   0.026  
+low-contrast           8     8  100.0%     0   0.031   0.041  
+many-tags              5     5  100.0%     0   0.004   0.005  
+motion-blur            9     9  100.0%     0   0.048   0.200  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12    12  100.0%     0   0.020   0.030  
+OVERALL               76    72   94.7%     0   0.019   0.162  
+time: 0.514 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)
+== pre3 levels decimation 2
+scenario            tags found  recall false  med px  p95 px  vs baseline
+blur                  10    10  100.0%     0   0.035   0.083  
+border-occlusion       8     4   50.0%     0   0.198   0.247  
+clutter-only           0     0    nan%     0    n/a    n/a  
+family16h5             8     8  100.0%     0   0.009   0.014  
+grey-margin           11    11  100.0%     0   0.016   0.025  
+low-contrast           8     8  100.0%     0   0.031   0.040  
+many-tags              5     5  100.0%     0   0.004   0.008  
+motion-blur            9     9  100.0%     0   0.050   0.120  
+one-tag                5     5  100.0%     0   0.006   0.017  
+small-tags            12     8   66.7%     0   0.012   0.030  
+OVERALL               76    68   89.5%     0   0.020   0.120  
+time: 1.014 ms per frame, mean over scenarios
+(no baseline for label 'd2' in /nonexistent)

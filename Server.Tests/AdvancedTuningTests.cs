@@ -64,6 +64,47 @@ public class AdvancedTuningTests
     }
 
     [Fact]
+    public void TheVulkanOptionsArePartOfTheAdvancedTuning()
+    {
+        var saved = new ApriltagAdvancedTuning { HullQuad = true, Polish = true, Mode = ApriltagModeKind.APRILTAG_MODE_PIPELINED, PipelineDepth = 2 };
+        Assert.False(saved.IsDefault);
+        Assert.False(new ApriltagAdvancedTuning { SmallTagRescue = true }.IsDefault);
+        Assert.False(new ApriltagAdvancedTuning { Levels = "" }.IsDefault);
+
+        var merged = new ApriltagAdvancedTuning { Polish = false }.MergedOver(saved);
+        var tuning = new ApriltagTuning();
+        merged.ApplyTo(tuning);
+        Assert.True(tuning.hullQuad);
+        Assert.False(tuning.polish);
+        Assert.Equal(ApriltagModeKind.APRILTAG_MODE_PIPELINED, tuning.mode);
+        Assert.Equal(2, tuning.pipelineDepth);
+    }
+
+    [Fact]
+    public void ASavedRecordKeepsItsVulkanOptions()
+    {
+        var saved = new ApriltagAdvancedTuning { TrackingAsync = true, Mode = ApriltagModeKind.APRILTAG_MODE_TRACKING, Levels = "1:0-40;4b" };
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<ApriltagAdvancedTuning>(System.Text.Json.JsonSerializer.Serialize(saved))!;
+        Assert.True(loaded.TrackingAsync);
+        Assert.Equal(ApriltagModeKind.APRILTAG_MODE_TRACKING, loaded.Mode);
+        Assert.Equal("1:0-40;4b", loaded.Levels);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("1", true)]
+    [InlineData("1:0-40;4b:40-0", true)]
+    [InlineData("2;4;", true)]
+    [InlineData("0", false)]
+    [InlineData("9", false)]
+    [InlineData("1:40-10", false)]
+    [InlineData("1:5", false)]
+    [InlineData("1;2;3;4;5", false)]
+    [InlineData(";", false)]
+    public void TheLevelListIsCheckedLikeTheNativeParser(string levels, bool valid) =>
+        Assert.Equal(valid, ApriltagAdvancedTuning.IsValidLevels(levels));
+
+    [Fact]
     public void TheGpuDeviceIsPartOfTheAdvancedTuning()
     {
         Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null, gpuDevice: 1));

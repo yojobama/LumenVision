@@ -8,6 +8,8 @@
 #include <apriltag/apriltag_pose.h>
 #include <opencv2/opencv.hpp>
 #include <opencv2/calib3d.hpp> // cv::undistortPoints - not pulled in by <opencv2/opencv.hpp> alone
+#include <atomic>
+#include <deque>
 #include <memory>
 #include <mutex>
 
@@ -100,6 +102,21 @@ private:
 	std::shared_ptr<Logger> m_Logger;
 	apriltag_detection_info_t m_DetectionInfo;
 
+	// The frames a pipelined backend has been given and not yet returned, oldest first (in the other modes just the current one): its detections
+	// belong to the front frame, which is annotated and published with that frame's capture time. Holding the Frame also keeps the pixels the GPU
+	// is still reading alive.
+	struct PendingFrame {
+		Frame frame;
+		uint64_t captureTimeUs;
+	};
+	std::deque<PendingFrame> m_Pending;
+
+	// consecutive failed Vulkan detections; at kMaxGpuFailures the detector stays on the CPU backend
+	static constexpr int kMaxGpuFailures = 3;
+	int m_GpuFailures = 0;
+	// drops the backend and every frame it still holds (the backend goes first: it may be reading them)
+	void DropBackendLocked();
+
 	// A tag's pose in the camera frame: row-major 3x3 rotation and translation in metres, plus the object-space fit error.
 	struct TagPoseData {
 		double R[9] = {};
@@ -120,6 +137,10 @@ private:
 	CameraCalibrationResult m_OriginalCalibration;
 	// held while a batch of frames is processed and while the calibration is replaced, so a frame never sees half of one
 	mutable std::recursive_mutex m_CalibrationMutex;
+	// Process holds m_CalibrationMutex for a whole frame and, when the detector cannot keep up, takes it again at once; std mutexes are
+	// not fair, so everyone else counts themselves here while they wait and Process lets them in first.
+	mutable std::atomic<int> m_CalibrationWaiters{ 0 };
+	std::unique_lock<std::recursive_mutex> LockCalibration() const;
 
 	// present only when the calibration had distortion coefficients; otherwise pose estimation runs on
 	// the raw corners

@@ -84,7 +84,11 @@ ApriltagDetector::ApriltagDetector(std::shared_ptr<Logger> logger, std::string i
 	m_DoNotLoadCaptureThread = true;
 }
 
-ApriltagDetector::~ApriltagDetector() = default;
+ApriltagDetector::~ApriltagDetector()
+{
+	// before m_Pending: a pipelined backend may still be reading those frames
+	m_Backend.reset();
+}
 
 void ApriltagDetector::SetConstrainedSeed(double x, double y, double yawRadians, const frames::Pose3& robotToCamera)
 {
@@ -98,15 +102,23 @@ void ApriltagDetector::SetConstrainedSeed(double x, double y, double yawRadians,
 	m_RobotToCamera = robotToCamera;
 }
 
+std::unique_lock<std::recursive_mutex> ApriltagDetector::LockCalibration() const
+{
+	m_CalibrationWaiters++;
+	std::unique_lock<std::recursive_mutex> lock(m_CalibrationMutex);
+	m_CalibrationWaiters--;
+	return lock;
+}
+
 CameraCalibrationResult ApriltagDetector::GetCalibration() const
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	return m_OriginalCalibration;
 }
 
 void ApriltagDetector::SetCalibration(const CameraCalibrationResult& calibration)
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	m_HasDistortion = false;
 	m_CameraMatrix = cv::Mat();
 	m_OriginalCalibration = calibration;
@@ -138,7 +150,7 @@ void ApriltagDetector::SetCalibration(const CameraCalibrationResult& calibration
 
 bool ApriltagDetector::HasCalibration() const
 {
-	std::lock_guard<std::recursive_mutex> lock(m_CalibrationMutex);
+	const auto lock = LockCalibration();
 	return m_HasCalibration;
 }
 
@@ -179,8 +191,15 @@ void ApriltagDetector::ApplyFrameSizeLocked(int frameWidth, int frameHeight)
 	m_PoseUsable = usable;
 }
 
+void ApriltagDetector::DropBackendLocked()
+{
+	m_Backend.reset();
+	m_Pending.clear();
+}
+
 void ApriltagDetector::BuildBackendLocked(int frameWidth, int frameHeight)
 {
+	DropBackendLocked();
 	m_BackendSize = cv::Size(frameWidth, frameHeight);
 	m_CpuFallbackForSize = false;
 	if (m_RequestedBackendKind == APRILTAG_BACKEND_VULKAN && !m_VulkanUnavailable) {
@@ -326,6 +345,10 @@ ApriltagTuning ApriltagDetector::GetEffectiveTuning() const
 	effective.quadSigma = GetQuadSigma();
 	effective.maxHamming = GetMaxHamming();
 	effective.probeMargin = GetProbeMargin();
+	{
+		std::lock_guard<std::mutex> lock(m_BackendMutex);
+		if (m_Backend) m_Backend->ReportVulkanOptions(effective);
+	}
 	return effective;
 }
 
@@ -449,6 +472,8 @@ bool ApriltagDetector::SolveTagPose(const apriltag_detection_t& poseDetection, S
 
 void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 {
+	while (m_CalibrationWaiters.load() > 0)
+		std::this_thread::sleep_for(std::chrono::microseconds(100));
 	std::lock_guard<std::recursive_mutex> calibrationLock(m_CalibrationMutex);
 	for (const SourceResult& result : results)
 	{
@@ -483,15 +508,24 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 
 			// Debug level: this runs every frame and Info would pay a mutex lock plus a file write.
 			m_Logger->EnterLog(LogLevel::Debug, "detecting apriltags using backend=" + m_Backend->Name());
-			// a backend that solves the poses itself (vkapriltag 2.0's detector) is told the intrinsics and tag size first; zeros switch its pose off
-			const bool backendSolvesPose = m_Backend->SolvesPoses();
-			if (backendSolvesPose) {
-				if (m_PoseUsable && m_Tuning.singleTagPose)
-					m_Backend->ConfigurePose(m_DetectionInfo.fx, m_DetectionInfo.fy, m_DetectionInfo.cx, m_DetectionInfo.cy, m_DetectionInfo.tagsize);
-				else
-					m_Backend->ConfigurePose(0.0, 0.0, 0.0, 0.0, 0.0);
+			m_Pending.push_back({ *result.frame, result.captureTimeUs });
+			zarray_t* detections = nullptr;
+			try {
+				detections = m_Backend->Detect(m_Pending.back().frame.AsGray());
+				m_GpuFailures = 0;
+			} catch (const std::exception& e) {
+				// Nothing is published for this frame: "no tags" would be a false answer.
+				if (m_ActiveBackendKind != APRILTAG_BACKEND_VULKAN) throw;
+				const bool giveUp = ++m_GpuFailures >= kMaxGpuFailures;
+				m_Logger->EnterLog(LogLevel::Error, std::string("Vulkan AprilTag detection failed (") + e.what() + "), " +
+					(giveUp ? "falling back to the CPU backend" : "rebuilding the detector"));
+				std::lock_guard<std::mutex> lock(m_BackendMutex);
+				DropBackendLocked();
+				if (giveUp) m_VulkanUnavailable = true;
+				// rebuilt now rather than on the next frame: the getters expect a backend once one existed
+				BuildBackendLocked(gray.cols, gray.rows);
+				continue;
 			}
-			zarray_t* detections = m_Backend->Detect(gray);
 			lap.Mark("detect");
 			{
 				// a backend that breaks "detect" down says how; those stages add detail to it, they are not extra time
@@ -499,6 +533,16 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 				m_Backend->LastStageTimingsUs(stages);
 				for (const auto& [stage, us] : stages) SinkProfile()->Record(stage, us);
 			}
+
+			// the detections are of the oldest frame still pending
+			const bool ready = m_Backend->LastResultReady();
+			while (m_Pending.size() > m_Backend->FramesInFlight() + (ready ? 1 : 0)) m_Pending.pop_front();
+			if (!ready) {
+				m_Backend->ReleaseResult(detections);
+				continue;
+			}
+			const PendingFrame tagged = std::move(m_Pending.front());
+			m_Pending.pop_front();
 
 			// Only draw the annotated frame when a consumer (e.g. a WebRTC preview) wants it.
 			bool wantsFrame = HasActiveFrameConsumer();
@@ -510,7 +554,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 			if (wantsFrame) {
 				// the picture goes straight into the annotated buffer in one conversion or copy, without a cached BGR frame in between
 				colouredFrame = FramePool::Instance().Acquire(gray.rows, gray.cols, CV_8UC3, colourOwner);
-				result.frame->CopyBgrTo(colouredFrame);
+				tagged.frame.CopyBgrTo(colouredFrame);
 				lap.Mark("annotate-copy");
 			}
 
@@ -586,24 +630,6 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 				// corrupts the heap when freed, so skip pose estimation without valid intrinsics.
 				if (m_PoseUsable && m_Tuning.singleTagPose) {
 					ScopedStage poseStage(SinkProfile(), "pose");
-					if (backendSolvesPose) {
-						// The library's pose comes from the detection's homography under a pinhole model: no undistorted-corner reseed, no second
-						// solution (so no altPose or poseAmbiguity), no iteration count. Same frames as libapriltag's (OpenCV camera axes, tag frame).
-						TagPoseData libraryPose;
-						if (m_Backend->GetPose(i, libraryPose.R, libraryPose.t, libraryPose.error)) {
-							detectionJson["pose"] = PoseToJson(libraryPose.R, libraryPose.t);
-							detectionJson["reprojErr"] = TagReprojectionErrorPixels(libraryPose.R, libraryPose.t, m_DetectionInfo.tagsize,
-								m_DetectionInfo.fx, m_DetectionInfo.fy, m_DetectionInfo.cx, m_DetectionInfo.cy, *detection);
-							// There is one solution and no ambiguity measure, but consumers (lumenlib's hasPose(), PhotonLib's ambiguity gate) read a
-							// missing or negative poseAmbiguity as "no pose", so report 0 (unambiguous) like the one-solution case below.
-							detectionJson["poseAmbiguity"] = 0.0;
-							if (wantsFrame) {
-								for (int k = 0; k < 9; k++) overlayRotation[k] = libraryPose.R[k];
-								for (int k = 0; k < 3; k++) overlayTranslation[k] = libraryPose.t[k];
-								hasOverlayPose = true;
-							}
-						}
-					} else {
 					apriltag_detection_t poseDetection = *detection;
 					if (m_HasDistortion) {
 						std::vector<cv::Point2d> distortedCorners = {
@@ -643,7 +669,6 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 							for (int k = 0; k < 3; k++) overlayTranslation[k] = solved.best.t[k];
 							hasOverlayPose = true;
 						}
-					}
 					}
 				}
 
@@ -737,7 +762,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 			if (wantsFrame) outputFrame = Frame(colouredFrame, FrameFormat::BGR24, colourOwner);
 
 			SetLatestResult(SourceResult(nlohmann::json{{"tags", jsonVector}, {"multiTag", multiTagJson}, {"constrained", constrainedJson},
-				{"calibration", BuildCalibrationJson()}}, outputFrame, result.captureTimeUs));
+				{"calibration", BuildCalibrationJson()}}, outputFrame, tagged.captureTimeUs));
 			lap.Mark("publish");
 		}
 	}

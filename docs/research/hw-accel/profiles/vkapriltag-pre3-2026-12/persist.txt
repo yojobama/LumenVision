@@ -1,0 +1,4 @@
+default      {'quadDecimate': 2, 'hullQuad': False, 'polish': False, 'smallTagRescue': False, 'mode': 0, 'pipelineDepth': 1, 'levels': ''} found in 0 of 10
+options on   {'quadDecimate': 2, 'hullQuad': True, 'polish': True, 'smallTagRescue': True, 'mode': 0, 'pipelineDepth': 1, 'levels': ''} found in 10 of 10
+after restart {'quadDecimate': 2, 'hullQuad': True, 'polish': True, 'smallTagRescue': True, 'mode': 0, 'pipelineDepth': 1, 'levels': ''} found in 10 of 10
+hull off     {'quadDecimate': 2, 'hullQuad': False, 'polish': True, 'smallTagRescue': True, 'mode': 0, 'pipelineDepth': 1, 'levels': ''} found in 0 of 10

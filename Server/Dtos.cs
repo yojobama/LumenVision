@@ -186,7 +186,9 @@ namespace Server
     public record struct ApriltagTuningDto(int Threads, float QuadDecimate, bool QuadDecimateSupported, bool RefineEdges,
         RefineEdgesMode RefineMode, bool RefineModeSupported, ApriltagFamilyKind Family, float QuadSigma, bool QuadSigmaSupported,
         int MaxHamming, float DecisionMargin, int PoseIterations, bool MultiTag, bool SingleTagPose, int GpuDevice = -1, string GpuDeviceName = "", float ProbeMargin = 0f, string IngestMode = "", bool HasCalibration = false,
-        int MinWhiteBlackDiff = 0, int MinClusterPixels = 0, int MinTagPixels = 0);
+        int MinWhiteBlackDiff = 0, int MinClusterPixels = 0, int MinTagPixels = 0,
+        bool HullQuad = false, bool Polish = false, bool SmallTagRescue = false, ApriltagModeKind Mode = ApriltagModeKind.APRILTAG_MODE_SYNC,
+        int PipelineDepth = 1, bool TrackingAsync = false, string Levels = "");
 
     // Every saved snapshot/pair's detected corners for the calibration coverage heatmap;
     // each Snapshots entry is one snapshot flattened as [x0,y0,x1,y1,...].

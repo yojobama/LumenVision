@@ -50,6 +50,8 @@ struct DeviceEntry {
 std::mutex g_DeviceMutex;
 std::map<int, DeviceEntry> g_Devices;
 
+std::atomic<int> g_InjectedFailures{ 0 };
+
 // the library spreads this many streams over a device's compute queues; more sinks than this just share queues
 constexpr uint32_t kExpectedStreams = 4;
 
@@ -99,6 +101,20 @@ VkApriltagBackend::SharedDevice VkApriltagBackend::AcquireDevice(int deviceIndex
 		entry.nextStream = 0;
 	}
 	return SharedDevice{ device, entry.nextStream++ };
+}
+
+void VkApriltagBackend::ForgetDevice(const Device* device)
+{
+	std::lock_guard<std::mutex> lock(g_DeviceMutex);
+	for (auto it = g_Devices.begin(); it != g_Devices.end();) {
+		if (it->second.device.lock().get() == device) it = g_Devices.erase(it);
+		else ++it;
+	}
+}
+
+void VkApriltagBackend::InjectDeviceFailures(int count)
+{
+	g_InjectedFailures = count;
 }
 
 size_t VkApriltagBackend::LiveContextCount()
@@ -194,11 +210,38 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 		options.min_cluster_pixels = blobFilter(tuning.minClusterPixels, "LUMEN_VK_MIN_CLUSTER_PIXELS", options.min_cluster_pixels);
 		options.min_tag_pixels = blobFilter(tuning.minTagPixels, "LUMEN_VK_MIN_TAG_PIXELS", options.min_tag_pixels);
 		options.probe_margin = tuning.probeMargin > 0.0f ? tuning.probeMargin : 0.0f;
+
+		options.hull_quad = tuning.hullQuad;
+		options.polish = tuning.polish;
+		options.small_tag_rescue = tuning.smallTagRescue;
+		options.mode = tuning.mode == APRILTAG_MODE_PIPELINED ? Mode::kPipelined : tuning.mode == APRILTAG_MODE_TRACKING ? Mode::kTracking : Mode::kSync;
+		options.pipeline_depth = tuning.pipelineDepth == 2 ? 2 : 1;
+		options.tracking_async = tuning.trackingAsync;
+		std::vector<ApriltagLevel> levels;
+		if (!ParseApriltagLevels(tuning.levels, levels)) throw std::invalid_argument("malformed multi-level list: " + tuning.levels);
+		for (const ApriltagLevel& level : levels) {
+			Level out;
+			// as for the single decimation: stepped down to one the frame divides by
+			out.decimation = ResolveDecimation(static_cast<float>(level.decimation), m_GpuWidth, frameHeight);
+			out.box = level.box;
+			out.min_tag_pixels = static_cast<uint32_t>(level.minPixels);
+			out.max_tag_pixels = static_cast<uint32_t>(level.maxPixels);
+			options.levels.push_back(out);
+		}
+		m_Effective.hullQuad = options.hull_quad;
+		m_Effective.polish = options.polish;
+		m_Effective.smallTagRescue = options.small_tag_rescue;
+		m_Effective.mode = tuning.mode;
+		m_Effective.pipelineDepth = static_cast<int>(options.pipeline_depth);
+		m_Effective.trackingAsync = options.tracking_async;
+		m_Effective.levels = tuning.levels;
 		// the margin gate in effect: the library lets the environment variable win
 		m_ProbeMargin = EnvFloat("APRILTAG_VK_PROBE_MARGIN", options.probe_margin);
 
-		m_Options = options;
-		BuildDetector();
+		// the worker pool starts its threads here, so they take this thread's affinity: pin them to the performance cores
+		// whichever thread (the sink's, or an API call's) is building the backend
+		CpuAffinity::ScopedPerformanceAffinity performanceCores;
+		m_VkDetector = std::make_unique<Detector>(options, m_Device);
 		} catch (const UnsupportedFrameSize&) {
 			throw;
 		} catch (const std::exception& e) {
@@ -210,46 +253,15 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 	}
 }
 
-void VkApriltagBackend::BuildDetector()
+void VkApriltagBackend::ReportVulkanOptions(ApriltagTuning& tuning) const
 {
-	// the worker pool starts its threads here, so they take this thread's affinity: pin them to the performance cores
-	// whichever thread (the sink's, or an API call's) is building the backend
-	CpuAffinity::ScopedPerformanceAffinity performanceCores;
-	m_VkDetector.reset(); // its lane goes before the new one is made on the same stream
-	m_ImportedFrames.clear(); // imports belong to the detector that made them
-	m_VkDetector = std::make_unique<Detector>(m_Options, m_Device);
-}
-
-void VkApriltagBackend::ConfigurePose(double fx, double fy, double cx, double cy, double tagSize)
-{
-	const double wanted[5] = { fx, fy, cx, cy, tagSize };
-	if (std::equal(std::begin(wanted), std::end(wanted), std::begin(m_PoseConfig))) return;
-	// the library solves poses only for a positive tag size and focal lengths; anything else switches the pose off
-	const bool usable = std::isfinite(fx) && std::isfinite(fy) && std::isfinite(cx) && std::isfinite(cy) && std::isfinite(tagSize) &&
-		fx > 0.0 && fy > 0.0 && tagSize > 0.0;
-	m_Options.intrinsics = usable ? CameraIntrinsics{ fx, fy, cx, cy } : CameraIntrinsics{};
-	m_Options.tag_size = usable ? tagSize : 0.0;
-	std::copy(std::begin(wanted), std::end(wanted), std::begin(m_PoseConfig));
-	try {
-		BuildDetector();
-	} catch (const std::exception& e) {
-		// keep the pose off rather than lose detection
-		std::cerr << "vkapriltag detector rebuild for a new pose configuration failed: " << e.what() << std::endl;
-		m_Options.tag_size = 0.0;
-		m_Options.intrinsics = CameraIntrinsics{};
-		BuildDetector();
-	}
-}
-
-bool VkApriltagBackend::GetPose(int index, double* R, double* t, double& error) const
-{
-	if (index < 0 || static_cast<size_t>(index) >= m_Poses.size() || !m_Poses[index].valid) return false;
-	const TagPose& pose = m_Poses[index];
-	for (int r = 0; r < 3; r++)
-		for (int c = 0; c < 3; c++) R[r * 3 + c] = pose.R[r][c];
-	for (int k = 0; k < 3; k++) t[k] = pose.t[k];
-	error = pose.error;
-	return true;
+	tuning.hullQuad = m_Effective.hullQuad;
+	tuning.polish = m_Effective.polish;
+	tuning.smallTagRescue = m_Effective.smallTagRescue;
+	tuning.mode = m_Effective.mode;
+	tuning.pipelineDepth = m_Effective.pipelineDepth;
+	tuning.trackingAsync = m_Effective.trackingAsync;
+	tuning.levels = m_Effective.levels;
 }
 
 VkApriltagBackend::~VkApriltagBackend()
@@ -282,7 +294,8 @@ void VkApriltagBackend::ReleaseResources()
 
 bool VkApriltagBackend::ImportFrameIfPossible(const cv::Mat& gray)
 {
-	if (!m_HostImportAvailable || !gray.isContinuous()) return false;
+	// a multi-level detector takes no imports
+	if (!m_HostImportAvailable || !gray.isContinuous() || !m_Effective.levels.empty()) return false;
 	const uint8_t* data = gray.data;
 	if (m_ImportedFrames.count(data) != 0) return true;
 	if (m_ImportedFrames.size() >= kMaxImportedFrames) return false;
@@ -340,7 +353,21 @@ zarray_t* VkApriltagBackend::Detect(const cv::Mat& frame)
 	m_LastFrameImported = ImportFrameIfPossible(gpuFrame);
 	lapStart = std::chrono::steady_clock::now(); // the (rare) first-time import is setup, not a per-frame cost
 	// the detector decodes against the picture it is given: the padded copy only repeats the last column, so corners are unchanged
-	const Result& result = m_VkDetector->Detect(gpuFrame.data);
+	// A pipelined detector reads the frame after this call returns: the caller keeps its own frame alive until then (see ApriltagDetector), but the
+	// repacked and padded copies are overwritten by the next call, so those are copied.
+	const bool temporary = m_Effective.mode == APRILTAG_MODE_PIPELINED && gpuFrame.data != frame.data;
+	const Result* detected = nullptr;
+	try {
+		if (g_InjectedFailures.load() > 0 && g_InjectedFailures.fetch_sub(1) > 0) throw Error(ErrorCode::kDevice, "injected device failure");
+		detected = temporary ? &m_VkDetector->DetectCopy(gpuFrame.data) : &m_VkDetector->Detect(gpuFrame.data);
+	} catch (const Error& e) {
+		if (e.code() != ErrorCode::kDevice) throw;
+		ForgetDevice(m_Device.get());
+		throw DeviceFailure(e.what());
+	}
+	const Result& result = *detected;
+	m_LastReady = result.ready || m_Effective.mode != APRILTAG_MODE_PIPELINED;
+	if (m_Effective.mode == APRILTAG_MODE_PIPELINED) m_InFlight += 1 - (result.ready ? 1 : 0);
 
 	// the library's own split of that call (GPU wall time, quad fit, refine + decode)
 	m_LastStageUs.emplace_back("vk-gpu", result.timing.gpu_ms * 1000.0);
@@ -348,13 +375,10 @@ zarray_t* VkApriltagBackend::Detect(const cv::Mat& frame)
 	m_LastStageUs.emplace_back("vk-tags", result.timing.decode_ms * 1000.0);
 
 	ClearResult();
-	m_Poses.clear();
-	const bool havePoses = result.poses.size() == result.detections.size();
 	for (size_t k = 0; k < result.detections.size(); k++) {
 		const Detection& found = result.detections[k];
 		// the library corrects up to two wrong bits; a stricter limit drops the detections that needed more
 		if (found.hamming > m_MaxHamming) continue;
-		m_Poses.push_back(havePoses ? result.poses[k] : TagPose{});
 		auto* detection = new apriltag_detection_t();
 		detection->family = m_Family;
 		detection->id = found.id;

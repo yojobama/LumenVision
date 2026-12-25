@@ -144,6 +144,9 @@ mount "${LOOP_DEV}p1" "$MOUNT_DIR"
 echo "==> [4/6] Staging the .deb files into the container"
 cp "$DEB_FILE" "$MOUNT_DIR/root/$(basename "$DEB_FILE")"
 cp "$LIBMALI_DEB" "$MOUNT_DIR/root/$(basename "$LIBMALI_DEB")"
+# Arm's licence has to travel with the Mali driver (clause 1.2)
+mkdir -p "$MOUNT_DIR/usr/share/doc/${LIBMALI_PKG}"
+cp "$LIBMALI_SRC/END_USER_LICENCE_AGREEMENT.txt" "$MOUNT_DIR/usr/share/doc/${LIBMALI_PKG}/END_USER_LICENCE_AGREEMENT.txt"
 CUSTOMIZE_SCRIPT="$MOUNT_DIR/root/customize.sh"
 cat > "$CUSTOMIZE_SCRIPT" <<EOS
 #!/bin/bash
