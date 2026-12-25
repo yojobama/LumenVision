@@ -503,3 +503,18 @@ Results (1280x720@30, two runs each; whole-frame 2560x720@60 once): decimation 1
 and 17.2 ms against 0.17 and 8.6 ms (CPU 0.40 and 11.2). Whole 2560x720 frame: PhotonVision 30 fps, 1.83 cores (decimation 1); LumenVision 60 fps, 0.14 cores (Vulkan), 0.99 (CPU). YOLOv8n COCO on the NPU: PhotonVision 0.74 cores, 33.2 ms;
 LumenVision 0.17 cores, 24.2 ms. Memory is the one cost in PhotonVision's favour with the Vulkan path (357 against 246 MB; 489 against 275 MB on the wide frame). The board's saved graph (`3DCamera`) holds the stereo camera open, so the whole-frame runs
 set `data.json` aside and put it back; PhotonVision, its JDK and the model were removed afterwards and the service was restored.
+
+## vkapriltag 2.0.0-pre3, pose accuracy against PhotonVision, Mali g29p1 (December 2026)
+
+Measured on the Orange Pi with a v4l2loopback virtual camera; data and scripts in `profiles/vkapriltag-pre3-2026-12/`, the summary in
+`site/benchmarks.html`. Points that matter for later work:
+
+- **Pose solving is single-threaded at about 1.2 ms a tag** (libapriltag's orthogonal iteration). With 16 tags it is 20 ms and dominates the
+  GPU path's frame age. Solving tags in parallel is the obvious next step.
+- **`GET apriltagSink/tuning` could hang past 30 s** with an overloaded CPU detector (the calibration mutex was starved). Fixed; it predates
+  this work.
+- **Mali g29p1** (userspace only; the kernel driver is already g29p1): at most 3% faster, 9% with small-tag rescue, identical pre3
+  detections. Not adopted, so the 30-minute stability run was skipped.
+- **CPU thresholding** (`APRILTAG_VK_CPU_THRESHOLD`) gained little and is not exposed. **Polling GPU wait** costs about 0.05 cores.
+- **A camera sink's manual calibration is replaced** by the camera's saved one (by design), so scripts must save a calibration.
+- The virtual camera needs `v4l2loopback max_buffers=4`; with more, PhotonVision's capture drops frames.
