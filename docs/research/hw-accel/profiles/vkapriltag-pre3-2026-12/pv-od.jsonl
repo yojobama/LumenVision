@@ -1,0 +1,1 @@
+{"config": "pv-od", "fps": 29.71526586620926, "latency_mean": 27.8073704974271, "latency_p95": 28.304, "targets": 5.0, "board": {"pid": 365855, "seconds": 61.0, "process_cores": 0.511, "rss_mb": 255.0, "npu_load_pct": 15.6, "gpu_load_pct": 0.1, "max_temp_c": 52.692, "busy_pct_A55": 1.5, "busy_pct_A76": 16.6, "busy_pct_all": 9.2}}
