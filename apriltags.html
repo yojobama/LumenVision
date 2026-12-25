@@ -33,6 +33,19 @@
 <h2 id="cpu-or-gpu">CPU or GPU</h2>
 <p>The <b>Backend</b> is <b>CPU (apriltag)</b> by default, or <b>Vulkan (vkapriltag)</b> to use the board's GPU. The GPU one is faster, and if the board has no usable GPU it falls back to the CPU on its own. You can change it later in the detector's settings.</p>
 <figure><img src="assets/img/live-preview.jpg" alt="Live preview of an AprilTag detector" loading="lazy" width="608" height="656"><figcaption><b>Live Preview</b> shows what the detector sees, with the tags it found outlined. (The picture is a rendered test video, cropped to the preview panel of the inspector.)</figcaption></figure>
+<h2 id="gpu-options">GPU detector options</h2>
+<p>These appear when the backend is <b>Vulkan</b>. All are off by default. Change them and press <b>Apply Tuning</b>.</p>
+<table>
+<thead><tr><th>Option</th><th>What it does</th><th>Turn it on when</th></tr></thead>
+<tbody>
+<tr><td><b>Partly covered tags</b></td><td>Also fits a square to the outline of a shape, so a tag with a covered corner or edge can still be found.</td><td>Game pieces or mechanisms often block part of a tag.</td></tr>
+<tr><td><b>Polish corners</b></td><td>Fits the whole tag to the picture, for more precise corners.</td><td>You want steadier poses and have CPU time to spare.</td></tr>
+<tr><td><b>Small-tag rescue</b></td><td>Finds tags smaller than about 24 pixels that decimation loses. Needs decimation above 1.</td><td>You need to read distant tags.</td></tr>
+<tr><td><b>Processing mode</b></td><td><b>Synchronous</b>: each result is from the newest frame. <b>Pipelined</b>: the GPU starts the next frame while this one is read, so the frame rate rises and each result arrives one or two frames later (its timestamp is still the right one). <b>Tracking</b>: follows tags already found and skips most of the work on a slowly changing picture.</td><td>Pipelined if the detector cannot keep up with the camera; tracking to save power and CPU.</td></tr>
+<tr><td><b>Multi-level search</b></td><td>Searches at several decimations at once, each for its own range of tag sizes. Synchronous mode only.</td><td>You need both very near and very far tags.</td></tr>
+</tbody>
+</table>
+<p>The <a href="benchmarks.html">benchmarks</a> show what each of these costs.</p>
 <h2 id="tuning-tips">Tuning tips</h2>
 <p>Click the detector in the graph for its tuning options. Change them, then press <b>Apply Tuning</b>. The ones worth knowing:</p>
 <ul>
