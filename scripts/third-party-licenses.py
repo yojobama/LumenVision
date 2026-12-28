@@ -74,7 +74,7 @@ NATIVE = [
 
 IMAGE_ONLY = [
     ('Arm Mali userspace driver (in the SD card images, not in the .deb; proprietary)', 'g24p0', "Arm's end user licence below",
-     'https://github.com/JeffyCN/mirrors/tree/libmali', [('JeffyCN/mirrors', 'libmali', 'END_USER_LICENCE_AGREEMENT.txt')]),
+     'https://github.com/JeffyCN/mirrors/tree/34f626298b0e8f884545365b66bb47678266e8d7', [('JeffyCN/mirrors', '34f626298b0e8f884545365b66bb47678266e8d7', 'END_USER_LICENCE_AGREEMENT.txt')]),
 ]
 
 SITE = [('highlight.js (documentation site)', '11', 'BSD-3-Clause', 'https://github.com/highlightjs/highlight.js',

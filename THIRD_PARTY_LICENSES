@@ -4383,7 +4383,7 @@ Board images only
 ----------------------------------------------------------------------------------------------------
 Arm Mali userspace driver (in the SD card images, not in the .deb; proprietary) g24p0
 Licence: Arm's end user licence below
-Source: https://github.com/JeffyCN/mirrors/tree/libmali
+Source: https://github.com/JeffyCN/mirrors/tree/34f626298b0e8f884545365b66bb47678266e8d7
 ----------------------------------------------------------------------------------------------------
 
 LES-PRE-20769
