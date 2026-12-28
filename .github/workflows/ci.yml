@@ -16,7 +16,7 @@ jobs:
 
       # LumenCore is written against the vkapriltag 2.x API (single Detector, no libapriltag dependency)
       - name: Check the vkapriltag submodule is 2.x
-        run: grep -q '#define VKAPRILTAG_VERSION_MAJOR 2' third_party/vkapriltag/apriltags_vulkan/library/include/vkapriltag/Version.h
+        run: grep -q '#define VKAPRILTAG_VERSION_MAJOR 2' third_party/vkapriltag/vkapriltag/library/include/vkapriltag/Version.h
 
       # install-deps.sh skips dependencies already present, so a cache hit avoids the from-source
       # build; keyed on the script contents
@@ -35,7 +35,7 @@ jobs:
             /usr/local/lib
             /usr/local/bin
             /opt/lumenvision-ffmpeg
-          key: lumen-deps-linux-x64-${{ hashFiles('scripts/install-deps.sh', 'third_party/vkapriltag/apriltags_vulkan/library/**') }}
+          key: lumen-deps-linux-x64-${{ hashFiles('scripts/install-deps.sh', 'third_party/vkapriltag/vkapriltag/library/**') }}
           restore-keys: |
             lumen-deps-linux-x64-
 

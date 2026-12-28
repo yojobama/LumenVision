@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
 	std::vector<BenchResult> results;
 
 	// --- AprilTag detection ---
-	cv::Mat gray = cv::imread(std::string(LUMEN_VKAPRILTAG_SAMPLE_DIR) + "/grayimage.pgm", cv::IMREAD_GRAYSCALE);
+	cv::Mat gray = cv::imread(std::string(LUMEN_APRILTAG_SAMPLE_DIR) + "/grayimage.pgm", cv::IMREAD_GRAYSCALE);
 	if (gray.empty()) {
 		results.push_back(Skipped("CpuApriltagBackend", "grayimage.pgm fixture not found"));
 		results.push_back(Skipped("VkApriltagBackend", "grayimage.pgm fixture not found"));

@@ -12,9 +12,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
-#include <vulkan/vulkan.h>
 
-using namespace apriltag_vulkan;
+using namespace vkat;
 
 uint32_t VkApriltagBackend::ResolveDecimation(float requested, int frameWidth, int frameHeight)
 {
@@ -55,24 +54,15 @@ std::atomic<int> g_InjectedFailures{ 0 };
 // the library spreads this many streams over a device's compute queues; more sinks than this just share queues
 constexpr uint32_t kExpectedStreams = 4;
 
-// the first line of Device::Describe() is "apriltag_vulkan: using <name> (<type>, Vulkan x.y.z)"
+// Device::Describe() is "<name> (<type>, Vulkan x.y.z)", possibly after a "...: using " prefix and before more lines
 std::string DeviceNameFrom(const std::string& description)
 {
 	std::string line = description.substr(0, description.find('\n'));
-	const std::string prefix = "apriltag_vulkan: using ";
-	if (line.compare(0, prefix.size(), prefix) == 0) line.erase(0, prefix.size());
+	const size_t prefix = line.find(": using ");
+	if (prefix != std::string::npos) line.erase(0, prefix + 8);
 	const size_t paren = line.rfind(" (");
 	if (paren != std::string::npos) line.erase(paren);
 	return line;
-}
-
-float EnvFloat(const char* name, float fallback)
-{
-	const char* text = std::getenv(name);
-	if (!text || !*text) return fallback;
-	char* end = nullptr;
-	const float value = std::strtof(text, &end);
-	return end && *end == '\0' ? value : fallback;
 }
 
 const char* FamilyName(ApriltagFamilyKind kind)
@@ -94,8 +84,8 @@ VkApriltagBackend::SharedDevice VkApriltagBackend::AcquireDevice(int deviceIndex
 	std::shared_ptr<Device> device = entry.device.lock();
 	if (!device) {
 		DeviceOptions options;
-		options.device_index = deviceIndex;
-		options.expected_streams = kExpectedStreams;
+		options.DeviceIndex = deviceIndex;
+		options.ExpectedStreams = kExpectedStreams;
 		device = Device::Create(options); // throws without a usable device; nothing is cached then
 		entry.device = device;
 		entry.nextStream = 0;
@@ -127,30 +117,18 @@ size_t VkApriltagBackend::LiveContextCount()
 
 std::vector<std::string> VkApriltagBackend::ListDevices()
 {
-	// vkapriltag's public API has no device list, so this asks Vulkan directly, in vkEnumeratePhysicalDevices order (the order its device_index uses)
 	std::vector<std::string> names;
-	VkInstance instance = VK_NULL_HANDLE;
 	try {
-		VkApplicationInfo app = { VK_STRUCTURE_TYPE_APPLICATION_INFO };
-		app.apiVersion = VK_API_VERSION_1_1;
-		VkInstanceCreateInfo info = { VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
-		info.pApplicationInfo = &app;
-		VkResult result = vkCreateInstance(&info, nullptr, &instance);
-		if (result != VK_SUCCESS) throw std::runtime_error("vkCreateInstance failed (VkResult " + std::to_string(static_cast<int>(result)) + ")");
-		uint32_t count = 0;
-		vkEnumeratePhysicalDevices(instance, &count, nullptr);
-		std::vector<VkPhysicalDevice> devices(count);
-		if (count > 0) vkEnumeratePhysicalDevices(instance, &count, devices.data());
-		for (uint32_t i = 0; i < count; i++) {
-			VkPhysicalDeviceProperties properties;
-			vkGetPhysicalDeviceProperties(devices[i], &properties);
-			names.push_back(properties.deviceName);
+		// a device's position here is the index ApriltagTuning::gpuDevice takes; an index the library leaves out keeps its place
+		for (const DeviceInfo& info : Device::List()) {
+			if (info.Index < 0) continue;
+			if (names.size() <= static_cast<size_t>(info.Index)) names.resize(info.Index + 1, "(not usable)");
+			names[info.Index] = info.Name;
 		}
 	} catch (const std::exception& e) {
-		// no Vulkan loader or driver: no devices to choose from. Say why on stderr (the journal), otherwise an empty list looks like a machine without a GPU.
+		// say why on stderr (the journal), otherwise an empty list looks like a machine without a GPU
 		std::cerr << "Vulkan device enumeration found no usable GPU: " << e.what() << std::endl;
 	}
-	if (instance != VK_NULL_HANDLE) vkDestroyInstance(instance, nullptr);
 	return names;
 }
 
@@ -185,19 +163,19 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 		m_HostImportAvailable = !FrameImportDisabledByEnv();
 
 		DetectorOptions options;
-		options.width = static_cast<uint32_t>(m_GpuWidth);
-		options.height = static_cast<uint32_t>(frameHeight);
-		options.decimation = m_Decimation;
-		options.families = { FamilyName(m_FamilyKind) };
-		options.refine_edges = tuning.refineEdges;
+		options.Width = static_cast<uint32_t>(m_GpuWidth);
+		options.Height = static_cast<uint32_t>(frameHeight);
+		options.Decimation = m_Decimation;
+		options.Families = { FamilyName(m_FamilyKind) };
+		options.RefineEdges = tuning.refineEdges;
 		// 4 threads by default rather than the whole CPU (GPU-bound with a small CPU tail); the worker pool is fixed at construction, so changing
 		// this rebuilds the backend. Overridable per sink via ApriltagTuning.nthreads.
 		m_Threads = tuning.nthreads > 0 ? static_cast<uint32_t>(tuning.nthreads) : 4;
-		options.cpu_threads = m_Threads;
-		options.stream = shared.stream;
+		options.CpuThreads = m_Threads;
+		options.Stream = shared.stream;
 
 		// The blob filters of the quad search: the sink's tuning when set, else the LUMEN_VK_MIN_* environment variables (for experiments), else the
-		// library's own values. (APRILTAG_VK_MIN_DIFF / _MIN_TAG_PX / _PROBE_MARGIN still override all of these inside the library.)
+		// library's own values.
 		auto blobFilter = [](int tuned, const char* variable, uint32_t fallback) {
 			if (tuned > 0) return static_cast<uint32_t>(tuned);
 			const char* text = std::getenv(variable);
@@ -206,37 +184,36 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 			const unsigned long value = std::strtoul(text, &end, 10);
 			return end && *end == '\0' ? static_cast<uint32_t>(value) : fallback;
 		};
-		options.min_white_black_diff = std::min<uint32_t>(255, blobFilter(tuning.minWhiteBlackDiff, "LUMEN_VK_MIN_WHITE_BLACK_DIFF", options.min_white_black_diff));
-		options.min_cluster_pixels = blobFilter(tuning.minClusterPixels, "LUMEN_VK_MIN_CLUSTER_PIXELS", options.min_cluster_pixels);
-		options.min_tag_pixels = blobFilter(tuning.minTagPixels, "LUMEN_VK_MIN_TAG_PIXELS", options.min_tag_pixels);
-		options.probe_margin = tuning.probeMargin > 0.0f ? tuning.probeMargin : 0.0f;
+		options.MinWhiteBlackDiff = std::min<uint32_t>(255, blobFilter(tuning.minWhiteBlackDiff, "LUMEN_VK_MIN_WHITE_BLACK_DIFF", options.MinWhiteBlackDiff));
+		options.MinClusterPixels = blobFilter(tuning.minClusterPixels, "LUMEN_VK_MIN_CLUSTER_PIXELS", options.MinClusterPixels);
+		options.MinTagPixels = blobFilter(tuning.minTagPixels, "LUMEN_VK_MIN_TAG_PIXELS", options.MinTagPixels);
+		options.ProbeMargin = tuning.probeMargin > 0.0f ? tuning.probeMargin : 0.0f;
 
-		options.hull_quad = tuning.hullQuad;
-		options.polish = tuning.polish;
-		options.small_tag_rescue = tuning.smallTagRescue;
-		options.mode = tuning.mode == APRILTAG_MODE_PIPELINED ? Mode::kPipelined : tuning.mode == APRILTAG_MODE_TRACKING ? Mode::kTracking : Mode::kSync;
-		options.pipeline_depth = tuning.pipelineDepth == 2 ? 2 : 1;
-		options.tracking_async = tuning.trackingAsync;
+		options.HullQuad = tuning.hullQuad;
+		options.Polish = tuning.polish;
+		options.SmallTagRescue = tuning.smallTagRescue;
+		options.DetectionMode = tuning.mode == APRILTAG_MODE_PIPELINED ? Mode::kPipelined : tuning.mode == APRILTAG_MODE_TRACKING ? Mode::kTracking : Mode::kSync;
+		options.PipelineDepth = tuning.pipelineDepth == 2 ? 2 : 1;
+		options.TrackingAsync = tuning.trackingAsync;
 		std::vector<ApriltagLevel> levels;
 		if (!ParseApriltagLevels(tuning.levels, levels)) throw std::invalid_argument("malformed multi-level list: " + tuning.levels);
 		for (const ApriltagLevel& level : levels) {
 			Level out;
 			// as for the single decimation: stepped down to one the frame divides by
-			out.decimation = ResolveDecimation(static_cast<float>(level.decimation), m_GpuWidth, frameHeight);
-			out.box = level.box;
-			out.min_tag_pixels = static_cast<uint32_t>(level.minPixels);
-			out.max_tag_pixels = static_cast<uint32_t>(level.maxPixels);
-			options.levels.push_back(out);
+			out.Decimation = ResolveDecimation(static_cast<float>(level.decimation), m_GpuWidth, frameHeight);
+			out.Box = level.box;
+			out.MinTagPixels = static_cast<uint32_t>(level.minPixels);
+			out.MaxTagPixels = static_cast<uint32_t>(level.maxPixels);
+			options.Levels.push_back(out);
 		}
-		m_Effective.hullQuad = options.hull_quad;
-		m_Effective.polish = options.polish;
-		m_Effective.smallTagRescue = options.small_tag_rescue;
+		m_Effective.hullQuad = options.HullQuad;
+		m_Effective.polish = options.Polish;
+		m_Effective.smallTagRescue = options.SmallTagRescue;
 		m_Effective.mode = tuning.mode;
-		m_Effective.pipelineDepth = static_cast<int>(options.pipeline_depth);
-		m_Effective.trackingAsync = options.tracking_async;
+		m_Effective.pipelineDepth = static_cast<int>(options.PipelineDepth);
+		m_Effective.trackingAsync = options.TrackingAsync;
 		m_Effective.levels = tuning.levels;
-		// the margin gate in effect: the library lets the environment variable win
-		m_ProbeMargin = EnvFloat("APRILTAG_VK_PROBE_MARGIN", options.probe_margin);
+		m_ProbeMargin = options.ProbeMargin;
 
 		// the worker pool starts its threads here, so they take this thread's affinity: pin them to the performance cores
 		// whichever thread (the sink's, or an API call's) is building the backend
@@ -361,29 +338,29 @@ zarray_t* VkApriltagBackend::Detect(const cv::Mat& frame)
 		if (g_InjectedFailures.load() > 0 && g_InjectedFailures.fetch_sub(1) > 0) throw Error(ErrorCode::kDevice, "injected device failure");
 		detected = temporary ? &m_VkDetector->DetectCopy(gpuFrame.data) : &m_VkDetector->Detect(gpuFrame.data);
 	} catch (const Error& e) {
-		if (e.code() != ErrorCode::kDevice) throw;
+		if (e.GetCode() != ErrorCode::kDevice) throw;
 		ForgetDevice(m_Device.get());
 		throw DeviceFailure(e.what());
 	}
 	const Result& result = *detected;
-	m_LastReady = result.ready || m_Effective.mode != APRILTAG_MODE_PIPELINED;
-	if (m_Effective.mode == APRILTAG_MODE_PIPELINED) m_InFlight += 1 - (result.ready ? 1 : 0);
+	m_LastReady = result.Ready || m_Effective.mode != APRILTAG_MODE_PIPELINED;
+	if (m_Effective.mode == APRILTAG_MODE_PIPELINED) m_InFlight += 1 - (result.Ready ? 1 : 0);
 
 	// the library's own split of that call (GPU wall time, quad fit, refine + decode)
-	m_LastStageUs.emplace_back("vk-gpu", result.timing.gpu_ms * 1000.0);
-	m_LastStageUs.emplace_back("vk-quads", result.timing.quad_ms * 1000.0);
-	m_LastStageUs.emplace_back("vk-tags", result.timing.decode_ms * 1000.0);
+	m_LastStageUs.emplace_back("vk-gpu", result.FrameTiming.GpuMs * 1000.0);
+	m_LastStageUs.emplace_back("vk-quads", result.FrameTiming.QuadMs * 1000.0);
+	m_LastStageUs.emplace_back("vk-tags", result.FrameTiming.DecodeMs * 1000.0);
 
 	ClearResult();
-	for (size_t k = 0; k < result.detections.size(); k++) {
-		const Detection& found = result.detections[k];
+	for (size_t k = 0; k < result.Detections.size(); k++) {
+		const Detection& found = result.Detections[k];
 		// the library corrects up to two wrong bits; a stricter limit drops the detections that needed more
-		if (found.hamming > m_MaxHamming) continue;
+		if (found.Hamming > m_MaxHamming) continue;
 		auto* detection = new apriltag_detection_t();
 		detection->family = m_Family;
-		detection->id = found.id;
-		detection->hamming = found.hamming;
-		detection->decision_margin = found.decision_margin;
+		detection->id = found.Id;
+		detection->hamming = found.Hamming;
+		detection->decision_margin = found.DecisionMargin;
 		detection->H = matd_create_data(3, 3, found.H);
 		detection->c[0] = found.c[0];
 		detection->c[1] = found.c[1];

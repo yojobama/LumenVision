@@ -64,7 +64,7 @@ bool WaitUntil(Predicate predicate, int maxAttempts = 100, int delayMs = 50) {
 }
 
 TEST_CASE("NetworkTablesSink publishes the real NT4 schema end to end over a loopback server", "[nt4][e2e]") {
-	const std::string pgmPath = std::string(LUMEN_VKAPRILTAG_SAMPLE_DIR) + "/grayimage.pgm";
+	const std::string pgmPath = std::string(LUMEN_APRILTAG_SAMPLE_DIR) + "/grayimage.pgm";
 	cv::Mat gray = cv::imread(pgmPath, cv::IMREAD_GRAYSCALE);
 	REQUIRE_FALSE(gray.empty());
 	cv::Mat bgr;
@@ -230,7 +230,7 @@ TEST_CASE("NetworkTablesSink surfaces the robot's config/recording request and p
 }
 
 TEST_CASE("NetworkTablesSink publishes both pose solutions, ambiguity and capture-time stamps for a calibrated detector", "[nt4][e2e]") {
-	cv::Mat gray = cv::imread(std::string(LUMEN_VKAPRILTAG_SAMPLE_DIR) + "/grayimage.pgm", cv::IMREAD_GRAYSCALE);
+	cv::Mat gray = cv::imread(std::string(LUMEN_APRILTAG_SAMPLE_DIR) + "/grayimage.pgm", cv::IMREAD_GRAYSCALE);
 	REQUIRE_FALSE(gray.empty());
 	cv::Mat bgr;
 	cv::cvtColor(gray, bgr, cv::COLOR_GRAY2BGR);
@@ -427,7 +427,7 @@ TEST_CASE("NetworkTablesSink surfaces per-node enabled and snapshot writes and p
 
 // A NetworkTablesSink the server rebuilds in place (the NT settings changed) must keep publishing its bound detector's results.
 TEST_CASE("a NetworkTablesSink rebuilt under the same id keeps publishing the bound detector's results", "[nt4][e2e][rebuild]") {
-	const std::string pgmPath = std::string(LUMEN_VKAPRILTAG_SAMPLE_DIR) + "/grayimage.pgm";
+	const std::string pgmPath = std::string(LUMEN_APRILTAG_SAMPLE_DIR) + "/grayimage.pgm";
 	cv::Mat gray = cv::imread(pgmPath, cv::IMREAD_GRAYSCALE);
 	REQUIRE_FALSE(gray.empty());
 	cv::Mat bgr;

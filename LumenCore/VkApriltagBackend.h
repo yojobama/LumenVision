@@ -16,7 +16,7 @@
 //
 // The library no longer uses libapriltag's types; Detect() converts each of its detections into an apriltag_detection_t (with a libapriltag family
 // and a 3x3 homography) owned by this backend, so pose estimation, JSON and annotation stay backend-independent (the CPU backend and libapriltag stay for the
-// CPU path). Poses come from the library's detector (SolvesPoses/ConfigurePose/GetPose): it is rebuilt when the intrinsics or tag size change.
+// CPU path). Poses are solved by ApriltagDetector, the same for both backends.
 class VkApriltagBackend : public IApriltagBackend {
 public:
 	// Thrown when the GPU is fine but this frame size cannot be run on it (too small to hold a tag, past the pipeline's limits, ...): the detector
@@ -26,7 +26,7 @@ public:
 		using std::runtime_error::runtime_error;
 	};
 
-	// throws (via vk::Context's constructor / CheckVk) if no usable Vulkan compute device is found or the frame size is
+	// throws (vkat::Error) if no usable Vulkan compute device is found or the frame size is
 	// unusable; callers should catch this and fall back to CpuApriltagBackend.
 	// frameWidth/frameHeight must be the real frame size: the GPU buffers and decimation are fixed at construction.
 	// See ApriltagTuning for defaults; decimation is rounded to an integer the frame size divides by (see .cpp).
@@ -59,7 +59,7 @@ public:
 	bool GetQuadSigmaSupported() const override { return false; }
 	int GetMaxHamming() const override { return m_MaxHamming; }
 	std::string GetGpuDeviceName() const override { return m_GpuDeviceName; }
-	// the library's gate, so an APRILTAG_VK_PROBE_MARGIN override shows
+	// the margin gate the detector was built with
 	float GetProbeMargin() const override { return m_ProbeMargin; }
 	void LastStageTimingsUs(std::vector<std::pair<std::string, double>>& out) const override { out = m_LastStageUs; }
 	void ReportVulkanOptions(ApriltagTuning& tuning) const override;
@@ -67,7 +67,7 @@ public:
 	size_t FramesInFlight() const override { return m_InFlight; }
 	std::string GetIngestMode() const override { return m_LastFrameImported.load() ? "host-import" : "copy"; }
 
-	// the names of the Vulkan devices a sink can run on, in vkEnumeratePhysicalDevices order (the index ApriltagTuning::gpuDevice takes);
+	// the names of the Vulkan devices a sink can run on, at the position ApriltagTuning::gpuDevice takes;
 	// empty when there is no usable Vulkan driver
 	static std::vector<std::string> ListDevices();
 
@@ -90,11 +90,11 @@ private:
 
 	// One Vulkan device per GPU is shared by every Vulkan AprilTag sink; each sink's detector gets its own submission lane (its stream).
 	struct SharedDevice {
-		std::shared_ptr<apriltag_vulkan::Device> device;
+		std::shared_ptr<vkat::Device> device;
 		uint32_t stream = 0; // this sink's index among the device's streams
 	};
 	static SharedDevice AcquireDevice(int deviceIndex);
-	static void ForgetDevice(const apriltag_vulkan::Device* device); // the next AcquireDevice opens a new one
+	static void ForgetDevice(const vkat::Device* device); // the next AcquireDevice opens a new one
 public:
 	// how many Vulkan contexts are alive (one per distinct GPU in use); for tests
 	static size_t LiveContextCount();
@@ -139,8 +139,8 @@ private:
 	zarray_t* m_ResultList = nullptr;
 
 	// declaration order is destruction order in reverse: the detector, then the device it runs on
-	std::shared_ptr<apriltag_vulkan::Device> m_Device;
-	std::unique_ptr<apriltag_vulkan::Detector> m_VkDetector;
+	std::shared_ptr<vkat::Device> m_Device;
+	std::unique_ptr<vkat::Detector> m_VkDetector;
 };
 
 #endif // LUMEN_WITH_VULKAN_APRILTAG

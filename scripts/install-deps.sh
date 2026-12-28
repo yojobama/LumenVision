@@ -449,7 +449,7 @@ build_vkapriltag() {
 
     local repo_root
     repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-    local src="$repo_root/third_party/vkapriltag/apriltags_vulkan"
+    local src="$repo_root/third_party/vkapriltag/vkapriltag"
     local build_dir="$src/build"
     local lib_path="$build_dir/library/libvkapriltag.a"
 

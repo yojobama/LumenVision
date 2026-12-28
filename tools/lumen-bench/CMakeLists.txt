@@ -17,7 +17,7 @@ target_include_directories(lumen-bench PRIVATE "${CMAKE_SOURCE_DIR}/LumenCore")
 
 # Fixtures shared with the tests.
 target_compile_definitions(lumen-bench PRIVATE
-    LUMEN_VKAPRILTAG_SAMPLE_DIR="${CMAKE_SOURCE_DIR}/third_party/vkapriltag/apriltags_vulkan"
+    LUMEN_APRILTAG_SAMPLE_DIR="${CMAKE_SOURCE_DIR}/tests/data/apriltag"
     LUMEN_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/data"
 )
 

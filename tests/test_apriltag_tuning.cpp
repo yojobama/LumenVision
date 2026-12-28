@@ -349,8 +349,7 @@ TEST_CASE("the Vulkan backend applies the margin gate and still finds a clean ta
 	} catch (const std::exception& e) {
 		SKIP("no usable Vulkan compute device (" << e.what() << ")");
 	}
-	// APRILTAG_VK_PROBE_MARGIN, when set, wins over the request
-	if (std::getenv("APRILTAG_VK_PROBE_MARGIN") == nullptr) REQUIRE(backend->GetProbeMargin() == 10.0f);
+	REQUIRE(backend->GetProbeMargin() == 10.0f);
 
 	zarray_t* detections = backend->Detect(image);
 	REQUIRE(zarray_size(detections) == 1);

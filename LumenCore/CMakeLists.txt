@@ -204,7 +204,7 @@ if(LUMEN_WITH_VULKAN_APRILTAG)
     set(VKAPRILTAG_BUILD_APPS OFF CACHE BOOL "" FORCE)
     set(VKAPRILTAG_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
     set(VKAPRILTAG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    add_subdirectory("${CMAKE_SOURCE_DIR}/third_party/vkapriltag/apriltags_vulkan" vkapriltag)
+    add_subdirectory("${CMAKE_SOURCE_DIR}/third_party/vkapriltag/vkapriltag" vkapriltag)
     target_link_libraries(LumenCore PRIVATE vkapriltag::vkapriltag Vulkan::Vulkan)
 endif()
 

@@ -26,7 +26,7 @@ def local(path):
 
 # (name, version, licence, source, [texts])  -- a text is a (repo, ref, path) on GitHub or a path in this repository
 NATIVE = [
-    ('vkapriltag', '2.0.0-pre3', 'Apache-2.0', 'https://github.com/yojobama/vkapriltag',
+    ('vkapriltag', '2.0.0', 'Apache-2.0', 'https://github.com/yojobama/vkapriltag',
      ['third_party/vkapriltag/NOTICE', 'third_party/vkapriltag/LICENSE']),
     ('AprilTag (libapriltag; parts also inside vkapriltag)', '3.4.5', 'BSD-2-Clause', 'https://github.com/AprilRobotics/apriltag',
      [('AprilRobotics/apriltag', 'v3.4.5', 'LICENSE.md')]),
