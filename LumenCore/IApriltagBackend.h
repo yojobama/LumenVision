@@ -104,9 +104,13 @@ inline bool ParseApriltagLevels(const std::string& text, std::vector<ApriltagLev
 //   smallTagRescue:    Vulkan backend only: finds tags below about 24 pixels that the decimated image loses.
 //   mode, pipelineDepth (1 or 2, PIPELINED only), trackingAsync (TRACKING only: new tags are found on a background thread): Vulkan backend only.
 //   levels:            Vulkan backend only, SYNC mode only: several decimations at once (see ParseApriltagLevels); empty uses quadDecimate alone.
-// The next three are applied by ApriltagDetector after detection, on either backend:
+//   gpuRefine, gpuPolish (with polish): Vulkan backend only, SYNC mode, integrated GPUs: on crowded frames (about 16 tags or more) part of the corner
+//                      refinement and of the polish runs on the GPU. The same tags are found; gpuPolish can move a corner by a hair.
+//   cpuThreshold:      Vulkan backend only: thresholds on the CPU together with the decimation.
+//   gpuDeviceId:       Vulkan backend only: a GPU by identity (ApriltagDetector::ListGpuDeviceIds); wins over gpuDevice when set. A GPU that
+//                      is not there makes the Vulkan backend fail to build, like a bad index.
+// The next ones are applied by ApriltagDetector after detection, on either backend:
 //   decisionMargin:    detections with a lower decision margin are dropped (0 keeps every detection).
-//   poseIterations:    orthogonal-iteration steps of the per-tag pose solve.
 //   multiTag:          solve one pose from every tag with a known field position (needs a field layout and calibration).
 //   singleTagPose:     estimate a pose for each tag by itself; off publishes only the tag's image position.
 struct ApriltagTuning {
@@ -129,8 +133,11 @@ struct ApriltagTuning {
 	int pipelineDepth = 1;
 	bool trackingAsync = false;
 	std::string levels;
+	bool gpuRefine = false;
+	bool gpuPolish = false;
+	bool cpuThreshold = false;
+	std::string gpuDeviceId;
 	float decisionMargin = 0.0f;
-	int poseIterations = 50;
 	bool multiTag = true;
 	bool singleTagPose = true;
 };
@@ -172,6 +179,7 @@ public:
 	virtual void ReportVulkanOptions(ApriltagTuning& tuning) const
 	{
 		tuning.hullQuad = tuning.polish = tuning.smallTagRescue = tuning.trackingAsync = false;
+		tuning.gpuRefine = tuning.gpuPolish = tuning.cpuThreshold = false;
 		tuning.mode = APRILTAG_MODE_SYNC;
 		tuning.pipelineDepth = 1;
 		tuning.levels.clear();

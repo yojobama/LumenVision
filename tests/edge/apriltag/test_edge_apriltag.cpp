@@ -346,19 +346,6 @@ TEST_CASE("B: extreme distortion coefficients neither hang the node nor publish 
 	}
 }
 
-// poseIterations is an unchecked int from the REST query; a huge value must not stall the sink (the solver should converge early).
-TEST_CASE("B: a huge pose iteration count still poses a tag promptly", "[edge][apriltag]") {
-	const cv::Mat image = EdgeBRenderTag(5);
-	CameraCalibrationResult calibration(700, 700, image.cols / 2.0, image.rows / 2.0, 0.2, {}, image.cols, image.rows);
-	ApriltagTuning tuning;
-	tuning.poseIterations = std::numeric_limits<int>::max();
-	EdgeBRig rig("edge-b-iterations", image, calibration, 0.1651, APRILTAG_BACKEND_CPU, tuning);
-	rig.Start();
-	nlohmann::json envelope = rig.LatestAfter(1500);
-	REQUIRE(envelope["tags"].size() == 1);
-	REQUIRE(envelope["tags"][0].contains("pose"));
-}
-
 // ---------------------------------------------------------------------------------------------------------------------------------
 // CPU backend on degenerate frame shapes (a thin ROI crop, a tiny crop): must return, not crash.
 // B12: libapriltag's quad search (gradient_clusters / threshold tiles) reads out of bounds for frames a few pixels across. RoiSource accepts

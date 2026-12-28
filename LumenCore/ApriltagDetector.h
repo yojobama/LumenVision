@@ -58,6 +58,7 @@ public:
 	// how the Vulkan backend's last frame reached the GPU ("host-import" or "copy"); empty on CPU
 	std::string GetIngestMode() const;
 	static std::vector<std::string> ListGpuDevices();
+	static std::vector<std::string> ListGpuDeviceIds();
 	// what was requested at construction
 	ApriltagTuning GetRequestedTuning() const { return m_Tuning; }
 	// the tuning in effect: what the backend reports for the knobs it owns, the requested values for the ones the detector applies itself
@@ -128,9 +129,10 @@ private:
 		TagPoseData best;
 		TagPoseData alternate;
 		bool hasAlternate = false;
+		double ambiguity = 0.0; // best error over alternate error; 0 without an alternate
 	};
-	// Solves a tag's pose from its (undistorted) corners with libapriltag's estimate_tag_pose_orthogonal_iteration (vkapriltag 2.0 no longer
-	// exposes its pose estimator, and its detector's own pose has no undistorted-corner path). Caller must hold m_CalibrationMutex and have calibration.
+	// Solves a tag's pose with vkapriltag's PoseEstimator (no GPU involved), for both backends. The corners are undistorted and in
+	// OpenCV's pixel convention. Caller must hold m_CalibrationMutex and have calibration.
 	bool SolveTagPose(const apriltag_detection_t& poseDetection, SolvedTagPose& out);
 	// the CameraCalibrationResult as constructed, kept verbatim (rms/imageWidth/imageHeight are lost in
 	// m_CameraMatrix/m_DistCoeffs) so GetCalibration() can return it unchanged
@@ -148,8 +150,7 @@ private:
 	cv::Mat m_CameraMatrix;
 	cv::Mat m_DistCoeffs;
 
-	// false when constructed without a real calibration (fx/fy left at 0.0). estimate_tag_pose returns
-	// invalid pointers for fx=fy=0, so pose estimation is skipped entirely without valid intrinsics.
+	// false when constructed without a real calibration (fx/fy left at 0.0): pose estimation is then skipped entirely.
 	bool m_HasCalibration = false;
 
 	// A calibration belongs to one picture size. When frames arrive at another size (the camera mode was changed after calibrating),

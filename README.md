@@ -235,11 +235,12 @@ pinned to tag `v2.0.0`); Vulkan falls back to CPU when no usable device exists. 
 - **Refine edges** sharpens corner positions. vkapriltag 2.0 has one refinement, a profile fit, so the Vulkan backend ignores `refineMode`
   and reports `4` (profile fit) with `refineModeSupported` false; the CPU backend always runs upstream's (`0`). The values `1` to `3`
   (exact, fast, ultra-fast of vkapriltag 1.x) are still accepted and stored so saved graphs keep loading, but they change nothing.
-- **Pose** is solved the same way on both backends, from the detected corners with libapriltag: both solutions of the planar ambiguity
-  (`altPose`, `poseAmbiguity`), `poseIterations` up to 500, and corners undistorted with the camera calibration.
+- **Pose** is solved the same way on both backends, from the detected corners with vkapriltag's `PoseEstimator`: both solutions of the
+  planar ambiguity (`altPose`, `poseAmbiguity`), with the corners undistorted with the camera calibration.
 - **Vulkan detector options** (query parameters of the same endpoints, all off by default): `hullQuad` (partly covered borders), `polish`
   (appearance fit for more precise corners), `smallTagRescue`, `mode` (0 synchronous, 1 pipelined with `pipelineDepth` 1 or 2, 2 tracking with
-  `trackingAsync`) and `levels` (multi-level search, synchronous only: `D[b][:min-max]` entries separated by `;`). A pipelined result carries
+  `trackingAsync`) and `levels` (multi-level search, synchronous only: `D[b][:min-max]` entries separated by `;`). `gpuRefine`, `gpuPolish` (with `polish`) and `cpuThreshold` move work between the GPU and the CPU, and `gpuDeviceId` (from
+  `GET /api/apriltagSink/gpuDeviceIds`) picks a GPU by identity. The web UI offers neither `levels` nor pipelined mode. A pipelined result carries
   the capture time of the frame it belongs to. If the GPU fails while detecting, the detector is rebuilt, and after three failures in a row it
   stays on the CPU; a frame that failed publishes nothing.
 - **Refine margin cutoff** (`probeMargin`, grey levels, Vulkan only, `0` = off) skips edge refinement for quads whose decision

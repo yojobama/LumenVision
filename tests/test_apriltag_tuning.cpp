@@ -200,7 +200,6 @@ TEST_CASE("the detector reports the tuning in effect, including the knobs it app
 	tuning.family = APRILTAG_FAMILY_16H5;
 	tuning.quadSigma = 0.5f;
 	tuning.decisionMargin = 12.5f;
-	tuning.poseIterations = 20;
 	tuning.multiTag = false;
 	ApriltagDetector detector(nullptr, "tuning-effective", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_CPU, 0, 0, tuning);
 
@@ -208,7 +207,6 @@ TEST_CASE("the detector reports the tuning in effect, including the knobs it app
 	REQUIRE(effective.family == APRILTAG_FAMILY_16H5);
 	REQUIRE(effective.quadSigma == 0.5f);
 	REQUIRE(effective.decisionMargin == 12.5f);
-	REQUIRE(effective.poseIterations == 20);
 	REQUIRE_FALSE(effective.multiTag);
 	REQUIRE(detector.GetQuadSigmaSupported());
 }
@@ -495,7 +493,8 @@ TEST_CASE("a tag's pose matches libapriltag's own estimate, with and without len
 		REQUIRE(result["tags"].size() == 1);
 		const nlohmann::json& pose = result["tags"][0]["pose"];
 
-		// libapriltag's estimate from the same detection, on corners undistorted the way the detector does it
+		// libapriltag's estimate from the same detection, on corners undistorted the way the detector does it. Its corners put the first pixel's
+		// centre at (0.5, 0.5) and the calibration at (0, 0), so the reference's principal point is half a pixel further on
 		CpuApriltagBackend backend{ ApriltagTuning() };
 		zarray_t* detections = backend.Detect(gray);
 		REQUIRE(zarray_size(detections) == 1);
@@ -506,7 +505,7 @@ TEST_CASE("a tag's pose matches libapriltag's own estimate, with and without len
 		if (!distortion.empty()) {
 			std::vector<cv::Point2d> corners, flatCorners;
 			for (int i = 0; i < 4; i++) corners.emplace_back(detection->p[i][0], detection->p[i][1]);
-			cv::Mat K = cv::Mat(cv::Matx<double, 3, 3>(focal, 0, 320, 0, focal, 240, 0, 0, 1));
+			cv::Mat K = cv::Mat(cv::Matx<double, 3, 3>(focal, 0, 320.5, 0, focal, 240.5, 0, 0, 1));
 			cv::undistortPoints(corners, flatCorners, K, distortion, cv::noArray(), K);
 			float correspondences[4][4];
 			const float tagCorners[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
@@ -524,14 +523,19 @@ TEST_CASE("a tag's pose matches libapriltag's own estimate, with and without len
 			zarray_destroy(list);
 			undistorted.H = homography;
 		}
-		apriltag_detection_info_t info{ &undistorted, tagSize, focal, focal, 320.0, 240.0 };
+		apriltag_detection_info_t info{ &undistorted, tagSize, focal, focal, 320.5, 240.5 };
 		apriltag_pose_t reference;
-		estimate_tag_pose(&info, &reference);
+		double error = 0.0, otherError = 0.0;
+		// enough iterations to converge: estimate_tag_pose's fixed 50 can stop 0.4 mm short on this view; the library's solver also stops at 50
+		// steps but starts closer, and is within 0.1 degrees
+		apriltag_pose_t other{};
+		estimate_tag_pose_orthogonal_iteration(&info, &error, &reference, &otherError, &other, 2000);
+		REQUIRE(other.R == nullptr); // one minimum for this view
 
 		REQUIRE(pose["x"].get<double>() == Catch::Approx(reference.t->data[0]).margin(1e-4));
 		REQUIRE(pose["y"].get<double>() == Catch::Approx(reference.t->data[1]).margin(1e-4));
 		REQUIRE(pose["z"].get<double>() == Catch::Approx(reference.t->data[2]).margin(1e-4));
-		for (int k = 0; k < 9; k++) REQUIRE(pose["R"][k / 3][k % 3].get<double>() == Catch::Approx(reference.R->data[k]).margin(1e-4));
+		for (int k = 0; k < 9; k++) REQUIRE(pose["R"][k / 3][k % 3].get<double>() == Catch::Approx(reference.R->data[k]).margin(3e-3));
 
 		matd_destroy(reference.R);
 		matd_destroy(reference.t);
@@ -540,7 +544,61 @@ TEST_CASE("a tag's pose matches libapriltag's own estimate, with and without len
 	}
 }
 
+TEST_CASE("a tag rendered at a known pose is recovered, with and without lens distortion", "[apriltag][pose]") {
+	// the black border of RenderTag's 36h11 image runs from pixel edge 99.5 to 419.5: 320 pixels for the tag size
+	const cv::Mat flat = RenderTag(APRILTAG_FAMILY_36H11, 3);
+	const double tagSize = 0.1651, focal = 600.0, scale = tagSize / 320.0;
+	const cv::Matx33d K(focal, 0, 320, 0, focal, 240, 0, 0, 1);
+	cv::Matx33d R;
+	cv::Rodrigues(cv::Vec3d(0.25, -0.35, 0.1), R);
+	const cv::Vec3d t(0.03, -0.02, 0.7);
+	// flat pixel -> the tag's plane in metres -> the camera
+	const cv::Matx33d toTag(scale, 0, -259.5 * scale, 0, scale, -259.5 * scale, 0, 0, 1);
+	const cv::Matx33d toCamera(R(0, 0), R(0, 1), t[0], R(1, 0), R(1, 1), t[1], R(2, 0), R(2, 1), t[2]);
+	const cv::Matx33d toPinhole = K * toCamera * toTag;
+
+	for (const std::vector<double>& distortion : { std::vector<double>{}, std::vector<double>{ -0.18, 0.04, 0.001, -0.001, 0.0 } }) {
+		// each pixel of the camera picture looks up where it sees the flat image
+		std::vector<cv::Point2f> pixels, straight;
+		for (int y = 0; y < 480; y++)
+			for (int x = 0; x < 640; x++) pixels.emplace_back(static_cast<float>(x), static_cast<float>(y));
+		if (distortion.empty()) straight = pixels;
+		else cv::undistortPoints(pixels, straight, K, distortion, cv::noArray(), K, cv::TermCriteria(cv::TermCriteria::COUNT + cv::TermCriteria::EPS, 40, 1e-10));
+		std::vector<cv::Point2f> from;
+		cv::perspectiveTransform(straight, from, cv::Mat(toPinhole.inv()));
+		cv::Mat gray;
+		cv::remap(flat, gray, cv::Mat(from).reshape(2, 480), cv::noArray(), cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar(255));
+
+		auto logger = std::make_shared<Logger>("LumenCoreTests-apriltag-truth.log");
+		auto source = std::make_shared<StillFrameSource>(logger, "truth-source", gray);
+		CameraCalibrationResult calibration(focal, focal, 320.0, 240.0, 0.2, distortion, 640, 480);
+		ApriltagDetector detector(logger, "truth-detector", calibration, tagSize, APRILTAG_BACKEND_CPU);
+		REQUIRE(detector.BindSource(source));
+		source->Toggle(true);
+		static_cast<ISink&>(detector).Toggle(true);
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		source->Toggle(false);
+		static_cast<ISink&>(detector).Toggle(false);
+		const nlohmann::json result = *detector.GetLatestResult().json;
+		REQUIRE(result["tags"].size() == 1);
+		const nlohmann::json& pose = result["tags"][0]["pose"];
+		INFO("distortion terms " << distortion.size() << ": " << pose.dump());
+		// half a pixel of principal point is 0.6 mm sideways at this distance
+		REQUIRE(pose["x"].get<double>() == Catch::Approx(t[0]).margin(3e-4));
+		REQUIRE(pose["y"].get<double>() == Catch::Approx(t[1]).margin(3e-4));
+		REQUIRE(pose["z"].get<double>() == Catch::Approx(t[2]).margin(4e-3));
+		for (int k = 0; k < 9; k++) REQUIRE(pose["R"][k / 3][k % 3].get<double>() == Catch::Approx(R(k / 3, k % 3)).margin(0.02));
+	}
+}
+
 #ifdef LUMEN_WITH_VULKAN_APRILTAG
+TEST_CASE("a GPU asked for by an identity that is not there is refused, and each listed device has its place", "[apriltag][vulkan]") {
+	ApriltagTuning tuning;
+	tuning.gpuDeviceId = "no-such-gpu";
+	REQUIRE_THROWS(VkApriltagBackend(640, 480, tuning));
+	REQUIRE(VkApriltagBackend::ListDeviceIds().size() == VkApriltagBackend::ListDevices().size());
+}
+
 TEST_CASE("a Vulkan backend that cannot get its device throws and hands back the detector and family it had built", "[apriltag][vulkan]") {
 	// the constructor builds the libapriltag detector and family before it asks for the GPU; the sanitiser build (LUMEN_SANITIZE) fails this test
 	// with a leak report if they are not released on the way out
@@ -572,13 +630,16 @@ TEST_CASE("the multi-level list parses, and malformed lists are refused", "[apri
 
 TEST_CASE("the CPU backend reports every Vulkan-only option off", "[apriltag][tuning]") {
 	ApriltagTuning tuning;
-	tuning.hullQuad = tuning.polish = tuning.smallTagRescue = true;
+	tuning.hullQuad = tuning.polish = tuning.smallTagRescue = tuning.gpuRefine = tuning.gpuPolish = tuning.cpuThreshold = true;
 	tuning.mode = APRILTAG_MODE_PIPELINED;
 	ApriltagDetector detector(nullptr, "options-test", CameraCalibrationResult(), 0.1651, APRILTAG_BACKEND_CPU, 0, 0, tuning);
 	const ApriltagTuning effective = detector.GetEffectiveTuning();
 	REQUIRE_FALSE(effective.hullQuad);
 	REQUIRE_FALSE(effective.polish);
 	REQUIRE_FALSE(effective.smallTagRescue);
+	REQUIRE_FALSE(effective.gpuRefine);
+	REQUIRE_FALSE(effective.gpuPolish);
+	REQUIRE_FALSE(effective.cpuThreshold);
 	REQUIRE(effective.mode == APRILTAG_MODE_SYNC);
 }
 
@@ -645,6 +706,11 @@ TEST_CASE("each Vulkan option and mode still finds a clean tag", "[hitl][vulkan]
 	add("tracking", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_TRACKING; });
 	add("tracking, background", [](ApriltagTuning& t) { t.mode = APRILTAG_MODE_TRACKING; t.trackingAsync = true; });
 	add("multi-level", [](ApriltagTuning& t) { t.levels = "1;4b"; });
+	add("GPU refine and polish", [](ApriltagTuning& t) { t.polish = t.gpuPolish = t.gpuRefine = true; });
+	add("CPU threshold", [](ApriltagTuning& t) { t.cpuThreshold = true; });
+	// the first device by its identity, where the driver gives one
+	if (const auto ids = VkApriltagBackend::ListDeviceIds(); !ids.empty() && !ids[0].empty())
+		add("GPU by identity", [id = ids[0]](ApriltagTuning& t) { t.gpuDeviceId = id; });
 	for (const auto& [name, tuning] : cases) {
 		INFO(name);
 		const auto ids = VulkanIds(image, tuning);

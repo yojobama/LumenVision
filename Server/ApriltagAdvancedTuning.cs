@@ -11,10 +11,15 @@ namespace Server
         public bool? TrackingAsync { get; set; }
         [System.ComponentModel.DataAnnotations.DisplayFormat(ConvertEmptyStringToNull = false)] // levels= clears a saved list
         public string? Levels { get; set; }
+        public bool? GpuRefine { get; set; }
+        public bool? GpuPolish { get; set; }
+        public bool? CpuThreshold { get; set; }
+        [System.ComponentModel.DataAnnotations.DisplayFormat(ConvertEmptyStringToNull = false)] // gpuDeviceId= goes back to the index
+        public string? GpuDeviceId { get; set; }
     }
 
     // The AprilTag detector knobs beyond threads/decimation/refine (see LumenCore's ApriltagTuning): tag family, blur, hamming limit, decision-margin
-    // cutoff, pose iterations and the single-/multi-tag toggles. A null member means the detector's default, so records saved before a knob existed
+    // cutoff and the single-/multi-tag toggles. A null member means the detector's default, so records saved before a knob existed
     // load unchanged. Persisted as one nested object on a Sink.
     public class ApriltagAdvancedTuning
     {
@@ -22,7 +27,6 @@ namespace Server
         public float? QuadSigma { get; set; }
         public int? MaxHamming { get; set; }
         public float? DecisionMargin { get; set; }
-        public int? PoseIterations { get; set; }
         public bool? MultiTag { get; set; }
         public bool? SingleTagPose { get; set; }
         // Vulkan backend only: index into the Vulkan device list (ManagerWrapper.GetApriltagGpuDevices); null picks the best device automatically
@@ -42,14 +46,20 @@ namespace Server
         public int? PipelineDepth { get; set; }
         public bool? TrackingAsync { get; set; }
         public string? Levels { get; set; }
+        // Vulkan backend only: corner work on the GPU for crowded frames, thresholding on the CPU, and the GPU by identity (wins over GpuDevice)
+        public bool? GpuRefine { get; set; }
+        public bool? GpuPolish { get; set; }
+        public bool? CpuThreshold { get; set; }
+        public string? GpuDeviceId { get; set; }
 
         // true when every member is the default
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsDefault => !Family.HasValue && !QuadSigma.HasValue && !MaxHamming.HasValue && !DecisionMargin.HasValue
-            && !PoseIterations.HasValue && !MultiTag.HasValue && !SingleTagPose.HasValue && !GpuDevice.HasValue && !ProbeMargin.HasValue
+             && !MultiTag.HasValue && !SingleTagPose.HasValue && !GpuDevice.HasValue && !ProbeMargin.HasValue
             && !MinWhiteBlackDiff.HasValue && !MinClusterPixels.HasValue && !MinTagPixels.HasValue
             && !HullQuad.HasValue && !Polish.HasValue && !SmallTagRescue.HasValue && !Mode.HasValue && !PipelineDepth.HasValue
-            && !TrackingAsync.HasValue && Levels == null;
+            && !TrackingAsync.HasValue && Levels == null && !GpuRefine.HasValue && !GpuPolish.HasValue && !CpuThreshold.HasValue
+            && GpuDeviceId == null;
 
         // the members set here carried onto a native tuning
         public void ApplyTo(ApriltagTuning tuning)
@@ -58,7 +68,6 @@ namespace Server
             if (QuadSigma.HasValue) tuning.quadSigma = QuadSigma.Value;
             if (MaxHamming.HasValue) tuning.maxHamming = MaxHamming.Value;
             if (DecisionMargin.HasValue) tuning.decisionMargin = DecisionMargin.Value;
-            if (PoseIterations.HasValue) tuning.poseIterations = PoseIterations.Value;
             if (MultiTag.HasValue) tuning.multiTag = MultiTag.Value;
             if (SingleTagPose.HasValue) tuning.singleTagPose = SingleTagPose.Value;
             if (GpuDevice.HasValue) tuning.gpuDevice = GpuDevice.Value;
@@ -73,6 +82,10 @@ namespace Server
             if (PipelineDepth.HasValue) tuning.pipelineDepth = PipelineDepth.Value;
             if (TrackingAsync.HasValue) tuning.trackingAsync = TrackingAsync.Value;
             if (Levels != null) tuning.levels = Levels;
+            if (GpuRefine.HasValue) tuning.gpuRefine = GpuRefine.Value;
+            if (GpuPolish.HasValue) tuning.gpuPolish = GpuPolish.Value;
+            if (CpuThreshold.HasValue) tuning.cpuThreshold = CpuThreshold.Value;
+            if (GpuDeviceId != null) tuning.gpuDeviceId = GpuDeviceId;
         }
 
         // these members where set, otherwise `other`'s
@@ -82,7 +95,6 @@ namespace Server
             QuadSigma = QuadSigma ?? other?.QuadSigma,
             MaxHamming = MaxHamming ?? other?.MaxHamming,
             DecisionMargin = DecisionMargin ?? other?.DecisionMargin,
-            PoseIterations = PoseIterations ?? other?.PoseIterations,
             MultiTag = MultiTag ?? other?.MultiTag,
             SingleTagPose = SingleTagPose ?? other?.SingleTagPose,
             GpuDevice = GpuDevice ?? other?.GpuDevice,
@@ -97,6 +109,11 @@ namespace Server
             PipelineDepth = PipelineDepth ?? other?.PipelineDepth,
             TrackingAsync = TrackingAsync ?? other?.TrackingAsync,
             Levels = Levels ?? other?.Levels,
+            GpuRefine = GpuRefine ?? other?.GpuRefine,
+            GpuPolish = GpuPolish ?? other?.GpuPolish,
+            CpuThreshold = CpuThreshold ?? other?.CpuThreshold,
+            // choosing a device by index alone replaces a saved identity, which would otherwise win over it
+            GpuDeviceId = GpuDeviceId ?? (GpuDevice.HasValue ? "" : other?.GpuDeviceId),
         };
 
         // the multi-level list LumenCore's ParseApriltagLevels accepts: up to 4 "D[b][:min-max]" entries, D 1..8 and max 0 or at least min
@@ -118,17 +135,18 @@ namespace Server
 
         // from optional query parameters; null when none was given
         public static ApriltagAdvancedTuning? FromQuery(ApriltagFamilyKind? family, float? quadSigma, int? maxHamming, float? decisionMargin,
-            int? poseIterations, bool? multiTag, bool? singleTagPose, int? gpuDevice = null, float? probeMargin = null,
+            bool? multiTag, bool? singleTagPose, int? gpuDevice = null, float? probeMargin = null,
             int? minWhiteBlackDiff = null, int? minClusterPixels = null, int? minTagPixels = null,
             VulkanDetectorOptions? vulkan = null)
         {
             var tuning = new ApriltagAdvancedTuning
             {
                 Family = family, QuadSigma = quadSigma, MaxHamming = maxHamming, DecisionMargin = decisionMargin,
-                PoseIterations = poseIterations, MultiTag = multiTag, SingleTagPose = singleTagPose, GpuDevice = gpuDevice, ProbeMargin = probeMargin,
+                MultiTag = multiTag, SingleTagPose = singleTagPose, GpuDevice = gpuDevice, ProbeMargin = probeMargin,
                 MinWhiteBlackDiff = minWhiteBlackDiff, MinClusterPixels = minClusterPixels, MinTagPixels = minTagPixels,
                 HullQuad = vulkan?.HullQuad, Polish = vulkan?.Polish, SmallTagRescue = vulkan?.SmallTagRescue, Mode = vulkan?.Mode,
                 PipelineDepth = vulkan?.PipelineDepth, TrackingAsync = vulkan?.TrackingAsync, Levels = vulkan?.Levels,
+                GpuRefine = vulkan?.GpuRefine, GpuPolish = vulkan?.GpuPolish, CpuThreshold = vulkan?.CpuThreshold, GpuDeviceId = vulkan?.GpuDeviceId,
             };
             return tuning.IsDefault ? null : tuning;
         }

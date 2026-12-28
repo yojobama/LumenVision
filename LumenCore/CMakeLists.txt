@@ -194,7 +194,7 @@ target_include_directories(LumenCore PUBLIC ${OpenCV_INCLUDE_DIRS})
 
 # SgbmStereoBackend (STEREO_BACKEND_SGBM) is pure OpenCV with no feature flag: always available on every platform.
 
-# --- apriltag: libapriltag (CPU backend, pose solve) and, optionally, vkapriltag --------------
+# --- apriltag: libapriltag (CPU backend) and vkapriltag (pose solve; optionally the Vulkan backend) ----
 # vkapriltag 2.0 has its own decode and no libapriltag dependency (its default configure fetches nothing), so the installed upstream build is the
 # only libapriltag in the process.
 find_package(apriltag REQUIRED CONFIG)
@@ -206,6 +206,18 @@ if(LUMEN_WITH_VULKAN_APRILTAG)
     set(VKAPRILTAG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     add_subdirectory("${CMAKE_SOURCE_DIR}/third_party/vkapriltag/vkapriltag" vkapriltag)
     target_link_libraries(LumenCore PRIVATE vkapriltag::vkapriltag Vulkan::Vulkan)
+else()
+    # the pose estimator needs no GPU: without the Vulkan backend, just its sources are built
+    set(VKAT_DIR "${CMAKE_SOURCE_DIR}/third_party/vkapriltag/vkapriltag/library")
+    find_package(Threads REQUIRED)
+    add_library(vkat_pose STATIC
+        ${VKAT_DIR}/src/PoseEstimator.cpp ${VKAT_DIR}/src/PoseSolver.cpp ${VKAT_DIR}/src/OwnDecode.cpp
+        ${VKAT_DIR}/src/common/WorkerPool.cpp ${VKAT_DIR}/src/common/Profiler.cpp ${VKAT_DIR}/src/common/Options.cpp)
+    target_include_directories(vkat_pose PUBLIC ${VKAT_DIR}/include PRIVATE ${VKAT_DIR}/src ${VKAT_DIR}/src/internal)
+    target_compile_features(vkat_pose PUBLIC cxx_std_20)
+    target_link_libraries(vkat_pose PRIVATE Threads::Threads)
+    set_target_properties(vkat_pose PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    target_link_libraries(LumenCore PRIVATE vkat_pose)
 endif()
 
 # --- Optional: codec-stereo (hardware-motion-vector stereo depth submodule) -------------------

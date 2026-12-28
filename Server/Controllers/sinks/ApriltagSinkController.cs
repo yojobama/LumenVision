@@ -37,14 +37,14 @@ namespace Server.Controllers.sinks
             [FromQuery] ApriltagBackendKind backend, [FromQuery] int frameWidth = 0, [FromQuery] int frameHeight = 0,
             [FromQuery] int? nthreads = null, [FromQuery] float? quadDecimate = null, [FromQuery] bool? refineEdges = null,
             [FromQuery] RefineEdgesMode? refineMode = null, [FromQuery] ApriltagFamilyKind? family = null, [FromQuery] float? quadSigma = null,
-            [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null, [FromQuery] int? poseIterations = null,
+            [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null,
             [FromQuery] bool? multiTag = null, [FromQuery] bool? singleTagPose = null, [FromQuery] int? gpuDevice = null, [FromQuery] float? probeMargin = null,
             [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null,
             [FromQuery] VulkanDetectorOptions? vulkan = null)
         {
             int sinkId = SinkManager.Instance.AddApriltagSinkWithBackend(name, tagSize, backend, frameWidth, frameHeight,
                 nthreads ?? 0, quadDecimate ?? 0.0f, refineEdges ?? true, refineMode ?? RefineEdgesMode.REFINE_EXACT,
-                ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, poseIterations, multiTag, singleTagPose, gpuDevice, probeMargin,
+                ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, multiTag, singleTagPose, gpuDevice, probeMargin,
                     minWhiteBlackDiff, minClusterPixels, minTagPixels, vulkan));
             return Task.FromResult(sinkId);
         }
@@ -82,7 +82,6 @@ namespace Server.Controllers.sinks
                 QuadSigmaSupported = ManagerWrapper.Instance.GetApriltagDetectorQuadSigmaSupported(sinkId),
                 MaxHamming = effective.maxHamming,
                 DecisionMargin = effective.decisionMargin,
-                PoseIterations = effective.poseIterations,
                 MultiTag = effective.multiTag,
                 SingleTagPose = effective.singleTagPose,
                 GpuDevice = effective.gpuDevice,
@@ -97,6 +96,10 @@ namespace Server.Controllers.sinks
                 PipelineDepth = effective.pipelineDepth,
                 TrackingAsync = effective.trackingAsync,
                 Levels = effective.levels,
+                GpuRefine = effective.gpuRefine,
+                GpuPolish = effective.gpuPolish,
+                CpuThreshold = effective.cpuThreshold,
+                GpuDeviceId = effective.gpuDeviceId,
                 IngestMode = ManagerWrapper.Instance.GetApriltagDetectorIngestMode(sinkId),
                 HasCalibration = ManagerWrapper.Instance.GetApriltagDetectorHasCalibration(sinkId),
                 GpuDeviceName = ManagerWrapper.Instance.GetApriltagDetectorGpuDeviceName(sinkId),
@@ -108,6 +111,13 @@ namespace Server.Controllers.sinks
         public Task<List<string>> GetGpuDevices()
         {
             return Task.FromResult(ManagerWrapper.Instance.GetApriltagGpuDevices().ToList());
+        }
+
+        // GET: each of those devices' identity, at the same positions (for gpuDeviceId); empty where the driver gives none
+        [HttpGet("apriltagSink/gpuDeviceIds")]
+        public Task<List<string>> GetGpuDeviceIds()
+        {
+            return Task.FromResult(ManagerWrapper.Instance.GetApriltagGpuDeviceIds().ToList());
         }
 
         // PUT: set the camera intrinsics of an AprilTag sink from a JSON body (Fx, Fy, Cx, Cy, DistCoeffs, ImageWidth, ImageHeight), so tags are posed.
@@ -125,13 +135,13 @@ namespace Server.Controllers.sinks
         public Task SetBackend([FromQuery] int sinkId, [FromQuery] ApriltagBackendKind backend,
             [FromQuery] int? nthreads = null, [FromQuery] float? quadDecimate = null, [FromQuery] bool? refineEdges = null,
             [FromQuery] RefineEdgesMode? refineMode = null, [FromQuery] ApriltagFamilyKind? family = null, [FromQuery] float? quadSigma = null,
-            [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null, [FromQuery] int? poseIterations = null,
+            [FromQuery] int? maxHamming = null, [FromQuery] float? decisionMargin = null,
             [FromQuery] bool? multiTag = null, [FromQuery] bool? singleTagPose = null, [FromQuery] int? gpuDevice = null, [FromQuery] float? probeMargin = null,
             [FromQuery] int? minWhiteBlackDiff = null, [FromQuery] int? minClusterPixels = null, [FromQuery] int? minTagPixels = null,
             [FromQuery] VulkanDetectorOptions? vulkan = null)
         {
             SinkManager.Instance.SetApriltagBackend(sinkId, backend, nthreads, quadDecimate, refineEdges, refineMode,
-                ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, poseIterations, multiTag, singleTagPose, gpuDevice, probeMargin,
+                ApriltagAdvancedTuning.FromQuery(family, quadSigma, maxHamming, decisionMargin, multiTag, singleTagPose, gpuDevice, probeMargin,
                     minWhiteBlackDiff, minClusterPixels, minTagPixels, vulkan));
             return Task.CompletedTask;
         }

@@ -115,21 +115,43 @@ size_t VkApriltagBackend::LiveContextCount()
 	return live;
 }
 
-std::vector<std::string> VkApriltagBackend::ListDevices()
+namespace {
+// the devices the library can open, at the position ApriltagTuning::gpuDevice takes; an index it leaves out keeps an empty entry
+std::vector<DeviceInfo> DevicesByIndex()
 {
-	std::vector<std::string> names;
+	std::vector<DeviceInfo> devices;
 	try {
-		// a device's position here is the index ApriltagTuning::gpuDevice takes; an index the library leaves out keeps its place
 		for (const DeviceInfo& info : Device::List()) {
 			if (info.Index < 0) continue;
-			if (names.size() <= static_cast<size_t>(info.Index)) names.resize(info.Index + 1, "(not usable)");
-			names[info.Index] = info.Name;
+			if (devices.size() <= static_cast<size_t>(info.Index)) devices.resize(info.Index + 1);
+			devices[info.Index] = info;
 		}
 	} catch (const std::exception& e) {
 		// say why on stderr (the journal), otherwise an empty list looks like a machine without a GPU
 		std::cerr << "Vulkan device enumeration found no usable GPU: " << e.what() << std::endl;
 	}
+	return devices;
+}
+
+// the identity a setting stores: the driver's UUID and the name, since two drivers for one GPU can give the same UUID
+std::string DeviceId(const DeviceInfo& info)
+{
+	return info.Uuid.empty() ? std::string() : info.Uuid + " " + info.Name;
+}
+}
+
+std::vector<std::string> VkApriltagBackend::ListDevices()
+{
+	std::vector<std::string> names;
+	for (const DeviceInfo& info : DevicesByIndex()) names.push_back(info.Index < 0 ? "(not usable)" : info.Name);
 	return names;
+}
+
+std::vector<std::string> VkApriltagBackend::ListDeviceIds()
+{
+	std::vector<std::string> ids;
+	for (const DeviceInfo& info : DevicesByIndex()) ids.push_back(DeviceId(info));
+	return ids;
 }
 
 VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTuning tuning)
@@ -154,8 +176,16 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 			throw UnsupportedFrameSize("a " + std::to_string(frameWidth) + "x" + std::to_string(frameHeight) + " frame is too small for the GPU pipeline");
 		}
 
+		int deviceIndex = tuning.gpuDevice;
+		if (!tuning.gpuDeviceId.empty()) {
+			const std::vector<std::string> ids = ListDeviceIds();
+			const auto found = std::find(ids.begin(), ids.end(), tuning.gpuDeviceId);
+			if (found == ids.end()) throw std::runtime_error("the chosen GPU is not there: " + tuning.gpuDeviceId);
+			deviceIndex = static_cast<int>(found - ids.begin());
+		}
+
 		// from here a failure is about this frame size or this configuration, not about the device: the device was acquired
-		SharedDevice shared = AcquireDevice(tuning.gpuDevice);
+		SharedDevice shared = AcquireDevice(deviceIndex);
 		try {
 		m_Device = shared.device;
 		m_GpuDeviceName = DeviceNameFrom(m_Device->Describe());
@@ -192,6 +222,9 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 		options.HullQuad = tuning.hullQuad;
 		options.Polish = tuning.polish;
 		options.SmallTagRescue = tuning.smallTagRescue;
+		options.GpuRefine = tuning.gpuRefine;
+		options.GpuPolish = tuning.gpuPolish;
+		options.CpuThreshold = tuning.cpuThreshold;
 		options.DetectionMode = tuning.mode == APRILTAG_MODE_PIPELINED ? Mode::kPipelined : tuning.mode == APRILTAG_MODE_TRACKING ? Mode::kTracking : Mode::kSync;
 		options.PipelineDepth = tuning.pipelineDepth == 2 ? 2 : 1;
 		options.TrackingAsync = tuning.trackingAsync;
@@ -213,6 +246,10 @@ VkApriltagBackend::VkApriltagBackend(int frameWidth, int frameHeight, ApriltagTu
 		m_Effective.pipelineDepth = static_cast<int>(options.PipelineDepth);
 		m_Effective.trackingAsync = options.TrackingAsync;
 		m_Effective.levels = tuning.levels;
+		// the library uses these two in synchronous mode only, and the polish one only with polish
+		m_Effective.gpuRefine = options.GpuRefine && tuning.mode == APRILTAG_MODE_SYNC;
+		m_Effective.gpuPolish = options.GpuPolish && options.Polish && tuning.mode == APRILTAG_MODE_SYNC;
+		m_Effective.cpuThreshold = options.CpuThreshold;
 		m_ProbeMargin = options.ProbeMargin;
 
 		// the worker pool starts its threads here, so they take this thread's affinity: pin them to the performance cores
@@ -239,6 +276,9 @@ void VkApriltagBackend::ReportVulkanOptions(ApriltagTuning& tuning) const
 	tuning.pipelineDepth = m_Effective.pipelineDepth;
 	tuning.trackingAsync = m_Effective.trackingAsync;
 	tuning.levels = m_Effective.levels;
+	tuning.gpuRefine = m_Effective.gpuRefine;
+	tuning.gpuPolish = m_Effective.gpuPolish;
+	tuning.cpuThreshold = m_Effective.cpuThreshold;
 }
 
 VkApriltagBackend::~VkApriltagBackend()

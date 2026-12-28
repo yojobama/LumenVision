@@ -70,6 +70,8 @@ public:
 	// the names of the Vulkan devices a sink can run on, at the position ApriltagTuning::gpuDevice takes;
 	// empty when there is no usable Vulkan driver
 	static std::vector<std::string> ListDevices();
+	// each device's identity (ApriltagTuning::gpuDeviceId), at the same positions; empty where the driver gives none
+	static std::vector<std::string> ListDeviceIds();
 
 
 	int GetFrameWidth() const { return m_FrameWidth; }
