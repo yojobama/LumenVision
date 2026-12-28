@@ -41,11 +41,11 @@
 <tr><td><b>Partly covered tags</b></td><td>Also fits a square to the outline of a shape, so a tag with a covered corner or edge can still be found.</td><td>Game pieces or mechanisms often block part of a tag.</td></tr>
 <tr><td><b>Polish corners</b></td><td>Fits the whole tag to the picture, for more precise corners.</td><td>You want steadier poses and have CPU time to spare.</td></tr>
 <tr><td><b>Small-tag rescue</b></td><td>Finds tags smaller than about 24 pixels that decimation loses. Needs decimation above 1.</td><td>You need to read distant tags.</td></tr>
-<tr><td><b>Processing mode</b></td><td><b>Synchronous</b>: each result is from the newest frame. <b>Pipelined</b>: the GPU starts the next frame while this one is read, so the frame rate rises and each result arrives one or two frames later (its timestamp is still the right one). <b>Tracking</b>: follows tags already found and skips most of the work on a slowly changing picture.</td><td>Pipelined if the detector cannot keep up with the camera; tracking to save power and CPU.</td></tr>
-<tr><td><b>Multi-level search</b></td><td>Searches at several decimations at once, each for its own range of tag sizes. Synchronous mode only.</td><td>You need both very near and very far tags.</td></tr>
+<tr><td><b>Tracking</b></td><td>Follows tags already found and skips most of the work on a slowly changing picture. <b>Search for new tags in the background</b> looks for new ones without holding a frame back.</td><td>You want to save power and CPU.</td></tr>
 </tbody>
 </table>
 <p>The <a href="benchmarks.html">benchmarks</a> show what each of these costs.</p>
+<p>The <b>GPU device</b> list matters only on a computer with more than one GPU; the choice is remembered by the GPU's identity.</p>
 <h2 id="tuning-tips">Tuning tips</h2>
 <p>Click the detector in the graph for its tuning options. Change them, then press <b>Apply Tuning</b>. The ones worth knowing:</p>
 <ul>
@@ -54,6 +54,7 @@
 <li><b>Max hamming</b> is how many damaged bits a tag may have and still be read. Higher finds more tags, and more false ones.</li>
 <li><b>Decimation</b> trades accuracy for speed. Raise it if the detector is too slow.</li>
 </ul>
+<p>Under <b>Advanced</b> are settings most teams can leave alone: edge refinement, the tag family (FRC uses 36h11), blur (CPU only) and, on Vulkan, filters for cluttered pictures (<b>Refine margin cutoff</b>, <b>Edge contrast</b>, <b>Smallest blob</b>, <b>Smallest tag side</b>) and three switches that move work between the GPU and CPU. <b>Refine corners on the GPU</b> and <b>Polish on the GPU</b> only matter with about 16 or more tags in view.</p>
 <p>The biggest improvement is usually in the camera, not the detector: click the camera and turn <b>Auto Exposure</b> off, then lower the exposure until the image is dark and sharp, with the tags clearly black and white. That helps both speed and accuracy. Use the camera's maximum frame rate at the resolution you calibrated.</p>
 <p>If poses are poor only in some places on the field, suspect the tag size or field layout (the detector has a <b>Field layout</b> picker) before tuning.</p>
 <h2 id="using-the-results">Using the results</h2>

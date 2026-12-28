@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Trash2, Radio, Play, Square, Code, AlertTriangle, Circle } from 'lucide-react';
 import type { PipelineNode } from './model';
 import type { WsSource, WsSink, CameraMode, ApriltagAdvancedSettings, ObjectTracking } from '../types';
-import { REFINE_EDGES_MODES, APRILTAG_FAMILIES, DEFAULT_APRILTAG_ADVANCED } from '../types';
+import { APRILTAG_FAMILIES, DEFAULT_APRILTAG_ADVANCED } from '../types';
 import { api } from '../services/ApiService';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 import { CameraControlsPanel } from '../components/CameraControlsPanel';
@@ -18,7 +18,7 @@ import { useSinkActions } from '../hooks/useSinkActions';
 import { useRecordSegments } from '../hooks/useRecordSegments';
 import { RecordingSegmentRow } from '../components/RecordingSegmentRow';
 import { StreamView } from '../components/StreamView';
-import { VulkanDetectionOptions } from './VulkanDetectionOptions';
+import { VulkanDetectionOptions, VulkanAdvancedOptions } from './VulkanDetectionOptions';
 
 // LumenCore/FrameFormat.h's declaration order - see CameraMode's own comment in types/index.ts.
 const PIXEL_FORMAT_NAMES = ['BGR24', 'RGB24', 'GRAY8', 'NV12', 'YUYV', 'MJPEG', 'Y10', 'Y16', 'Y10P', 'Y10BPACK'];
@@ -48,11 +48,11 @@ export const Inspector: React.FC<{
   const [quadDecimateSupported, setQuadDecimateSupported] = useState(true);
   const [refineEdgesValue, setRefineEdgesValue] = useState(true);
   const [refineModeValue, setRefineModeValue] = useState(1);
-  const [refineModeSupported, setRefineModeSupported] = useState(false);
   const [detectionThresholds, setDetectionThresholds] = useState<{ confThreshold: number; nmsThreshold: number } | null>(null);
   const [tracking, setTracking] = useState<ObjectTracking | null>(null);
   const [advanced, setAdvanced] = useState<ApriltagAdvancedSettings>(DEFAULT_APRILTAG_ADVANCED);
   const [gpuDevices, setGpuDevices] = useState<string[]>([]);
+  const [gpuDeviceIds, setGpuDeviceIds] = useState<string[]>([]);
   const [gpuDeviceName, setGpuDeviceName] = useState('');
   const [ingestMode, setIngestMode] = useState('');
   const [hasCalibration, setHasCalibration] = useState(true);
@@ -115,6 +115,9 @@ export const Inspector: React.FC<{
   };
 
   const isApriltagSink = sink != null && node.data.typeName === 'ApriltagSink';
+  // a remembered identity wins over the index; -2: that GPU is not in the list
+  const identityIndex = gpuDeviceIds.indexOf(advanced.gpuDeviceId);
+  const selectedGpu = advanced.gpuDeviceId === '' ? advanced.gpuDevice : identityIndex >= 0 ? identityIndex : -2;
   const isObjectDetectionSink = sink != null && node.data.typeName === 'ObjectDetectionSink';
   const [detectionBackendName, setDetectionBackendName] = useState<string | null>(null);
 
@@ -150,7 +153,6 @@ export const Inspector: React.FC<{
         setQuadDecimateSupported(tuning.quadDecimateSupported);
         setRefineEdgesValue(tuning.refineEdges);
         setRefineModeValue(tuning.refineMode);
-        setRefineModeSupported(tuning.refineModeSupported);
         setAdvanced(tuning.advanced);
         setQuadSigmaSupported(tuning.quadSigmaSupported);
         setGpuDeviceName(tuning.gpuDeviceName);
@@ -158,6 +160,9 @@ export const Inspector: React.FC<{
         setHasCalibration(tuning.hasCalibration);
       })
       .catch(() => { if (!cancelled) onToast('Failed to load detector tuning', 'error'); });
+    api.getApriltagGpuDeviceIds()
+      .then(ids => { if (!cancelled) setGpuDeviceIds(ids); })
+      .catch(() => { if (!cancelled) setGpuDeviceIds([]); });
     api.getApriltagGpuDevices()
       .then(devices => { if (!cancelled) setGpuDevices(devices); })
       .catch(() => { /* no device list: the picker keeps only Automatic */ });
@@ -175,7 +180,6 @@ export const Inspector: React.FC<{
       setSinkBackend(backend);
       const actual = await api.getApriltagTuning(sink.Id);
       setRefineModeValue(actual.refineMode);
-      setRefineModeSupported(actual.refineModeSupported);
       setAdvanced(actual.advanced);
       setQuadSigmaSupported(actual.quadSigmaSupported);
       setGpuDeviceName(actual.gpuDeviceName);
@@ -205,7 +209,6 @@ export const Inspector: React.FC<{
       setQuadDecimateValue(actual.quadDecimate);
       setRefineEdgesValue(actual.refineEdges);
       setRefineModeValue(actual.refineMode);
-      setRefineModeSupported(actual.refineModeSupported);
       onToast('Tuning applied', 'success');
     } catch {
       onToast('Failed to apply tuning', 'error');
@@ -404,12 +407,17 @@ export const Inspector: React.FC<{
             {isApriltagSink && sinkBackend === 1 && (
               <div>
                 <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">GPU device</label>
-                <select value={advanced.gpuDevice} onChange={e => setAdvanced({ ...advanced, gpuDevice: parseInt(e.target.value) })}
-                  title="Applied with Apply tuning; the detector restarts on the chosen device. An index that no longer exists falls back to the CPU backend."
+                <select value={selectedGpu}
+                  onChange={e => {
+                    const index = parseInt(e.target.value);
+                    setAdvanced({ ...advanced, gpuDevice: index, gpuDeviceId: index >= 0 ? gpuDeviceIds[index] ?? '' : '' });
+                  }}
+                  title="Applied with Apply tuning; the detector restarts on the chosen GPU, which is remembered by its identity. A GPU that is no longer there falls back to the CPU backend."
                   className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white">
                   <option value={-1}>Automatic (best available)</option>
                   {gpuDevices.map((name, index) => <option key={index} value={index}>{index}: {name}</option>)}
-                  {advanced.gpuDevice >= gpuDevices.length && <option value={advanced.gpuDevice}>{advanced.gpuDevice}: not available</option>}
+                  {selectedGpu === -2 && <option value={-2}>The chosen GPU is not available</option>}
+                  {selectedGpu >= gpuDevices.length && <option value={selectedGpu}>{selectedGpu}: not available</option>}
                 </select>
                 {gpuDeviceName && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Running on {gpuDeviceName}{ingestMode && ` · frames: ${ingestMode === 'host-import' ? 'read in place' : 'uploaded'}`}</p>}
               </div>
@@ -417,35 +425,7 @@ export const Inspector: React.FC<{
 
             {isApriltagSink && sinkBackend === 1 && <VulkanDetectionOptions value={advanced} onChange={setAdvanced} />}
 
-            {isApriltagSink && sinkBackend === 1 && (
-              <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Refine margin cutoff</label>
-                <input type="number" min={0} step={1} value={advanced.probeMargin} disabled={!refineEdgesValue}
-                  title="Quads whose decision margin before edge refinement is below this many grey levels skip refinement, which saves CPU time on frames full of non-tag shapes. 0 refines every quad."
-                  onChange={e => setAdvanced({ ...advanced, probeMargin: Math.max(0, parseFloat(e.target.value) || 0) })}
-                  className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-              </div>
-            )}
-
-            {isApriltagSink && sinkBackend === 1 && (
-              <div className="space-y-2">
-                {([
-                  ['minWhiteBlackDiff', 'Edge contrast (grey levels, 0 = default)', 'How much two neighbouring pixels must differ to count as an edge. Raising it drops faint edges before the quad fit.'],
-                  ['minClusterPixels', 'Smallest blob (pixels, 0 = default)', 'A connected group of edge pixels needs at least this many pixels to be fitted as a quad. Raising it drops clutter, which is what makes the CPU quad fit slow.'],
-                  ['minTagPixels', 'Smallest tag side (pixels, 0 = off)', 'The smallest tag side, in full-resolution pixels, you need to detect; it raises the blob minimum to match.'],
-                ] as const).map(([key, label, hint]) => (
-                  <div key={key}>
-                    <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</label>
-                    <input type="number" min={0} step={1} value={advanced[key]} title={hint}
-                      onChange={e => setAdvanced({ ...advanced, [key]: Math.max(0, parseInt(e.target.value) || 0) })}
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Threads maps to libapriltag nthreads / vkapriltag cpu_threads; Vulkan decimation is integer-only
-                and must divide the frame size; the refine method is chosen on Vulkan only (the CPU backend always runs upstream's). */}
+            {/* Threads maps to libapriltag nthreads / vkapriltag CpuThreads; Vulkan decimation is integer-only and must divide the frame size. */}
             {isApriltagSink && (
               <div className="space-y-2">
                 <div>
@@ -463,61 +443,18 @@ export const Inspector: React.FC<{
                       className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
                   </div>
                 )}
-                <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300"
-                  title="Gradient-based corner refinement - more accurate corners/pose, costs some CPU. Recommended when decimating.">
-                  <input type="checkbox" checked={refineEdgesValue} onChange={e => setRefineEdgesValue(e.target.checked)} />
-                  Refine edges
-                </label>
-                <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Refine edges method</label>
-                  <select value={refineModeValue} disabled={!refineEdgesValue || !refineModeSupported}
-                    title="The refine method is fixed: the Vulkan backend uses the profile fit, the CPU backend upstream's."
-                    onChange={e => setRefineModeValue(parseInt(e.target.value))}
-                    className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white disabled:opacity-50">
-                    {REFINE_EDGES_MODES.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                  </select>
-                </div>
                 <FieldLayoutPicker resetKey={node.id} onToast={onToast}
                   warning={hasCalibration ? undefined : 'This detector has no calibration for its camera at the current resolution, so it can give no pose and the layout has no effect yet. Calibrate the camera on the Calibration tab, then connect or reconnect this detector to it.'}
                   loadTagCount={() => api.getSinkFieldLayoutTagCount(sink!.Id)}
                   applyBundled={layout => api.setSinkBundledFieldLayout(sink!.Id, layout)}
                   applyUpload={json => api.uploadSinkFieldLayout(sink!.Id, json)} />
                 <div className="space-y-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                  <div>
-                    <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Tag family</label>
-                    <select value={advanced.family} onChange={e => setAdvanced({ ...advanced, family: parseInt(e.target.value) })}
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white">
-                      {APRILTAG_FAMILIES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="text-xs text-gray-500 dark:text-gray-400"
-                      title={quadSigmaSupported ? 'Gaussian blur before the quad search; helps with noisy images, 0 = none.' : 'The Vulkan backend has no blur stage.'}>
-                      Blur (sigma)
-                      <input type="number" min={0} step={0.1} value={advanced.quadSigma} disabled={!quadSigmaSupported}
-                        onChange={e => setAdvanced({ ...advanced, quadSigma: Math.max(0, parseFloat(e.target.value) || 0) })}
-                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white disabled:opacity-50" />
-                    </label>
-                    <label className="text-xs text-gray-500 dark:text-gray-400" title="How many corrupted bits a tag may have and still be read. More finds more tags, and more false ones.">
-                      Max hamming
-                      <select value={advanced.maxHamming} onChange={e => setAdvanced({ ...advanced, maxHamming: parseInt(e.target.value) })}
-                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white">
-                        {[0, 1, 2].map(bits => <option key={bits} value={bits}>{bits} bit{bits === 1 ? '' : 's'}</option>)}
-                      </select>
-                    </label>
-                    <label className="text-xs text-gray-500 dark:text-gray-400" title="Detections with a lower decision margin are dropped. 0 keeps everything; a clean tag scores well over 50.">
-                      Decision margin
-                      <input type="number" min={0} step={1} value={advanced.decisionMargin}
-                        onChange={e => setAdvanced({ ...advanced, decisionMargin: Math.max(0, parseFloat(e.target.value) || 0) })}
-                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-                    </label>
-                    <label className="text-xs text-gray-500 dark:text-gray-400" title="Steps of the per-tag pose refinement. More is slower and rarely changes the answer.">
-                      Pose iterations
-                      <input type="number" min={1} max={500} step={1} value={advanced.poseIterations}
-                        onChange={e => setAdvanced({ ...advanced, poseIterations: Math.min(500, Math.max(1, parseInt(e.target.value) || 50)) })}
-                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
-                    </label>
-                  </div>
+                  <label className="block text-xs text-gray-500 dark:text-gray-400" title="Detections with a lower decision margin are dropped. 0 keeps everything; a clean tag scores well over 50.">
+                    Decision margin
+                    <input type="number" min={0} step={1} value={advanced.decisionMargin}
+                      onChange={e => setAdvanced({ ...advanced, decisionMargin: Math.max(0, parseFloat(e.target.value) || 0) })}
+                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
+                  </label>
                   <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300" title="Solve one robot-relative pose from every visible tag with a known field position (needs a field layout and a calibration).">
                     <input type="checkbox" checked={advanced.multiTag} onChange={e => setAdvanced({ ...advanced, multiTag: e.target.checked })} />
                     Multi-tag pose
@@ -527,6 +464,41 @@ export const Inspector: React.FC<{
                     Single-tag poses
                   </label>
                 </div>
+                <details className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <summary className="text-xs text-gray-700 dark:text-gray-300 cursor-pointer">Advanced</summary>
+                  <div className="space-y-2 pt-2">
+                    <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300"
+                      title="Gradient-based corner refinement - more accurate corners and poses, costs some CPU. Recommended when decimating.">
+                      <input type="checkbox" checked={refineEdgesValue} onChange={e => setRefineEdgesValue(e.target.checked)} />
+                      Refine edges
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-xs text-gray-500 dark:text-gray-400" title="How many corrupted bits a tag may have and still be read. More finds more tags, and more false ones.">
+                        Max hamming
+                        <select value={advanced.maxHamming} onChange={e => setAdvanced({ ...advanced, maxHamming: parseInt(e.target.value) })}
+                          className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white">
+                          {[0, 1, 2].map(bits => <option key={bits} value={bits}>{bits} bit{bits === 1 ? '' : 's'}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-xs text-gray-500 dark:text-gray-400" title="FRC fields use 36h11.">
+                        Tag family
+                        <select value={advanced.family} onChange={e => setAdvanced({ ...advanced, family: parseInt(e.target.value) })}
+                          className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white">
+                          {APRILTAG_FAMILIES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    {quadSigmaSupported && (
+                      <label className="block text-xs text-gray-500 dark:text-gray-400" title="Gaussian blur before the quad search; helps with noisy images, 0 = none.">
+                        Blur (sigma)
+                        <input type="number" min={0} step={0.1} value={advanced.quadSigma}
+                          onChange={e => setAdvanced({ ...advanced, quadSigma: Math.max(0, parseFloat(e.target.value) || 0) })}
+                          className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white" />
+                      </label>
+                    )}
+                    {sinkBackend === 1 && <VulkanAdvancedOptions value={advanced} onChange={setAdvanced} refineEdges={refineEdgesValue} />}
+                  </div>
+                </details>
                 <button onClick={applyTuning} disabled={applyingTuning}
                   className="w-full px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 disabled:opacity-50">Apply Tuning</button>
               </div>

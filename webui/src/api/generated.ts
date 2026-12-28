@@ -99,6 +99,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/apriltagSink/gpuDevices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApriltagSinkController_GetGpuDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apriltagSink/gpuDeviceIds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApriltagSinkController_GetGpuDeviceIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apriltagSink/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ApriltagSinkController_SetCalibration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/apriltagSink/fieldLayout": {
         parameters: {
             query?: never;
@@ -237,6 +285,22 @@ export interface paths {
         get: operations["CalibrationController_GetSession"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calibration/{id}/previewFallback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CalibrationController_PreviewFallback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -707,6 +771,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cameraSource/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CameraSourceController_Split"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capabilities/features": {
         parameters: {
             query?: never;
@@ -769,6 +849,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["DepthFusionSinkController_AttachDepthSource"];
+        trace?: never;
+    };
+    "/depthFusionSink/{id}/detachDepthSource": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["DepthFusionSinkController_DetachDepthSource"];
         trace?: never;
     };
     "/device/cpuUsage": {
@@ -899,6 +995,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/graphProfile/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GraphProfileController_Active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/graphProfile/saveCurrentAs": {
         parameters: {
             query?: never;
@@ -990,6 +1102,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/log/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LogController_Usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["LogController_Clear"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1283,6 +1427,22 @@ export interface paths {
         patch: operations["ObjectDetectionSinkController_SetThresholds"];
         trace?: never;
     };
+    "/objectDetectionSink/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ObjectDetectionSinkController_GetTracking"];
+        put: operations["ObjectDetectionSinkController_SetTracking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/objectDetectionSink/backend": {
         parameters: {
             query?: never;
@@ -1313,150 +1473,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/apriltag": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PipelineProfileController_CreateApriltagProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/objectDetection": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PipelineProfileController_CreateObjectDetectionProfile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/cameraOverrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["PipelineProfileController_SetCameraOverrides"];
-        trace?: never;
-    };
-    "/source/profiles/fieldLayout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PipelineProfileController_SetProfileFieldLayout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/fieldLayoutBundled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PipelineProfileController_SetProfileBundledFieldLayout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/fieldLayoutTagCount": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PipelineProfileController_GetProfileFieldLayoutTagCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PipelineProfileController_GetProfiles"];
-        put?: never;
-        post?: never;
-        delete: operations["PipelineProfileController_DeleteProfile"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PipelineProfileController_GetActiveProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/source/profiles/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["PipelineProfileController_Activate"];
         trace?: never;
     };
     "/device/restart": {
@@ -1523,6 +1539,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ProfileController_GetAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ProfileController_Reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recordSink/create": {
         parameters: {
             query?: never;
@@ -1581,6 +1629,22 @@ export interface paths {
         get: operations["RecordSinkController_IsAnyRecording"];
         put?: never;
         post: operations["RecordSinkController_SetAllRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recordSink/node": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecordSinkController_IsNodeRecording"];
+        put?: never;
+        post: operations["RecordSinkController_SetNodeRecording"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1795,22 +1859,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sink/driverMode": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SinkController_GetDriverMode"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["SinkController_SetDriverMode"];
-        trace?: never;
-    };
     "/snapshot/list": {
         parameters: {
             query?: never;
@@ -1868,7 +1916,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["SnapshotController_Take"];
+        post: operations["SnapshotController_TakeNode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2263,6 +2311,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        VulkanDetectorOptions: {
+            HullQuad?: boolean;
+            Polish?: boolean;
+            SmallTagRescue?: boolean;
+            Mode?: number;
+            PipelineDepth?: number;
+            TrackingAsync?: boolean;
+            Levels?: string;
+            GpuRefine?: boolean;
+            GpuPolish?: boolean;
+            CpuThreshold?: boolean;
+            GpuDeviceId?: string;
+        };
         ApriltagTuningDto: {
             Threads: number;
             QuadDecimate: number;
@@ -2275,9 +2336,27 @@ export interface components {
             QuadSigmaSupported: boolean;
             MaxHamming: number;
             DecisionMargin: number;
-            PoseIterations: number;
             MultiTag: boolean;
             SingleTagPose: boolean;
+            GpuDevice: number;
+            GpuDeviceName?: string;
+            ProbeMargin: number;
+            IngestMode?: string;
+            HasCalibration: boolean;
+            MinWhiteBlackDiff: number;
+            MinClusterPixels: number;
+            MinTagPixels: number;
+            HullQuad: boolean;
+            Polish: boolean;
+            SmallTagRescue: boolean;
+            Mode: number;
+            PipelineDepth: number;
+            TrackingAsync: boolean;
+            Levels?: string;
+            GpuRefine: boolean;
+            GpuPolish: boolean;
+            CpuThreshold: boolean;
+            GpuDeviceId?: string;
         };
         FieldLayoutInfo: {
             Id?: string;
@@ -2348,15 +2427,18 @@ export interface components {
             name?: string;
             path?: string;
         };
-        ApriltagAdvancedTuning: {
-            Family?: number;
-            QuadSigma?: number;
-            MaxHamming?: number;
-            DecisionMargin?: number;
-            PoseIterations?: number;
-            MultiTag?: boolean;
-            SingleTagPose?: boolean;
-            IsDefault: boolean;
+        CameraModeDto: {
+            Width: number;
+            Height: number;
+            Fps: number;
+            PixelFormat: number;
+            IsNative: boolean;
+        };
+        CropRegionDto: {
+            X: number;
+            Y: number;
+            Width: number;
+            Height: number;
         };
         FrameTransformDto: {
             Rotation: number;
@@ -2368,40 +2450,16 @@ export interface components {
             CropHeight: number;
             IsIdentity: boolean;
         };
-        CameraOverrides: {
-            ControlValues?: number[];
-            Transform?: components["schemas"]["FrameTransformDto"];
-            FpsLimit?: number;
-        };
-        PipelineProfile: {
-            Index: number;
-            Name?: string;
-            Kind: number;
-            TagSize?: number;
-            Backend?: number;
-            FrameWidth: number;
-            FrameHeight: number;
-            Threads?: number;
-            QuadDecimate?: number;
-            RefineEdges?: boolean;
-            RefineMode?: number;
-            Advanced?: components["schemas"]["ApriltagAdvancedTuning"];
-            FieldLayoutPath?: string;
-            DriverMode: boolean;
-            ModelId?: number;
-            ConfThreshold?: number;
-            NmsThreshold?: number;
-            CameraOverrides?: components["schemas"]["CameraOverrides"];
-        };
         Source: {
             CameraHardwareInfo?: components["schemas"]["CameraHardwareInfo"];
             Fps?: number;
             FilePath?: string;
-            Profiles?: components["schemas"]["PipelineProfile"][];
-            ActiveProfileIndex: number;
-            ActiveDetectionSinkId?: number;
             FpsLimit?: number;
             ControlValues?: number[];
+            Mode?: components["schemas"]["CameraModeDto"];
+            CropParentId?: number;
+            CropRegion?: components["schemas"]["CropRegionDto"];
+            CropLayout?: string;
             Transform?: components["schemas"]["FrameTransformDto"];
             Type: number;
             Id: number;
@@ -2410,13 +2468,6 @@ export interface components {
         CameraHardwareInfoDto: {
             Name?: string;
             Path?: string;
-        };
-        CameraModeDto: {
-            Width: number;
-            Height: number;
-            Fps: number;
-            PixelFormat: number;
-            IsNative: boolean;
         };
         CalibrationStatusDto: {
             HasCalibration: boolean;
@@ -2496,9 +2547,16 @@ export interface components {
             RootTable?: string;
             ClientIdentity?: string;
         };
+        LogSettings: {
+            MaxFileMb: number;
+            FilesKept: number;
+            ServerBudgetMb: number;
+            KeepDays: number;
+        };
         DeviceSettingsData: {
             Led?: components["schemas"]["LedSettings"];
             NetworkTables?: components["schemas"]["NetworkTablesSettings"];
+            Logs?: components["schemas"]["LogSettings"];
         };
         TimeSpan: {
             Ticks: number;
@@ -2541,6 +2599,13 @@ export interface components {
             Source?: string;
             Message?: string;
         };
+        LogUsage: {
+            CoreBytes: number;
+            DatabaseBytes: number;
+            ServerBytes: number;
+            TotalBytes: number;
+            Files: number;
+        };
         Model: {
             Id: number;
             Name?: string;
@@ -2574,6 +2639,7 @@ export interface components {
             Hostname?: string;
             Connections?: components["schemas"]["NetworkConnectionInfo"][];
             Pending?: components["schemas"]["PendingNetworkChange"];
+            Mechanism?: string;
         };
         NetworkTablesStatusDto: {
             Connected: boolean;
@@ -2587,6 +2653,29 @@ export interface components {
             NmsThreshold: number;
             ModelId?: number;
         };
+        ObjectTrackingDto: {
+            Enabled: boolean;
+            MinIoU: number;
+            MinHits: number;
+            MaxAgeMs: number;
+            ClassAware: boolean;
+        };
+        StageStatDto: {
+            Stage?: string;
+            Count: number;
+            MeanMs: number;
+            P50Ms: number;
+            P95Ms: number;
+            MaxMs: number;
+            LastMs: number;
+        };
+        NodeProfileDto: {
+            Id: number;
+            Name?: string;
+            Kind?: string;
+            Type?: string;
+            Stages?: components["schemas"]["StageStatDto"][];
+        };
         RecordSegmentDto: {
             FileName?: string;
             SizeBytes: number;
@@ -2597,6 +2686,31 @@ export interface components {
             Groups?: string[];
             BackupPath?: string;
         };
+        ApriltagAdvancedTuning: {
+            Family?: number;
+            QuadSigma?: number;
+            MaxHamming?: number;
+            DecisionMargin?: number;
+            MultiTag?: boolean;
+            SingleTagPose?: boolean;
+            GpuDevice?: number;
+            ProbeMargin?: number;
+            MinWhiteBlackDiff?: number;
+            MinClusterPixels?: number;
+            MinTagPixels?: number;
+            HullQuad?: boolean;
+            Polish?: boolean;
+            SmallTagRescue?: boolean;
+            Mode?: number;
+            PipelineDepth?: number;
+            TrackingAsync?: boolean;
+            Levels?: string;
+            GpuRefine?: boolean;
+            GpuPolish?: boolean;
+            CpuThreshold?: boolean;
+            GpuDeviceId?: string;
+            IsDefault: boolean;
+        };
         Sink: {
             Type: number;
             Id: number;
@@ -2604,6 +2718,14 @@ export interface components {
             Source?: components["schemas"]["Source"];
             Source2?: components["schemas"]["Source"];
             DepthSourceId?: number;
+            StereoDepthBackend?: number;
+            StereoDepthCalibration?: components["schemas"]["StereoCalibrationResultDto"];
+            StereoDepthMinMeters?: number;
+            StereoDepthMaxMeters?: number;
+            StereoDepthMaxSkewUs?: number;
+            StereoDepthFrameOutput?: number;
+            StereoDepthSgbmTilesX?: number;
+            StereoDepthSgbmTilesY?: number;
             RecordDstFolder?: string;
             RecordEncoderName?: string;
             RecordBitrateKbps?: number;
@@ -2624,6 +2746,7 @@ export interface components {
             ObjectDetectionModelId?: number;
             ObjectDetectionConfThreshold?: number;
             ObjectDetectionNmsThreshold?: number;
+            ObjectTracking?: components["schemas"]["ObjectTrackingDto"];
         };
         SnapshotEntry: {
             Camera?: string;
@@ -2723,9 +2846,14 @@ export interface operations {
                 quadSigma?: number;
                 maxHamming?: number;
                 decisionMargin?: number;
-                poseIterations?: number;
                 multiTag?: boolean;
                 singleTagPose?: boolean;
+                gpuDevice?: number;
+                probeMargin?: number;
+                minWhiteBlackDiff?: number;
+                minClusterPixels?: number;
+                minTagPixels?: number;
+                vulkan?: components["schemas"]["VulkanDetectorOptions"];
             };
             header?: never;
             path?: never;
@@ -2779,9 +2907,14 @@ export interface operations {
                 quadSigma?: number;
                 maxHamming?: number;
                 decisionMargin?: number;
-                poseIterations?: number;
                 multiTag?: boolean;
                 singleTagPose?: boolean;
+                gpuDevice?: number;
+                probeMargin?: number;
+                minWhiteBlackDiff?: number;
+                minClusterPixels?: number;
+                minTagPixels?: number;
+                vulkan?: components["schemas"]["VulkanDetectorOptions"];
             };
             header?: never;
             path?: never;
@@ -2839,6 +2972,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApriltagTuningDto"];
                 };
+            };
+        };
+    };
+    ApriltagSinkController_GetGpuDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    ApriltagSinkController_GetGpuDeviceIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    ApriltagSinkController_SetCalibration: {
+        parameters: {
+            query: {
+                sinkId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3048,6 +3241,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalibrationSessionDto"];
+                };
+            };
+        };
+    };
+    CalibrationController_PreviewFallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
                 };
             };
         };
@@ -3692,6 +3907,7 @@ export interface operations {
                 y: number;
                 width: number;
                 height: number;
+                name?: string;
             };
             header?: never;
             path: {
@@ -3708,6 +3924,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": number;
+                };
+            };
+        };
+    };
+    CameraSourceController_Split: {
+        parameters: {
+            query?: {
+                layout?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number[];
                 };
             };
         };
@@ -3779,6 +4019,26 @@ export interface operations {
             query: {
                 stereoDepthSinkId: number;
             };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DepthFusionSinkController_DetachDepthSource: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: number;
@@ -3976,6 +4236,26 @@ export interface operations {
             };
         };
     };
+    GraphProfileController_Active: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     GraphProfileController_SaveCurrentAs: {
         parameters: {
             query?: {
@@ -4100,6 +4380,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogEntry"][];
+                };
+            };
+        };
+    };
+    LogController_Usage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogUsage"];
+                };
+            };
+        };
+    };
+    LogController_Clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
                 };
             };
         };
@@ -4510,6 +4830,53 @@ export interface operations {
             };
         };
     };
+    ObjectDetectionSinkController_GetTracking: {
+        parameters: {
+            query: {
+                sinkId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectTrackingDto"];
+                };
+            };
+        };
+    };
+    ObjectDetectionSinkController_SetTracking: {
+        parameters: {
+            query: {
+                sinkId: number;
+                enabled: boolean;
+                minIoU?: number;
+                minHits?: number;
+                maxAgeMs?: number;
+                classAware?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ObjectDetectionSinkController_GetBackend: {
         parameters: {
             query: {
@@ -4535,249 +4902,6 @@ export interface operations {
     OpenApiController_GetOpenApiDocument: {
         parameters: {
             query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PipelineProfileController_CreateApriltagProfile: {
-        parameters: {
-            query: {
-                sourceId: number;
-                name?: string;
-                tagSize: number;
-                backend?: number;
-                frameWidth?: number;
-                frameHeight?: number;
-                driverMode?: boolean;
-                nthreads?: number;
-                quadDecimate?: number;
-                refineEdges?: boolean;
-                refineMode?: number;
-                family?: number;
-                quadSigma?: number;
-                maxHamming?: number;
-                decisionMargin?: number;
-                poseIterations?: number;
-                multiTag?: boolean;
-                singleTagPose?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_CreateObjectDetectionProfile: {
-        parameters: {
-            query: {
-                sourceId: number;
-                name?: string;
-                modelId: number;
-                confThreshold?: number;
-                nmsThreshold?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_SetCameraOverrides: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-                enabled: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PipelineProfileController_SetProfileFieldLayout: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_SetProfileBundledFieldLayout: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-                layout?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_GetProfileFieldLayoutTagCount: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_GetProfiles: {
-        parameters: {
-            query: {
-                sourceId: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PipelineProfile"][];
-                };
-            };
-        };
-    };
-    PipelineProfileController_DeleteProfile: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PipelineProfileController_GetActiveProfile: {
-        parameters: {
-            query: {
-                sourceId: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": number;
-                };
-            };
-        };
-    };
-    PipelineProfileController_Activate: {
-        parameters: {
-            query: {
-                sourceId: number;
-                index: number;
-            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4864,6 +4988,44 @@ export interface operations {
                 content: {
                     "application/json": number;
                 };
+            };
+        };
+    };
+    ProfileController_GetAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeProfileDto"][];
+                };
+            };
+        };
+    };
+    ProfileController_Reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5003,6 +5165,49 @@ export interface operations {
                 content: {
                     "application/json": number;
                 };
+            };
+        };
+    };
+    RecordSinkController_IsNodeRecording: {
+        parameters: {
+            query: {
+                NodeID: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": boolean;
+                };
+            };
+        };
+    };
+    RecordSinkController_SetNodeRecording: {
+        parameters: {
+            query: {
+                NodeID: number;
+                enabled: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5279,49 +5484,6 @@ export interface operations {
             };
         };
     };
-    SinkController_GetDriverMode: {
-        parameters: {
-            query: {
-                SinkID: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": boolean;
-                };
-            };
-        };
-    };
-    SinkController_SetDriverMode: {
-        parameters: {
-            query: {
-                SinkID: number;
-                Enabled: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     SnapshotController_List: {
         parameters: {
             query?: never;
@@ -5384,11 +5546,10 @@ export interface operations {
             };
         };
     };
-    SnapshotController_Take: {
+    SnapshotController_TakeNode: {
         parameters: {
             query: {
-                SourceID: number;
-                Kind?: string;
+                NodeID: number;
             };
             header?: never;
             path?: never;
@@ -5587,6 +5748,8 @@ export interface operations {
                 maxDepthMeters: number;
                 maxSkewUs: number;
                 frameOutput: number;
+                sgbmTilesX?: number;
+                sgbmTilesY?: number;
             };
             header?: never;
             path?: never;
@@ -5842,6 +6005,7 @@ export interface operations {
         parameters: {
             query: {
                 sinkId: number;
+                peer?: string;
             };
             header?: never;
             path?: never;
@@ -5862,6 +6026,7 @@ export interface operations {
         parameters: {
             query: {
                 sinkId: number;
+                peer?: string;
             };
             header?: never;
             path?: never;
@@ -5884,6 +6049,7 @@ export interface operations {
                 sinkId: number;
                 candidate?: string;
                 mid?: string;
+                peer?: string;
             };
             header?: never;
             path?: never;
