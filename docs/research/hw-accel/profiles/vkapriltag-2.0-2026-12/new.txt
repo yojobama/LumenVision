@@ -1,0 +1,113 @@
+cpu-dec1         single           20 cases  detected 100.0%  position cm median   0.08 p95    0.52  rotation deg median  0.14 p95   2.89  flipped  0.0%
+cpu-dec1         multi            18 cases  detected 100.0%  position cm median   0.11 p95    0.98  rotation deg median  0.23 p95   3.04  flipped  0.0%
+cpu-dec1         multitag-solve    9 cases  detected 100.0%  position cm median   0.20 p95    7.02  rotation deg median  0.08 p95   0.94  flipped  0.0%
+cpu-dec1         blur-noise        6 cases  detected 100.0%  position cm median   0.35 p95    0.84  rotation deg median  1.01 p95   5.21  flipped  0.0%
+cpu-dec1         covered-corner    4 cases  detected   0.0%
+cpu-dec1         far               6 cases  detected 100.0%  position cm median   2.97 p95    5.35  rotation deg median  2.14 p95  11.39  flipped  0.0%
+cpu-dec1         covered-border    4 cases  detected   0.0%
+cpu-dec1         single distance 1      4 cases  detected 100.0%  position cm median   0.01 p95    0.02  rotation deg median  0.02 p95   0.05  flipped  0.0%
+cpu-dec1         single distance 2      4 cases  detected 100.0%  position cm median   0.03 p95    0.06  rotation deg median  0.10 p95   0.13  flipped  0.0%
+cpu-dec1         single distance 3      4 cases  detected 100.0%  position cm median   0.10 p95    0.22  rotation deg median  0.32 p95   2.45  flipped  0.0%
+cpu-dec1         single distance 4      4 cases  detected 100.0%  position cm median   0.19 p95    0.45  rotation deg median  0.28 p95   3.72  flipped  0.0%
+cpu-dec1         single distance 5      4 cases  detected 100.0%  position cm median   0.30 p95    1.16  rotation deg median  0.62 p95   2.28  flipped  0.0%
+cpu-dec1         single angle 0      5 cases  detected 100.0%  position cm median   0.11 p95    0.43  rotation deg median  2.53 p95   4.02  flipped  0.0%
+cpu-dec1         single angle 20     5 cases  detected 100.0%  position cm median   0.03 p95    1.06  rotation deg median  0.14 p95   0.76  flipped  0.0%
+cpu-dec1         single angle 40     5 cases  detected 100.0%  position cm median   0.09 p95    0.33  rotation deg median  0.14 p95   0.28  flipped  0.0%
+cpu-dec1         single angle 60     5 cases  detected 100.0%  position cm median   0.06 p95    0.24  rotation deg median  0.09 p95   0.37  flipped  0.0%
+cpu-dec2         single           20 cases  detected 100.0%  position cm median   0.07 p95    0.51  rotation deg median  0.16 p95   2.88  flipped  0.0%
+cpu-dec2         multi            18 cases  detected 100.0%  position cm median   0.08 p95    0.88  rotation deg median  0.19 p95   3.20  flipped  0.0%
+cpu-dec2         multitag-solve    9 cases  detected 100.0%  position cm median   0.29 p95    6.21  rotation deg median  0.08 p95   0.84  flipped  0.0%
+cpu-dec2         blur-noise        6 cases  detected 100.0%  position cm median   0.39 p95    1.00  rotation deg median  0.84 p95   4.52  flipped  0.0%
+cpu-dec2         covered-corner    4 cases  detected   0.0%
+cpu-dec2         far               6 cases  detected  89.7%  position cm median   2.95 p95    5.49  rotation deg median  1.45 p95  11.01  flipped  0.0%
+cpu-dec2         covered-border    4 cases  detected   0.0%
+cpu-dec2         single distance 1      4 cases  detected 100.0%  position cm median   0.00 p95    0.01  rotation deg median  0.02 p95   0.03  flipped  0.0%
+cpu-dec2         single distance 2      4 cases  detected 100.0%  position cm median   0.04 p95    0.05  rotation deg median  0.10 p95   0.13  flipped  0.0%
+cpu-dec2         single distance 3      4 cases  detected 100.0%  position cm median   0.11 p95    0.26  rotation deg median  0.31 p95   2.45  flipped  0.0%
+cpu-dec2         single distance 4      4 cases  detected 100.0%  position cm median   0.25 p95    0.45  rotation deg median  0.32 p95   3.66  flipped  0.0%
+cpu-dec2         single distance 5      4 cases  detected 100.0%  position cm median   0.16 p95    1.12  rotation deg median  0.70 p95   2.31  flipped  0.0%
+cpu-dec2         single angle 0      5 cases  detected 100.0%  position cm median   0.05 p95    0.44  rotation deg median  2.58 p95   3.95  flipped  0.0%
+cpu-dec2         single angle 20     5 cases  detected 100.0%  position cm median   0.12 p95    1.05  rotation deg median  0.37 p95   0.72  flipped  0.0%
+cpu-dec2         single angle 40     5 cases  detected 100.0%  position cm median   0.05 p95    0.29  rotation deg median  0.12 p95   0.26  flipped  0.0%
+cpu-dec2         single angle 60     5 cases  detected 100.0%  position cm median   0.10 p95    0.24  rotation deg median  0.11 p95   0.55  flipped  0.0%
+vk-dec1          single           20 cases  detected 100.0%  position cm median   0.04 p95    0.56  rotation deg median  0.10 p95   1.77  flipped  0.0%
+vk-dec1          multi            18 cases  detected 100.0%  position cm median   0.08 p95    0.43  rotation deg median  0.19 p95   2.94  flipped  0.0%
+vk-dec1          multitag-solve    9 cases  detected 100.0%  position cm median   0.16 p95    2.05  rotation deg median  0.04 p95   0.28  flipped  0.0%
+vk-dec1          blur-noise        6 cases  detected 100.0%  position cm median   0.31 p95    0.73  rotation deg median  0.26 p95   5.00  flipped  0.0%
+vk-dec1          covered-corner    4 cases  detected   0.0%
+vk-dec1          far               6 cases  detected 100.0%  position cm median   1.76 p95    3.85  rotation deg median  2.34 p95  13.51  flipped  2.9%
+vk-dec1          covered-border    4 cases  detected   7.8%  position cm median   1.18 p95    1.18  rotation deg median 10.51 p95  10.51  flipped  0.0%
+vk-dec1          single distance 1      4 cases  detected 100.0%  position cm median   0.00 p95    0.01  rotation deg median  0.01 p95   0.11  flipped  0.0%
+vk-dec1          single distance 2      4 cases  detected 100.0%  position cm median   0.02 p95    0.03  rotation deg median  0.04 p95   0.09  flipped  0.0%
+vk-dec1          single distance 3      4 cases  detected 100.0%  position cm median   0.06 p95    0.20  rotation deg median  0.27 p95   0.72  flipped  0.0%
+vk-dec1          single distance 4      4 cases  detected 100.0%  position cm median   0.09 p95    0.41  rotation deg median  0.12 p95   3.67  flipped  0.0%
+vk-dec1          single distance 5      4 cases  detected 100.0%  position cm median   0.09 p95    2.01  rotation deg median  0.72 p95   1.58  flipped  0.0%
+vk-dec1          single angle 0      5 cases  detected 100.0%  position cm median   0.08 p95    0.39  rotation deg median  0.77 p95   3.68  flipped  0.0%
+vk-dec1          single angle 20     5 cases  detected 100.0%  position cm median   0.12 p95    1.92  rotation deg median  0.13 p95   1.41  flipped  0.0%
+vk-dec1          single angle 40     5 cases  detected 100.0%  position cm median   0.03 p95    0.06  rotation deg median  0.07 p95   0.10  flipped  0.0%
+vk-dec1          single angle 60     5 cases  detected 100.0%  position cm median   0.02 p95    0.08  rotation deg median  0.05 p95   0.18  flipped  0.0%
+vk-dec2          single           20 cases  detected  99.0%  position cm median   0.07 p95    0.34  rotation deg median  0.09 p95   2.99  flipped  0.0%
+vk-dec2          multi            18 cases  detected 100.0%  position cm median   0.09 p95    0.46  rotation deg median  0.08 p95   1.65  flipped  0.0%
+vk-dec2          multitag-solve    9 cases  detected 100.0%  position cm median   0.13 p95    2.15  rotation deg median  0.03 p95   0.30  flipped  0.0%
+vk-dec2          blur-noise        6 cases  detected 100.0%  position cm median   0.35 p95    0.85  rotation deg median  0.31 p95   4.00  flipped  0.0%
+vk-dec2          covered-corner    4 cases  detected   0.0%
+vk-dec2          far               6 cases  detected 100.0%  position cm median   1.92 p95    3.85  rotation deg median  2.40 p95  13.37  flipped  0.0%
+vk-dec2          covered-border    4 cases  detected   0.0%
+vk-dec2          single distance 1      4 cases  detected 100.0%  position cm median   0.00 p95    0.01  rotation deg median  0.01 p95   0.11  flipped  0.0%
+vk-dec2          single distance 2      4 cases  detected 100.0%  position cm median   0.02 p95    0.03  rotation deg median  0.04 p95   0.10  flipped  0.0%
+vk-dec2          single distance 3      4 cases  detected 100.0%  position cm median   0.09 p95    0.22  rotation deg median  0.29 p95   0.89  flipped  0.0%
+vk-dec2          single distance 4      4 cases  detected 100.0%  position cm median   0.13 p95    0.43  rotation deg median  0.09 p95   3.95  flipped  0.0%
+vk-dec2          single distance 5      4 cases  detected  95.0%  position cm median   0.21 p95    0.32  rotation deg median  0.21 p95   2.50  flipped  0.0%
+vk-dec2          single angle 0      5 cases  detected 100.0%  position cm median   0.11 p95    0.43  rotation deg median  0.96 p95   4.28  flipped  0.0%
+vk-dec2          single angle 20     5 cases  detected 100.0%  position cm median   0.07 p95    0.31  rotation deg median  0.07 p95   0.45  flipped  0.0%
+vk-dec2          single angle 40     5 cases  detected 100.0%  position cm median   0.04 p95    0.14  rotation deg median  0.05 p95   0.10  flipped  0.0%
+vk-dec2          single angle 60     5 cases  detected  96.0%  position cm median   0.06 p95    0.15  rotation deg median  0.06 p95   0.17  flipped  0.0%
+vk-polish        single           20 cases  detected 100.0%  position cm median   0.15 p95    0.93  rotation deg median  0.10 p95   3.04  flipped  0.0%
+vk-polish        multi            18 cases  detected 100.0%  position cm median   0.07 p95    0.80  rotation deg median  0.08 p95   2.35  flipped  0.0%
+vk-polish        multitag-solve    9 cases  detected 100.0%  position cm median   0.15 p95    1.54  rotation deg median  0.03 p95   0.20  flipped  0.0%
+vk-polish        blur-noise        6 cases  detected 100.0%  position cm median   0.27 p95    0.56  rotation deg median  0.41 p95   4.00  flipped  0.0%
+vk-polish        covered-corner    4 cases  detected   0.0%
+vk-polish        far               6 cases  detected 100.0%  position cm median   2.84 p95    4.78  rotation deg median  2.17 p95   4.41  flipped  0.0%
+vk-polish        covered-border    4 cases  detected  10.3%  position cm median   1.19 p95    1.19  rotation deg median 10.52 p95  10.52  flipped  0.0%
+vk-polish        single distance 1      4 cases  detected 100.0%  position cm median   0.01 p95    0.01  rotation deg median  0.01 p95   0.13  flipped  0.0%
+vk-polish        single distance 2      4 cases  detected 100.0%  position cm median   0.04 p95    0.10  rotation deg median  0.06 p95   0.08  flipped  0.0%
+vk-polish        single distance 3      4 cases  detected 100.0%  position cm median   0.15 p95    0.33  rotation deg median  0.33 p95   0.66  flipped  0.0%
+vk-polish        single distance 4      4 cases  detected 100.0%  position cm median   0.41 p95    0.84  rotation deg median  0.15 p95   2.43  flipped  0.0%
+vk-polish        single distance 5      4 cases  detected 100.0%  position cm median   0.53 p95    1.38  rotation deg median  0.47 p95   6.02  flipped  0.0%
+vk-polish        single angle 0      5 cases  detected 100.0%  position cm median   0.16 p95    1.40  rotation deg median  0.69 p95   6.12  flipped  0.0%
+vk-polish        single angle 20     5 cases  detected 100.0%  position cm median   0.34 p95    0.53  rotation deg median  0.06 p95   0.72  flipped  0.0%
+vk-polish        single angle 40     5 cases  detected 100.0%  position cm median   0.13 p95    0.46  rotation deg median  0.08 p95   0.17  flipped  0.0%
+vk-polish        single angle 60     5 cases  detected 100.0%  position cm median   0.01 p95    0.42  rotation deg median  0.03 p95   0.16  flipped  0.0%
+vk-hull          single           20 cases  detected 100.0%  position cm median   0.03 p95    0.56  rotation deg median  0.10 p95   1.76  flipped  0.0%
+vk-hull          multi            18 cases  detected 100.0%  position cm median   0.09 p95    0.44  rotation deg median  0.18 p95   2.78  flipped  0.0%
+vk-hull          multitag-solve    9 cases  detected 100.0%  position cm median   0.17 p95    2.05  rotation deg median  0.05 p95   0.28  flipped  0.0%
+vk-hull          blur-noise        6 cases  detected 100.0%  position cm median   0.29 p95    0.82  rotation deg median  0.34 p95   5.00  flipped  0.0%
+vk-hull          covered-corner    4 cases  detected   0.0%
+vk-hull          far               6 cases  detected 100.0%  position cm median   1.78 p95    3.89  rotation deg median  2.70 p95  13.51  flipped  2.8%
+vk-hull          covered-border    4 cases  detected  50.0%  position cm median   0.36 p95    0.46  rotation deg median  2.84 p95   4.77  flipped  0.0%
+vk-hull          single distance 1      4 cases  detected 100.0%  position cm median   0.00 p95    0.01  rotation deg median  0.01 p95   0.11  flipped  0.0%
+vk-hull          single distance 2      4 cases  detected 100.0%  position cm median   0.02 p95    0.03  rotation deg median  0.04 p95   0.09  flipped  0.0%
+vk-hull          single distance 3      4 cases  detected 100.0%  position cm median   0.03 p95    0.19  rotation deg median  0.27 p95   0.72  flipped  0.0%
+vk-hull          single distance 4      4 cases  detected 100.0%  position cm median   0.09 p95    0.41  rotation deg median  0.12 p95   3.67  flipped  0.0%
+vk-hull          single distance 5      4 cases  detected 100.0%  position cm median   0.10 p95    1.99  rotation deg median  0.86 p95   1.61  flipped  0.0%
+vk-hull          single angle 0      5 cases  detected 100.0%  position cm median   0.03 p95    0.39  rotation deg median  0.77 p95   3.74  flipped  0.0%
+vk-hull          single angle 20     5 cases  detected 100.0%  position cm median   0.12 p95    1.90  rotation deg median  0.13 p95   1.40  flipped  0.0%
+vk-hull          single angle 40     5 cases  detected 100.0%  position cm median   0.03 p95    0.06  rotation deg median  0.07 p95   0.10  flipped  0.0%
+vk-hull          single angle 60     5 cases  detected 100.0%  position cm median   0.02 p95    0.11  rotation deg median  0.05 p95   0.18  flipped  0.0%
+vk-rescue-dec2   single           20 cases  detected  99.2%  position cm median   0.07 p95    0.33  rotation deg median  0.09 p95   2.99  flipped  0.0%
+vk-rescue-dec2   multi            18 cases  detected 100.0%  position cm median   0.07 p95    0.47  rotation deg median  0.08 p95   1.16  flipped  0.0%
+vk-rescue-dec2   multitag-solve    9 cases  detected 100.0%  position cm median   0.13 p95    2.11  rotation deg median  0.04 p95   0.29  flipped  0.0%
+vk-rescue-dec2   blur-noise        6 cases  detected 100.0%  position cm median   0.32 p95    1.12  rotation deg median  0.35 p95   4.94  flipped  0.0%
+vk-rescue-dec2   covered-corner    4 cases  detected   0.0%
+vk-rescue-dec2   far               6 cases  detected 100.0%  position cm median   1.85 p95    3.70  rotation deg median  2.74 p95  13.28  flipped  0.0%
+vk-rescue-dec2   covered-border    4 cases  detected   0.0%
+vk-rescue-dec2   single distance 1      4 cases  detected 100.0%  position cm median   0.00 p95    0.01  rotation deg median  0.01 p95   0.11  flipped  0.0%
+vk-rescue-dec2   single distance 2      4 cases  detected 100.0%  position cm median   0.02 p95    0.03  rotation deg median  0.04 p95   0.09  flipped  0.0%
+vk-rescue-dec2   single distance 3      4 cases  detected 100.0%  position cm median   0.09 p95    0.22  rotation deg median  0.29 p95   0.89  flipped  0.0%
+vk-rescue-dec2   single distance 4      4 cases  detected 100.0%  position cm median   0.13 p95    0.43  rotation deg median  0.09 p95   3.95  flipped  0.0%
+vk-rescue-dec2   single distance 5      4 cases  detected  95.8%  position cm median   0.21 p95    0.32  rotation deg median  0.22 p95   2.51  flipped  0.0%
+vk-rescue-dec2   single angle 0      5 cases  detected 100.0%  position cm median   0.11 p95    0.43  rotation deg median  0.96 p95   4.28  flipped  0.0%
+vk-rescue-dec2   single angle 20     5 cases  detected 100.0%  position cm median   0.06 p95    0.31  rotation deg median  0.07 p95   0.46  flipped  0.0%
+vk-rescue-dec2   single angle 40     5 cases  detected 100.0%  position cm median   0.04 p95    0.14  rotation deg median  0.06 p95   0.10  flipped  0.0%
+vk-rescue-dec2   single angle 60     5 cases  detected  96.7%  position cm median   0.07 p95    0.15  rotation deg median  0.06 p95   0.18  flipped  0.0%
+vk-hull-dec2     covered-border    4 cases  detected 100.0%  position cm median   0.25 p95    0.46  rotation deg median  0.72 p95   4.43  flipped  0.0%

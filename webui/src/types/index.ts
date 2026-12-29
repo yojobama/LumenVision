@@ -69,15 +69,6 @@ export interface StoredStereoCalibration {
   CalibratedAtUnixMs: number;
 }
 
-// mirrors LumenCore's RefineEdgesMode (IApriltagBackend.h): which refine_edges implementation the Vulkan backend runs (vkapriltag 2.0 has only the profile fit, so the choice is fixed there)
-export const REFINE_EDGES_MODES = [
-  { value: 0, label: 'Upstream (reference)' },
-  { value: 1, label: 'Exact (bit-identical, default)' },
-  { value: 2, label: 'Fast (single precision)' },
-  { value: 3, label: 'Ultra-fast (refine only decodable quads)' },
-  { value: 4, label: "Profile fit (the Vulkan detector's only method)" },
-] as const;
-
 // An uploaded ONNX object detection model (YOLOv8/YOLOv11), as returned by /model/getAll
 export interface Model {
   id: number;
@@ -399,7 +390,6 @@ export interface ApriltagAdvancedSettings {
   quadSigma: number;
   maxHamming: number;
   decisionMargin: number;
-  poseIterations: number;
   multiTag: boolean;
   singleTagPose: boolean;
   // Vulkan backend only: index into the device list from GET apriltagSink/gpuDevices; -1 picks the best device
@@ -420,12 +410,19 @@ export interface ApriltagAdvancedSettings {
   trackingAsync: boolean;
   // Vulkan backend, synchronous mode only: several decimations at once as "D[b][:min-max]" entries separated by ';'; empty is off
   levels: string;
+  // Vulkan backend only: part of the corner work on the GPU for crowded frames, thresholding on the CPU
+  gpuRefine: boolean;
+  gpuPolish: boolean;
+  cpuThreshold: boolean;
+  // the chosen GPU's identity (wins over gpuDevice); empty to go by the index
+  gpuDeviceId: string;
 }
 
 export const DEFAULT_APRILTAG_ADVANCED: ApriltagAdvancedSettings = {
-  family: 0, quadSigma: 0, maxHamming: 2, decisionMargin: 0, poseIterations: 50, multiTag: true, singleTagPose: true, gpuDevice: -1, probeMargin: 0,
+  family: 0, quadSigma: 0, maxHamming: 2, decisionMargin: 0, multiTag: true, singleTagPose: true, gpuDevice: -1, probeMargin: 0,
   minWhiteBlackDiff: 0, minClusterPixels: 0, minTagPixels: 0,
   hullQuad: false, polish: false, smallTagRescue: false, mode: 0, pipelineDepth: 1, trackingAsync: false, levels: '',
+  gpuRefine: false, gpuPolish: false, cpuThreshold: false, gpuDeviceId: '',
 };
 
 // mirrors Server/Dtos.cs's FrameTransformDto: crop (camera pixels; 0 width/height = none), then a clockwise rotation, then mirrors

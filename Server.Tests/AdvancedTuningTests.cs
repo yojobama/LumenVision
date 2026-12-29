@@ -10,8 +10,8 @@ public class AdvancedTuningTests
     [Fact]
     public void NothingGivenMeansNoAdvancedTuning()
     {
-        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null));
-        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(ApriltagFamilyKind.APRILTAG_FAMILY_16H5, null, null, null, null, null, null));
+        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null));
+        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(ApriltagFamilyKind.APRILTAG_FAMILY_16H5, null, null, null, null, null));
     }
 
     [Fact]
@@ -30,8 +30,8 @@ public class AdvancedTuningTests
     [Fact]
     public void TheBlobFiltersArePartOfTheAdvancedTuning()
     {
-        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null));
-        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null, minClusterPixels: 40));
+        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null));
+        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, minClusterPixels: 40));
 
         var saved = new ApriltagAdvancedTuning { MinWhiteBlackDiff = 8, MinClusterPixels = 60, MinTagPixels = 30 };
         var merged = new ApriltagAdvancedTuning { MinClusterPixels = 90 }.MergedOver(saved);
@@ -50,8 +50,8 @@ public class AdvancedTuningTests
     [Fact]
     public void TheProbeMarginIsPartOfTheAdvancedTuning()
     {
-        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null, probeMargin: 8f));
-        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null));
+        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, probeMargin: 8f));
+        Assert.Null(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null));
 
         var saved = new ApriltagAdvancedTuning { ProbeMargin = 8f };
         Assert.Equal(8f, new ApriltagAdvancedTuning { DecisionMargin = 10f }.MergedOver(saved).ProbeMargin);
@@ -107,7 +107,7 @@ public class AdvancedTuningTests
     [Fact]
     public void TheGpuDeviceIsPartOfTheAdvancedTuning()
     {
-        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, null, gpuDevice: 1));
+        Assert.NotNull(ApriltagAdvancedTuning.FromQuery(null, null, null, null, null, null, gpuDevice: 1));
 
         var saved = new ApriltagAdvancedTuning { GpuDevice = 1 };
         Assert.Equal(1, new ApriltagAdvancedTuning { DecisionMargin = 10f }.MergedOver(saved).GpuDevice);
@@ -120,11 +120,31 @@ public class AdvancedTuningTests
     }
 
     [Fact]
+    public void TheGpuSpeedSettingsAndTheDeviceIdentityArePartOfTheAdvancedTuning()
+    {
+        var saved = new ApriltagAdvancedTuning { GpuRefine = true, GpuPolish = true, CpuThreshold = true, GpuDeviceId = "abc Mali" };
+        Assert.False(new ApriltagAdvancedTuning { GpuDeviceId = "" }.IsDefault);
+
+        var tuning = new ApriltagTuning();
+        new ApriltagAdvancedTuning { CpuThreshold = false }.MergedOver(saved).ApplyTo(tuning);
+        Assert.True(tuning.gpuRefine);
+        Assert.True(tuning.gpuPolish);
+        Assert.False(tuning.cpuThreshold);
+        Assert.Equal("abc Mali", tuning.gpuDeviceId);
+
+        // a device chosen by index alone replaces the saved identity, which would otherwise win
+        Assert.Equal("", new ApriltagAdvancedTuning { GpuDevice = 0 }.MergedOver(saved).GpuDeviceId);
+        Assert.Equal("def", new ApriltagAdvancedTuning { GpuDevice = 1, GpuDeviceId = "def" }.MergedOver(saved).GpuDeviceId);
+    }
+
+    [Fact]
     public void RecordsSavedBeforeTheSettingsExistedStillLoad()
     {
         var sink = JsonSerializer.Deserialize<Sink>("""{"Type":0,"Id":7,"Name":"tags","ApriltagTagSize":0.1651}""");
 
         Assert.Null(sink!.ApriltagAdvanced);
+        var older = JsonSerializer.Deserialize<ApriltagAdvancedTuning>("""{"PoseIterations":50,"MultiTag":false}""");
+        Assert.False(older!.MultiTag);
 
         var withSettings = JsonSerializer.Deserialize<Sink>(JsonSerializer.Serialize(
             new Sink(8, "x", SinkType.ApriltagSink) { ApriltagAdvanced = new ApriltagAdvancedTuning { Family = ApriltagFamilyKind.APRILTAG_FAMILY_STANDARD41H12 } }));

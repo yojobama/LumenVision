@@ -1,0 +1,12 @@
+pre3 base median_total=0.7110
+pre3 rescue median_total=0.7696
+2.0 base median_total=0.7121
+2.0 rescue median_total=1.3449
+pre3 base median_total=0.7135
+pre3 rescue median_total=0.7778
+2.0 base median_total=0.7211
+2.0 rescue median_total=1.3411
+pre3 base median_total=0.7160
+pre3 rescue median_total=0.7782
+2.0 base median_total=0.7113
+2.0 rescue median_total=1.3373

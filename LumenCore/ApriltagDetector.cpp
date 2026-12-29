@@ -11,7 +11,7 @@
 #include "CpuApriltagBackend.h"
 #include "FramePool.h"
 #include "TagOverlay.h"
-#include <apriltag/common/homography.h>
+#include <vkapriltag/Pose.h>
 #include <array>
 #ifdef LUMEN_WITH_VULKAN_APRILTAG
 #include "VkApriltagBackend.h"
@@ -19,7 +19,9 @@
 #endif
 
 namespace {
-	// Number of orthogonal-iteration refinements estimate_tag_pose runs (libapriltag's own default is 50).
+	// libapriltag and vkapriltag put the centre of the first pixel at (0.5, 0.5), an OpenCV calibration at (0, 0): corners used with the
+	// calibration are moved by this much first. The published corners stay as the detector gave them.
+	constexpr double kPixelCentre = 0.5;
 
 	nlohmann::json PoseToJson(const double* R, const double* t)
 	{
@@ -325,6 +327,15 @@ std::string ApriltagDetector::GetIngestMode() const
 	return m_Backend ? m_Backend->GetIngestMode() : std::string();
 }
 
+std::vector<std::string> ApriltagDetector::ListGpuDeviceIds()
+{
+#ifdef LUMEN_WITH_VULKAN_APRILTAG
+	return VkApriltagBackend::ListDeviceIds();
+#else
+	return {};
+#endif
+}
+
 std::vector<std::string> ApriltagDetector::ListGpuDevices()
 {
 #ifdef LUMEN_WITH_VULKAN_APRILTAG
@@ -417,57 +428,22 @@ nlohmann::json ApriltagDetector::BuildCalibrationJson() const
 
 bool ApriltagDetector::SolveTagPose(const apriltag_detection_t& poseDetection, SolvedTagPose& out)
 {
-	// libapriltag's orthogonal iteration has no early exit (vkapriltag's estimator, used here before 2.0, stopped once converged), and the value is an
-	// unchecked int from the REST query: converged poses need a few tens of steps, so more than this is only wasted time
-	constexpr int kMaxPoseIterations = 500;
-	const int iterations = std::clamp(m_Tuning.poseIterations, 1, kMaxPoseIterations);
-	// estimate_tag_pose returns invalid pointers for degenerate intrinsics, so callers only get here with valid ones.
-	// Both orthogonal-iteration solutions (as estimate_tag_pose does internally): the lower object-space error is the best pose.
-	// The second is absent (R == nullptr, error HUGE_VAL) when only one minimum was found.
-	apriltag_detection_t detection = poseDetection;
-	// the homography seed must match the corners the iteration refines: detection.H belongs to the distorted corners, so with distortion it is
-	// recomputed from the undistorted ones (the tag's [-1,1] square mapped onto the image quad)
-	matd_t* undistortedH = nullptr;
-	if (m_HasDistortion) {
-		float correspondences[4][4] = {
-			{ -1.0f, -1.0f, static_cast<float>(poseDetection.p[0][0]), static_cast<float>(poseDetection.p[0][1]) },
-			{ 1.0f, -1.0f, static_cast<float>(poseDetection.p[1][0]), static_cast<float>(poseDetection.p[1][1]) },
-			{ 1.0f, 1.0f, static_cast<float>(poseDetection.p[2][0]), static_cast<float>(poseDetection.p[2][1]) },
-			{ -1.0f, 1.0f, static_cast<float>(poseDetection.p[3][0]), static_cast<float>(poseDetection.p[3][1]) },
-		};
-		zarray_t* list = zarray_create(sizeof(float[4]));
-		for (auto& c : correspondences) zarray_add(list, c);
-		undistortedH = homography_compute(list, HOMOGRAPHY_COMPUTE_FLAG_SVD);
-		zarray_destroy(list);
-		if (!undistortedH) return false;
-		detection.H = undistortedH;
-	}
-	m_DetectionInfo.det = &detection;
-	apriltag_pose_t pose1 = {}, pose2 = {};
-	double err1 = 0.0, err2 = 0.0;
-	estimate_tag_pose_orthogonal_iteration(&m_DetectionInfo, &err1, &pose1, &err2, &pose2, iterations);
-	const bool haveFirst = pose1.R != nullptr && pose1.t != nullptr;
-	const bool haveSecond = pose2.R != nullptr && pose2.t != nullptr;
-	if (haveFirst || haveSecond) {
-		const bool firstIsBest = haveFirst && (!haveSecond || err1 <= err2);
-		apriltag_pose_t& best = firstIsBest ? pose1 : pose2;
-		apriltag_pose_t& alternate = firstIsBest ? pose2 : pose1;
-		auto copy = [](const apriltag_pose_t& from, double error, TagPoseData& to) {
-			for (int k = 0; k < 9; k++) to.R[k] = from.R->data[k];
-			for (int k = 0; k < 3; k++) to.t[k] = from.t->data[k];
-			to.error = error;
-		};
-		copy(best, firstIsBest ? err1 : err2, out.best);
-		out.hasAlternate = haveFirst && haveSecond;
-		if (out.hasAlternate) copy(alternate, firstIsBest ? err2 : err1, out.alternate);
-	}
-	// the estimator allocates every pose.R/pose.t it returns; the caller must free them (apriltag/common/matd.h)
-	if (pose1.R) matd_destroy(pose1.R);
-	if (pose1.t) matd_destroy(pose1.t);
-	if (pose2.R) matd_destroy(pose2.R);
-	if (pose2.t) matd_destroy(pose2.t);
-	if (undistortedH) matd_destroy(undistortedH);
-	return haveFirst || haveSecond;
+	if (!(m_DetectionInfo.tagsize > 0.0)) return false; // the estimator refuses it
+	// no distortion here: the corners are already undistorted, which covers coefficient counts the library's lens model does not have
+	const vkat::PoseEstimator estimator({ m_DetectionInfo.fx, m_DetectionInfo.fy, m_DetectionInfo.cx, m_DetectionInfo.cy, {} }, m_DetectionInfo.tagsize);
+	const vkat::TagPoseEstimate estimate = estimator.Estimate(poseDetection.p);
+	if (!estimate.BestPose.Valid) return false;
+	auto copy = [](const vkat::TagPose& from, TagPoseData& to) {
+		for (int row = 0; row < 3; row++)
+			for (int col = 0; col < 3; col++) to.R[row * 3 + col] = from.R[row][col];
+		for (int k = 0; k < 3; k++) to.t[k] = from.t[k];
+		to.error = from.Error;
+	};
+	copy(estimate.BestPose, out.best);
+	out.hasAlternate = estimate.AltPose.Valid;
+	if (out.hasAlternate) copy(estimate.AltPose, out.alternate);
+	out.ambiguity = estimate.PoseAmbiguity;
+	return true;
 }
 
 void ApriltagDetector::Process(const std::vector<SourceResult>& results)
@@ -591,7 +567,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 				// a weak decode is more likely a false positive than a tag
 				if (detection->decision_margin < m_Tuning.decisionMargin) continue;
 
-				// estimate_tag_pose assumes a pinhole model, so run it on undistorted corners. The JSON and
+				// The pose solve assumes a pinhole model, so it runs on undistorted corners. The JSON and
 				// overlay corners stay distorted, as they describe the actual image.
 				nlohmann::json detectionJson = {
 					{"id", detection->id},
@@ -604,7 +580,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 					}}
 				};
 
-				// Multi-tag PnP: field-frame 3D corners paired with the raw (distorted) pixels; solvePnP takes distCoeffs.
+				// Multi-tag PnP: field-frame 3D corners paired with the raw (distorted) pixels in OpenCV's convention; solvePnP takes distCoeffs.
 				// A layout pose is the tag's WPILib frame (X out of its face), so the tag lies in its local Y-Z plane; the corners
 				// follow detection->p[0..3]'s order (see frames::WpilibTagCorners).
 				AprilTagFieldPose fieldPose;
@@ -615,7 +591,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 						cv::Vec3d fieldPoint = fieldPose.rotation * cv::Vec3d(localCorners[corner][0], localCorners[corner][1], localCorners[corner][2])
 							+ fieldTranslation;
 						multiTagObjectPoints.emplace_back(fieldPoint[0], fieldPoint[1], fieldPoint[2]);
-						multiTagImagePoints.emplace_back(detection->p[corner][0], detection->p[corner][1]);
+						multiTagImagePoints.emplace_back(detection->p[corner][0] - kPixelCentre, detection->p[corner][1] - kPixelCentre);
 					}
 					multiTagCount++;
 					multiTagIds.push_back(detection->id);
@@ -626,21 +602,25 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 				std::array<double, 3> overlayTranslation{};
 				bool hasOverlayPose = false;
 
-				// estimate_tag_pose returns invalid pose pointers for degenerate intrinsics (fx=fy=0), which
-				// corrupts the heap when freed, so skip pose estimation without valid intrinsics.
+				// no pose without valid intrinsics for this frame size
 				if (m_PoseUsable && m_Tuning.singleTagPose) {
 					ScopedStage poseStage(SinkProfile(), "pose");
 					apriltag_detection_t poseDetection = *detection;
+					for (int corner = 0; corner < 4; corner++) {
+						poseDetection.p[corner][0] -= kPixelCentre;
+						poseDetection.p[corner][1] -= kPixelCentre;
+					}
 					if (m_HasDistortion) {
 						std::vector<cv::Point2d> distortedCorners = {
-							{ detection->p[0][0], detection->p[0][1] },
-							{ detection->p[1][0], detection->p[1][1] },
-							{ detection->p[2][0], detection->p[2][1] },
-							{ detection->p[3][0], detection->p[3][1] }
+							{ poseDetection.p[0][0], poseDetection.p[0][1] },
+							{ poseDetection.p[1][0], poseDetection.p[1][1] },
+							{ poseDetection.p[2][0], poseDetection.p[2][1] },
+							{ poseDetection.p[3][0], poseDetection.p[3][1] }
 						};
 						std::vector<cv::Point2d> undistortedCorners;
 						// Passing m_CameraMatrix as the new matrix keeps the output in the input's pixel scale.
-						cv::undistortPoints(distortedCorners, undistortedCorners, m_CameraMatrix, m_DistCoeffs, cv::noArray(), m_CameraMatrix);
+						cv::undistortPoints(distortedCorners, undistortedCorners, m_CameraMatrix, m_DistCoeffs, cv::noArray(), m_CameraMatrix,
+							cv::TermCriteria(cv::TermCriteria::COUNT + cv::TermCriteria::EPS, 40, 1e-10));
 						for (int corner = 0; corner < 4; corner++) {
 							poseDetection.p[corner][0] = undistortedCorners[corner].x;
 							poseDetection.p[corner][1] = undistortedCorners[corner].y;
@@ -649,7 +629,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 
 					SolvedTagPose solved;
 					if (SolveTagPose(poseDetection, solved)) {
-						// Raw libapriltag frames (OpenCV camera axes, libapriltag tag frame); NetworkTablesSink converts to WPILib's.
+						// libapriltag's frames (OpenCV camera axes, its tag frame); NetworkTablesSink converts to WPILib's.
 						// R is row-major 3x3.
 						detectionJson["pose"] = PoseToJson(solved.best.R, solved.best.t);
 						detectionJson["reprojErr"] = TagReprojectionErrorPixels(solved.best.R, solved.best.t, m_DetectionInfo.tagsize,
@@ -659,7 +639,7 @@ void ApriltagDetector::Process(const std::vector<SourceResult>& results)
 							detectionJson["altReprojErr"] = TagReprojectionErrorPixels(solved.alternate.R, solved.alternate.t, m_DetectionInfo.tagsize,
 								m_DetectionInfo.fx, m_DetectionInfo.fy, m_DetectionInfo.cx, m_DetectionInfo.cy, poseDetection);
 							// 0 = unambiguous, approaching 1 as the two hypotheses fit equally well (PhotonVision's definition)
-							detectionJson["poseAmbiguity"] = solved.alternate.error > 0.0 ? solved.best.error / solved.alternate.error : 0.0;
+							detectionJson["poseAmbiguity"] = solved.ambiguity;
 						} else {
 							detectionJson["poseAmbiguity"] = 0.0;
 						}

@@ -518,3 +518,21 @@ Measured on the Orange Pi with a v4l2loopback virtual camera; data and scripts i
 - **CPU thresholding** (`APRILTAG_VK_CPU_THRESHOLD`) gained little and is not exposed. **Polling GPU wait** costs about 0.05 cores.
 - **A camera sink's manual calibration is replaced** by the camera's saved one (by design), so scripts must save a calibration.
 - The virtual camera needs `v4l2loopback max_buffers=4`; with more, PhotonVision's capture drops frames.
+
+## vkapriltag 2.0.0 and one pose solver (December 2026)
+
+Branch `vkapriltag-2.0.0`. Both AprilTag backends solve poses with `vkat::PoseEstimator`; corners are moved to OpenCV's pixel convention
+(half a pixel) before they meet the calibration. Measured on the Orange Pi; data and scripts in `profiles/vkapriltag-2.0-2026-12/`,
+the summary in `site/benchmarks.html`.
+
+- Pose solve: about 0.04 ms per tag (libapriltag's was about 1.2 ms). Median single-tag position error fell from 0.24-0.28 cm to
+  0.03-0.15 cm, depending on the configuration; rotation and detection rates are about the same.
+- The library alone: identical corners and timings to pre3.
+- The new solver stops after 50 iterations at most. On slowly converging views the rotation can be about 0.06 degrees short of fully
+  converged.
+- Small-tag rescue costs about 0.6 ms more per frame on a 16-tag scene than in pre3 (1.34 against 0.71 ms at 1280x720, decimation 2,
+  `rescue_crowd.txt`). The cause is inside vkapriltag and has not been investigated.
+- GPU refine and CPU threshold made no useful difference on this board; GPU polish saved some CPU with polish on and 16 tags.
+- One of 60 `[apriltag]` tests failed once under AddressSanitizer on the board (the pipelined test published nothing in its 2 s window,
+  on the first run after the build). It passed in 3 isolated runs and 2 full runs of each build. Cause not established.
+- `scripts/build-image.sh` pins libmali to the last commit with the g24p0 driver: upstream force-pushed it away on 2026-12-19.

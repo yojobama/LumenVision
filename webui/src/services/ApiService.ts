@@ -385,10 +385,11 @@ export class ApiService {
       refineMode: dto.RefineMode, refineModeSupported: dto.RefineModeSupported, quadSigmaSupported: dto.QuadSigmaSupported, gpuDeviceName: dto.GpuDeviceName ?? '', ingestMode: dto.IngestMode ?? '', hasCalibration: dto.HasCalibration ?? false,
       advanced: {
         family: dto.Family, quadSigma: dto.QuadSigma, maxHamming: dto.MaxHamming, decisionMargin: dto.DecisionMargin,
-        poseIterations: dto.PoseIterations, multiTag: dto.MultiTag, singleTagPose: dto.SingleTagPose, gpuDevice: dto.GpuDevice ?? -1, probeMargin: dto.ProbeMargin ?? 0,
+        multiTag: dto.MultiTag, singleTagPose: dto.SingleTagPose, gpuDevice: dto.GpuDevice ?? -1, probeMargin: dto.ProbeMargin ?? 0,
         minWhiteBlackDiff: dto.MinWhiteBlackDiff ?? 0, minClusterPixels: dto.MinClusterPixels ?? 0, minTagPixels: dto.MinTagPixels ?? 0,
         hullQuad: dto.HullQuad ?? false, polish: dto.Polish ?? false, smallTagRescue: dto.SmallTagRescue ?? false,
         mode: dto.Mode ?? 0, pipelineDepth: dto.PipelineDepth ?? 1, trackingAsync: dto.TrackingAsync ?? false, levels: dto.Levels ?? '',
+        gpuRefine: dto.GpuRefine ?? false, gpuPolish: dto.GpuPolish ?? false, cpuThreshold: dto.CpuThreshold ?? false, gpuDeviceId: dto.GpuDeviceId ?? '',
       },
     };
   }
@@ -396,6 +397,13 @@ export class ApiService {
   // The Vulkan devices an AprilTag sink can run on, in the order its gpuDevice index refers to
   async getApriltagGpuDevices(): Promise<string[]> {
     const response = await fetch(`${this.baseUrl}/apriltagSink/gpuDevices`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
+
+  // Their identities, at the same positions (empty where the driver gives none)
+  async getApriltagGpuDeviceIds(): Promise<string[]> {
+    const response = await fetch(`${this.baseUrl}/apriltagSink/gpuDeviceIds`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   }

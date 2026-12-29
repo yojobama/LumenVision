@@ -127,8 +127,8 @@ target_include_directories(LumenCoreTests PRIVATE "${CMAKE_SOURCE_DIR}/LumenCore
 # Absolute path: catch_discover_tests runs tests from the executable's output directory.
 target_compile_definitions(LumenCoreTests PRIVATE LUMEN_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
-# Sample images from the vkapriltag submodule, defined regardless of LUMEN_WITH_VULKAN_APRILTAG.
-target_compile_definitions(LumenCoreTests PRIVATE LUMEN_VKAPRILTAG_SAMPLE_DIR="${CMAKE_SOURCE_DIR}/third_party/vkapriltag/apriltags_vulkan")
+# Sample AprilTag images, defined regardless of LUMEN_WITH_VULKAN_APRILTAG.
+target_compile_definitions(LumenCoreTests PRIVATE LUMEN_APRILTAG_SAMPLE_DIR="${CMAKE_SOURCE_DIR}/tests/data/apriltag")
 
 if(MSVC)
     target_compile_definitions(LumenCoreTests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

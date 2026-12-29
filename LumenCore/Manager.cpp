@@ -1038,6 +1038,11 @@ std::string Manager::GetApriltagDetectorIngestMode(int sinkId)
     return p_Detector == nullptr ? std::string() : p_Detector->GetIngestMode();
 }
 
+std::vector<std::string> Manager::GetApriltagGpuDeviceIds()
+{
+    return ApriltagDetector::ListGpuDeviceIds();
+}
+
 std::vector<std::string> Manager::GetApriltagGpuDevices()
 {
     return ApriltagDetector::ListGpuDevices();

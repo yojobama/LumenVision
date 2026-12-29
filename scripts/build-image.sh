@@ -95,14 +95,18 @@ if [[ -z "$EXPECTED_SHA" || "$EXPECTED_SHA" != "$ACTUAL_SHA" ]]; then
     exit 1
 fi
 
-echo "==> [2/6] Building $LIBMALI_PKG from source (JeffyCN/mirrors, libmali branch)"
+echo "==> [2/6] Building $LIBMALI_PKG from source (JeffyCN/mirrors)"
 apt-get update
 apt-get install -y --no-install-recommends \
     build-essential dpkg-dev debhelper meson ninja-build pkg-config git \
     libgbm-dev libdrm-dev libx11-xcb1 libxcb-dri2-0 libxdamage1 libxext6 libwayland-client0 \
     systemd-container xz-utils cloud-guest-utils e2fsprogs
 
-git clone --depth 1 --branch libmali https://github.com/JeffyCN/mirrors.git "$LIBMALI_SRC"
+# Pinned: the branch is force-pushed, and dropped the g24p0 driver in December 2026
+LIBMALI_COMMIT=34f626298b0e8f884545365b66bb47678266e8d7
+git init -q "$LIBMALI_SRC"
+git -C "$LIBMALI_SRC" fetch -q --depth 1 https://github.com/JeffyCN/mirrors.git "$LIBMALI_COMMIT"
+git -C "$LIBMALI_SRC" checkout -q FETCH_HEAD
 
 # Keep only the G610 "g24" plain-gbm target; the full tree builds ~25 unrelated GPU variants
 grep -F "${LIBMALI_PKG}.so" "$LIBMALI_SRC/debian/targets" > "$LIBMALI_SRC/debian/targets.filtered"
