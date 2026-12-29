@@ -54,7 +54,7 @@
 <li><b>Max hamming</b> is how many damaged bits a tag may have and still be read. Higher finds more tags, and more false ones.</li>
 <li><b>Decimation</b> trades accuracy for speed. Raise it if the detector is too slow.</li>
 </ul>
-<p>Under <b>Advanced</b> are settings most teams can leave alone: edge refinement, the tag family (FRC uses 36h11), blur (CPU only) and, on Vulkan, filters for cluttered pictures (<b>Refine margin cutoff</b>, <b>Edge contrast</b>, <b>Smallest blob</b>, <b>Smallest tag side</b>) and three switches that move work between the GPU and CPU. <b>Refine corners on the GPU</b> and <b>Polish on the GPU</b> only matter with about 16 or more tags in view.</p>
+<p>Under <b>Advanced</b> are settings most teams can leave alone: edge refinement, the tag family (FRC uses 36h11), blur (CPU only) and, on Vulkan, filters for cluttered pictures (<b>Refine margin cutoff</b>, <b>Edge contrast</b>, <b>Smallest blob</b>, <b>Smallest tag side</b>) and three switches that move work between the GPU and CPU. With 16 tags in view on an Orange Pi 5, <b>Polish on the GPU</b> saved some CPU time; <b>Refine corners on the GPU</b> and <b>Threshold on the CPU</b> made little difference.</p>
 <p>The biggest improvement is usually in the camera, not the detector: click the camera and turn <b>Auto Exposure</b> off, then lower the exposure until the image is dark and sharp, with the tags clearly black and white. That helps both speed and accuracy. Use the camera's maximum frame rate at the resolution you calibrated.</p>
 <p>If poses are poor only in some places on the field, suspect the tag size or field layout (the detector has a <b>Field layout</b> picker) before tuning.</p>
 <h2 id="using-the-results">Using the results</h2>

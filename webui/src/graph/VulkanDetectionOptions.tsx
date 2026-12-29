@@ -80,7 +80,7 @@ export function VulkanAdvancedOptions({ value, onChange, refineEdges }: OptionsP
     <div className="space-y-2">
       {number('probeMargin', 'Refine margin cutoff', 'Quads whose decision margin before edge refinement is below this many grey levels skip refinement, which saves CPU time on frames full of non-tag shapes. 0 refines every quad.', !refineEdges)}
       {BLOB_FILTERS.map(([key, label, hint]) => number(key, label, hint))}
-      {speed('gpuRefine', 'Refine corners on the GPU', 'Moves part of the corner refinement to the GPU on crowded frames (about 16 tags or more). Integrated GPUs, without tracking.', !sync)}
+      {speed('gpuRefine', 'Refine corners on the GPU', 'Moves part of the corner refinement to the GPU on crowded frames (about 16 tags or more). Integrated GPUs, without tracking. Made no measurable difference on an Orange Pi 5.', !sync)}
       {speed('gpuPolish', 'Polish on the GPU', 'With Polish corners on: moves part of the polish to the GPU on crowded frames (about 16 tags or more). Integrated GPUs, without tracking.', !sync || !value.polish)}
       {speed('cpuThreshold', 'Threshold on the CPU', 'Does the black-and-white step on the CPU instead of the GPU. Measured to make little difference on the Orange Pi 5.')}
     </div>
