@@ -12,23 +12,23 @@
 <main id="main">
 
 <h1>Benchmarks vs PhotonVision</h1>
-<p class="lead">LumenVision and PhotonVision measured on the same Orange Pi 5 Plus, on the same pictures. With a few tags in view, LumenVision's GPU detector finds them with about a sixth of the CPU and publishes each frame sooner, and its poses are at least as accurate. Where PhotonVision does better is noted in each section.</p>
+<p class="lead">LumenVision and PhotonVision measured on the same Orange Pi 5 Plus, on the same pictures. With a few tags in view, LumenVision's GPU detector finds them with about a ninth of the CPU and publishes each frame sooner, and its poses are at least as accurate. Where PhotonVision does better is noted in each section.</p>
 
 <h2 id="summary">Summary</h2>
 <table>
 <tr><th>1280x720 at 30 fps, two tags in view</th><th>PhotonVision</th><th>LumenVision (GPU)</th></tr>
-<tr><td>CPU used, decimation 2</td><td>1.64 cores</td><td>0.25 cores</td></tr>
-<tr><td>Frame age when published, decimation 2</td><td>24.3 ms</td><td>5.3 ms</td></tr>
+<tr><td>CPU used, decimation 2</td><td>1.64 cores</td><td>0.18 cores</td></tr>
+<tr><td>Frame age when published, decimation 2</td><td>24.3 ms</td><td>2.7 ms</td></tr>
 <tr><td>Frames processed per second, decimation 1</td><td>14.8</td><td>30</td></tr>
-<tr><td>Position error, median</td><td>0.29 to 0.31 cm</td><td>0.24 to 0.25 cm</td></tr>
-<tr><td>Rotation error, median</td><td>0.48 to 0.65&deg;</td><td>0.09 to 0.12&deg;</td></tr>
-<tr><td>Memory, decimation 1</td><td>343 MB</td><td>387 MB</td></tr>
+<tr><td>Position error, median</td><td>0.29 to 0.31 cm</td><td>0.05 to 0.07 cm</td></tr>
+<tr><td>Rotation error, median</td><td>0.48 to 0.65&deg;</td><td>0.08 to 0.10&deg;</td></tr>
+<tr><td>Memory, decimation 1</td><td>343 MB</td><td>379 MB</td></tr>
 </table>
 
 <h2 id="how-it-was-measured">How it was measured</h2>
 <ul>
 <li><b>Board:</b> Orange Pi 5 Plus (RK3588, Mali G610), Armbian with the 6.1 vendor kernel, the Mali g24p0 driver.</li>
-<li><b>Programs:</b> a development build of LumenVision with vkapriltag 2.0.0-pre3, and PhotonVision v2026.3.4 (its latest release, run from its jar with Java 25). One at a time.</li>
+<li><b>Programs:</b> a development build of LumenVision with vkapriltag 2.0.0, and PhotonVision v2026.3.4 (its latest release, run from its jar with Java 25). One at a time.</li>
 <li><b>Camera:</b> a virtual one. Scenes of tag36h11 tags were rendered with known camera intrinsics and positions on the 2026 field layout, then played to both programs as an MJPEG camera. Both got the same intrinsics and the same layout, so every pose can be compared with the true one. The pictures have noise (some also blur) but no lens distortion or motion.</li>
 <li><b>Settings:</b> each program's defaults, 4 threads on the CPU detectors. Each cost figure is 60 seconds after 15 seconds of warm-up.</li>
 <li><b>CPU</b> is the program's process time, in cores (1.0 is one core fully busy; the board has 8). <b>Frame age</b> is how old a frame is when its result is published, as each program reports it.</li>
@@ -41,23 +41,23 @@
 <tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th><th>GPU</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>29.8 fps</td><td>24.3 / 25.8 ms</td><td>1.64 cores</td><td>357 MB</td><td>0%</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>14.8 fps</td><td>43.7 / 47.3 ms</td><td>1.70 cores</td><td>343 MB</td><td>0%</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>30 fps</td><td>5.3 / 8.2 ms</td><td>0.25 cores</td><td>259 MB</td><td>2%</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>30 fps</td><td>6.6 / 9.8 ms</td><td>0.29 cores</td><td>387 MB</td><td>5%</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>30 fps</td><td>21.7 / 25.2 ms</td><td>1.51 cores</td><td>243 MB</td><td>0%</td></tr>
-<tr><td>LumenVision CPU, decimation 1</td><td>24.9 fps</td><td>58.4 / 74.2 ms</td><td>2.67 cores</td><td>286 MB</td><td>0%</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>30 fps</td><td>2.7 / 4.9 ms</td><td>0.18 cores</td><td>255 MB</td><td>2%</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>30 fps</td><td>4.3 / 6.8 ms</td><td>0.23 cores</td><td>379 MB</td><td>5%</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>30 fps</td><td>18.6 / 21.6 ms</td><td>1.44 cores</td><td>238 MB</td><td>0%</td></tr>
+<tr><td>LumenVision CPU, decimation 1</td><td>26.9 fps</td><td>55.3 / 70.8 ms</td><td>2.76 cores</td><td>277 MB</td><td>0%</td></tr>
 </table>
-<p>The GPU does the search, so LumenVision's CPU use stays near a quarter of a core and a frame is out about 5 ms after capture. At decimation 1 neither CPU detector keeps up with 30 fps: PhotonVision takes every other frame, and LumenVision's CPU backend processes more of them but publishes each one later than PhotonVision does.</p>
+<p>The GPU does the search, so LumenVision's CPU use stays around a fifth of a core and a frame is out 3 to 4 ms after capture. At decimation 1 neither CPU detector keeps up with 30 fps: PhotonVision takes every other frame, and LumenVision's CPU backend processes more of them but publishes each one later than PhotonVision does.</p>
 <h3 id="sixteen-tags-in-view">Sixteen tags in view</h3>
 <table>
 <tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th><th>GPU</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>29.6 fps</td><td>24.4 / 26.1 ms</td><td>1.54 cores</td><td>362 MB</td><td>0%</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>14.8 fps</td><td>43.2 / 46.0 ms</td><td>1.58 cores</td><td>353 MB</td><td>0%</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>30 fps</td><td>22.9 / 25.4 ms</td><td>0.77 cores</td><td>262 MB</td><td>2%</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>30 fps</td><td>24.0 / 26.4 ms</td><td>0.81 cores</td><td>388 MB</td><td>5%</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>28.5 fps</td><td>53.0 / 68.5 ms</td><td>1.71 cores</td><td>245 MB</td><td>0%</td></tr>
-<tr><td>LumenVision CPU, decimation 1</td><td>18.4 fps</td><td>72.6 / 88.1 ms</td><td>2.10 cores</td><td>288 MB</td><td>0%</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>30 fps</td><td>4.2 / 4.3 ms</td><td>0.22 cores</td><td>255 MB</td><td>2%</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>30 fps</td><td>5.9 / 8.7 ms</td><td>0.27 cores</td><td>378 MB</td><td>6%</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>30 fps</td><td>18.3 / 21.0 ms</td><td>1.25 cores</td><td>240 MB</td><td>0%</td></tr>
+<tr><td>LumenVision CPU, decimation 1</td><td>27.7 fps</td><td>54.6 / 69.7 ms</td><td>2.61 cores</td><td>279 MB</td><td>0%</td></tr>
 </table>
-<p>With many tags the gap narrows. LumenVision works out each tag's 3D pose one after another, about 1.2 ms each, so sixteen tags add about 20 ms. At decimation 2 its GPU detector still uses half the CPU of PhotonVision, but the frame age is about the same, and <b>PhotonVision is clearly ahead of LumenVision's CPU backend</b>. A camera on an FRC field usually sees far fewer than sixteen tags.</p>
+<p>Each tag's 3D pose takes about 0.04 ms, so sixteen tags add only about 2 ms. The GPU detector uses about a seventh of PhotonVision's CPU and publishes each frame four to six times sooner. The CPU backend at decimation 2 is also ahead of PhotonVision; at decimation 1 it processes more frames, but publishes each later and uses more CPU.</p>
 
 <h2 id="apriltag-2560x720">AprilTag, 2560x720 at 60 fps</h2>
 <p>A stereo camera's two eyes arrive as one wide picture. This scene has eighteen tags in it.</p>
@@ -65,41 +65,53 @@
 <tr><th>System</th><th>Frame rate</th><th>Frame age, mean / p95</th><th>CPU</th><th>Memory</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>15.1 fps</td><td>52.3 / 55.6 ms</td><td>1.71 cores</td><td>1323 MB</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>9.6 fps</td><td>90.2 / 95.4 ms</td><td>2.25 cores</td><td>1314 MB</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>39.7 fps</td><td>37.3 / 45.6 ms</td><td>1.20 cores</td><td>317 MB</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>36.0 fps</td><td>39.5 / 47.6 ms</td><td>1.14 cores</td><td>571 MB</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>17.9 fps</td><td>66.4 / 74.0 ms</td><td>2.03 cores</td><td>275 MB</td></tr>
-<tr><td>LumenVision CPU, decimation 1</td><td>10.9 fps</td><td>102.6 / 109.8 ms</td><td>2.46 cores</td><td>343 MB</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>60 fps</td><td>5.7 / 5.9 ms</td><td>0.43 cores</td><td>303 MB</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>60 fps</td><td>8.3 / 8.5 ms</td><td>0.56 cores</td><td>552 MB</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>30 fps</td><td>44.4 / 53.7 ms</td><td>2.61 cores</td><td>260 MB</td></tr>
+<tr><td>LumenVision CPU, decimation 1</td><td>14.3 fps</td><td>81.1 / 89.9 ms</td><td>2.92 cores</td><td>324 MB</td></tr>
 </table>
-<p>Neither program reaches 60 fps with this many tags. LumenVision's GPU detector processes two and a half to four times as many frames as PhotonVision. Its CPU backend processes a little more than PhotonVision does, but each result is older.</p>
+<p>LumenVision's GPU detector keeps up with the camera at 60 fps, four to six times PhotonVision's frame rate. Its CPU backend processes one and a half to two times as many frames as PhotonVision and publishes them a little sooner, using more CPU.</p>
 
 <h2 id="options">Detector options and what each costs</h2>
 <p>The GPU detector's options are off by default. <a href="apriltags.html#gpu-options">What each one does</a> is on the AprilTag page.</p>
 <table>
 <tr><th>Option (1280x720)</th><th>Time per frame, decimation 1 / 2</th><th>What it changed</th></tr>
-<tr><td>Default</td><td>1.79 / 0.44 ms</td><td>the baseline</td></tr>
+<tr><td>Default</td><td>1.78 / 0.44 ms</td><td>the baseline</td></tr>
 <tr><td>Hull quads</td><td>1.79 / 0.44 ms</td><td>found tags with a covered corner (see below)</td></tr>
-<tr><td>Polish</td><td>1.96 / 0.61 ms</td><td>median corner error 0.019 to 0.013 px</td></tr>
-<tr><td>Small-tag rescue</td><td>1.85 / 0.45 ms</td><td>no change on these test pictures</td></tr>
-<tr><td>Multi-level</td><td>- / 2.16 ms</td><td>searches two resolutions; found fewer of the smallest tags with the levels tested (89.5% of tags against 94.7%)</td></tr>
+<tr><td>Polish</td><td>1.94 / 0.59 ms</td><td>median corner error 0.019 to 0.013 px</td></tr>
+<tr><td>Small-tag rescue</td><td>1.84 / 0.45 ms</td><td>no change on these test pictures; with 16 tags in view it added about 0.6 ms</td></tr>
+<tr><td>Threshold on the CPU</td><td>1.79 / 0.38 ms</td><td>same tags found</td></tr>
+<tr><td>Multi-level</td><td>- / 2.15 ms</td><td>searches two resolutions; found fewer of the smallest tags with the levels tested (89.5% of tags against 94.7%)</td></tr>
 </table>
+<p>Two switches move more of the work to the GPU when many tags are in view. With 16 tags at 1280x720:</p>
+<table>
+<thead><tr><th>Option (16 tags)</th><th>Time per frame, decimation 1 / 2</th></tr></thead>
+<tbody>
+<tr><td>Default</td><td>2.10 / 0.72 ms</td></tr>
+<tr><td>Refine corners on the GPU</td><td>2.10 / 0.71 ms</td></tr>
+<tr><td>Polish</td><td>3.20 / 1.82 ms</td></tr>
+<tr><td>Polish on the GPU</td><td>2.90 / 1.50 ms</td></tr>
+</tbody>
+</table>
+<p>Neither switch changes what is found. Refining on the GPU made no measurable difference on this board. Polishing on the GPU saved some time: in the live service it used 0.33 cores against 0.41, with the same frame age.</p>
 <p>Two modes change when the work happens rather than what is found. In the live service:</p>
 <table>
 <tr><th>Mode</th><th>Frame age, two tags</th><th>CPU</th><th>GPU load</th></tr>
-<tr><td>Synchronous (default)</td><td>6.6 ms</td><td>0.29 cores</td><td>5%</td></tr>
-<tr><td>Pipelined</td><td>37.9 ms</td><td>0.30 cores</td><td>5%</td></tr>
-<tr><td>Tracking</td><td>4.7 ms</td><td>0.22 cores</td><td>1%</td></tr>
+<tr><td>Synchronous (default)</td><td>4.3 ms</td><td>0.23 cores</td><td>5%</td></tr>
+<tr><td>Pipelined (set through the API)</td><td>36.0 ms</td><td>0.23 cores</td><td>6%</td></tr>
+<tr><td>Tracking</td><td>2.1 ms</td><td>0.15 cores</td><td>1%</td></tr>
 </table>
 <p>Pipelined mode hands a result out one frame late, which adds a frame period to its age; it is only worth it when the detector cannot keep up with the camera. Tracking follows the tags it has already found and searches the whole picture only now and then, which frees the GPU.</p>
 
-<h3 id="library-versions">The detector library, 2.0.0-pre2 to pre3</h3>
+<h3 id="library-versions">The detector library, 2.0.0-pre3 to 2.0.0</h3>
 <p>Median time per frame of the library alone, without LumenVision around it.</p>
 <table>
-<tr><th>Picture</th><th>pre2</th><th>pre3</th></tr>
-<tr><td>640x480, decimation 1 / 2</td><td>1.50 / 0.42 ms</td><td>1.11 / 0.38 ms</td></tr>
-<tr><td>1280x720, decimation 1 / 2</td><td>2.58 / 0.52 ms</td><td>1.79 / 0.44 ms</td></tr>
-<tr><td>1920x1080, decimation 1 / 2</td><td>11.07 / 2.05 ms</td><td>7.78 / 1.43 ms</td></tr>
+<tr><th>Picture</th><th>pre3</th><th>2.0.0</th></tr>
+<tr><td>640x480, decimation 1 / 2</td><td>1.11 / 0.41 ms</td><td>1.11 / 0.39 ms</td></tr>
+<tr><td>1280x720, decimation 1 / 2</td><td>1.79 / 0.44 ms</td><td>1.78 / 0.44 ms</td></tr>
+<tr><td>1920x1080, decimation 1 / 2</td><td>7.75 / 1.43 ms</td><td>7.75 / 1.43 ms</td></tr>
 </table>
-<p>On the library's own test pictures both versions find the same tags (72 of 76; the four missed are cut off by the picture's edge or covered), with a median corner error of 0.019 to 0.020 px and no false detections.</p>
+<p>The two find the same tags with the same corners. On the library's own test pictures 2.0.0 finds 72 of 76 (the four missed are cut off by the picture's edge or covered), with a median corner error of 0.019 px and no false detections. What 2.0.0 changes for LumenVision is the pose solver: about 0.04 ms per tag in place of about 1.2 ms.</p>
 
 <h2 id="pose-accuracy">Pose accuracy</h2>
 <p>38 scenes of one or two tags, 1 to 5 m away and turned up to 60&deg;. Each error is how far the published tag pose is from the true one. A pose counts as flipped when its rotation is more than 20&deg; wrong, the usual failure of a single small tag.</p>
@@ -107,32 +119,32 @@
 <tr><th>System</th><th>Found</th><th>Position error, median / p95</th><th>Rotation error, median / p95</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>100%</td><td>0.31 / 2.4 cm</td><td>0.65 / 3.5&deg;</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>100%</td><td>0.29 / 1.2 cm</td><td>0.48 / 4.8&deg;</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>100%</td><td>0.27 / 1.0 cm</td><td>0.20 / 3.1&deg;</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>100%</td><td>0.24 / 0.6 cm</td><td>0.09 / 2.1&deg;</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>100%</td><td>0.25 / 0.6 cm</td><td>0.12 / 2.8&deg;</td></tr>
-<tr><td>LumenVision GPU + polish</td><td>100%</td><td>0.25 / 1.0 cm</td><td>0.11 / 2.5&deg;</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>100%</td><td>0.08 / 0.9 cm</td><td>0.16 / 3.1&deg;</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>100%</td><td>0.07 / 0.4 cm</td><td>0.08 / 2.3&deg;</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>100%</td><td>0.05 / 0.5 cm</td><td>0.10 / 2.9&deg;</td></tr>
+<tr><td>LumenVision GPU + polish</td><td>100%</td><td>0.11 / 0.9 cm</td><td>0.09 / 2.5&deg;</td></tr>
 </table>
-<p>All of these are a few millimetres at these distances. LumenVision's are somewhat smaller, mostly in rotation.</p>
+<p>All of these are within a few millimetres at these distances. LumenVision's median position error is under a millimetre, several times smaller than PhotonVision's, and its rotation error is smaller too.</p>
 <h3 id="camera-position-from-two-tags">Camera position from two tags</h3>
 <p>Nine scenes with both tags solved together, giving the camera's place on the field.</p>
 <table>
 <tr><th>System</th><th>Position error, median / p95</th><th>Rotation error, median / p95</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>0.61 / 18.0 cm</td><td>0.13 / 2.3&deg;</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>0.88 / 15.9 cm</td><td>0.14 / 2.2&deg;</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>0.34 / 6.6 cm</td><td>0.08 / 0.9&deg;</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>0.19 / 2.3 cm</td><td>0.04 / 0.3&deg;</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>0.17 / 3.2 cm</td><td>0.05 / 0.4&deg;</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>0.29 / 6.2 cm</td><td>0.08 / 0.8&deg;</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>0.13 / 2.2 cm</td><td>0.03 / 0.3&deg;</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>0.16 / 2.1 cm</td><td>0.04 / 0.3&deg;</td></tr>
 </table>
 <h3 id="far-away-one-tag-at-6-to-8-m">Far away: one tag at 6 to 8 m</h3>
 <table>
 <tr><th>System</th><th>Found</th><th>Position error, median</th><th>Rotation error, median / p95</th><th>Flipped</th></tr>
 <tr><td>PhotonVision, decimation 2</td><td>89%</td><td>2.7 cm</td><td>8.9 / 25&deg;</td><td>15%</td></tr>
 <tr><td>PhotonVision, decimation 1</td><td>100%</td><td>3.2 cm</td><td>5.4 / 60&deg;</td><td>33%</td></tr>
-<tr><td>LumenVision CPU, decimation 2</td><td>89%</td><td>2.8 cm</td><td>1.3 / 11&deg;</td><td>0%</td></tr>
-<tr><td>LumenVision GPU, decimation 2</td><td>100%</td><td>1.9 cm</td><td>2.7 / 13&deg;</td><td>0%</td></tr>
-<tr><td>LumenVision GPU, decimation 1</td><td>100%</td><td>1.8 cm</td><td>2.7 / 13&deg;</td><td>3%</td></tr>
+<tr><td>LumenVision CPU, decimation 2</td><td>90%</td><td>3.0 cm</td><td>1.5 / 11&deg;</td><td>0%</td></tr>
+<tr><td>LumenVision GPU, decimation 2</td><td>100%</td><td>1.9 cm</td><td>2.4 / 13&deg;</td><td>0%</td></tr>
+<tr><td>LumenVision GPU, decimation 1</td><td>100%</td><td>1.8 cm</td><td>2.3 / 14&deg;</td><td>3%</td></tr>
 </table>
-<p>With blur and heavier noise (2 to 4 m), every configuration found every tag, with median errors of 0.3 to 0.5 cm and 0.35 to 1.4&deg;.</p>
+<p>With blur and heavier noise (2 to 4 m), every configuration found every tag, with median errors of 0.3 to 0.5 cm and 0.26 to 1.4&deg;.</p>
 <h3 id="a-covered-corner">A covered corner</h3>
 <p>One corner of the tag covered by a light object, cutting a quarter of each of its two sides; the code inside stays visible. Four scenes.</p>
 <table>
@@ -153,9 +165,9 @@
 </table>
 
 <h2 id="mali-driver">Would a newer Mali driver help?</h2>
-<p>Barely. With the g29p1 driver in place of g24p0 the library was at most 3% faster in most cases (9% with small-tag rescue), for example 1.79 to 1.76 ms at 1280x720, and in the live service 1.91 to 1.87 ms. The newer version of the library found identical corners on both drivers. LumenVision stays on g24p0.</p>
+<p>Barely. With the g29p1 driver in place of g24p0 the library took 1.76 ms in place of 1.78 ms at 1280x720 (0.41 ms in place of 0.44 ms at decimation 2), and in the live service 1.86 ms in place of 1.91 ms, with identical corners. LumenVision stays on g24p0.</p>
 
-<p>The raw measurements and the scripts that made them are in <a href="https://github.com/yojobama/LumenVision/tree/main/docs/research/hw-accel/profiles/vkapriltag-pre3-2026-12">docs/research/hw-accel/profiles/vkapriltag-pre3-2026-12</a>.</p>
+<p>The raw measurements and the scripts that made them are in <a href="https://github.com/yojobama/LumenVision/tree/main/docs/research/hw-accel/profiles/vkapriltag-2.0-2026-12">docs/research/hw-accel/profiles/vkapriltag-2.0-2026-12</a> (PhotonVision's and object detection's in <a href="https://github.com/yojobama/LumenVision/tree/main/docs/research/hw-accel/profiles/vkapriltag-pre3-2026-12">vkapriltag-pre3-2026-12</a>).</p>
 
 <div class="pager"><a href="troubleshooting.html">&larr; Troubleshooting</a><span></span></div>
 <p class="edit"><a href="https://github.com/yojobama/LumenVision/edit/main/site/benchmarks.html">Edit this page on GitHub</a></p>
