@@ -84,11 +84,32 @@ rm -rf "$WORK_DIR" "$OUT_IMG"
 mkdir -p "$WORK_DIR" "$MOUNT_DIR"
 
 echo "==> [1/6] Downloading Armbian base image for $SLUG"
-curl -fL "https://dl.armbian.com/${SLUG}/Trixie_vendor_minimal" -o "$BASE_IMG_XZ"
-curl -fL "https://dl.armbian.com/${SLUG}/Trixie_vendor_minimal.sha" -o "$BASE_IMG_XZ.sha"
+EXPECTED_SHA=""
+case "$SLUG" in
+    orangepi5|orangepi5-plus)
+        IMAGE_NAME="Armbian_26.11.3_${SLUG^}_trixie_vendor_6.1.172_minimal.img.xz"
+        IMAGE_URL="https://dl.armbian.com/${SLUG}/archive/${IMAGE_NAME}"
+        ;;
+    orangepi5b|orangepi5pro|orangepi5-max)
+        IMAGE_NAME="Armbian_community_26.11.0-trunk.181_${SLUG^}_trixie_vendor_6.1.172_minimal.img.xz"
+        IMAGE_URL="https://github.com/armbian/community/releases/download/26.11.0-trunk.181/${IMAGE_NAME}"
+        case "$SLUG" in
+            orangepi5b) EXPECTED_SHA=34da3aaf4cc9ba0a63f67db8e8d71b9e216e8dcc029f445241dbed56ff4f6d55 ;;
+            orangepi5pro) EXPECTED_SHA=775546201bb29fff3b656da7d2eae12cc3a443225db558db3b2d210bb419fa5c ;;
+            orangepi5-max) EXPECTED_SHA=19d794c12fd1c2d9147f29ac0eb92ae5a6161323944d885cbc680eb82afabfaa ;;
+        esac
+        ;;
+    orangepi5-ultra)
+        IMAGE_URL="https://dl.armbian.com/${SLUG}/Trixie_vendor_minimal"
+        ;;
+esac
+curl -fL "$IMAGE_URL" -o "$BASE_IMG_XZ"
+if [[ -z "$EXPECTED_SHA" ]]; then
+    curl -fL "${IMAGE_URL}.sha" -o "$BASE_IMG_XZ.sha"
+    EXPECTED_SHA="$(awk '{print $1}' "$BASE_IMG_XZ.sha")"
+fi
 
 echo "==> Verifying checksum"
-EXPECTED_SHA="$(awk '{print $1}' "$BASE_IMG_XZ.sha")"
 ACTUAL_SHA="$(sha256sum "$BASE_IMG_XZ" | awk '{print $1}')"
 if [[ -z "$EXPECTED_SHA" || "$EXPECTED_SHA" != "$ACTUAL_SHA" ]]; then
     echo "checksum mismatch for $SLUG base image: expected '$EXPECTED_SHA', got '$ACTUAL_SHA'" >&2
