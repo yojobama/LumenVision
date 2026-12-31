@@ -88,8 +88,14 @@ EXPECTED_SHA=""
 case "$SLUG" in
     orangepi5|orangepi5-plus)
         case "$SLUG" in
-            orangepi5) ARMBIAN_VERSION=26.8.1 ;;
-            orangepi5-plus) ARMBIAN_VERSION=26.8.2 ;;
+            orangepi5)
+                ARMBIAN_VERSION=26.8.1
+                EXPECTED_SHA=8e2c7217a60888c0cf487a85d445b3ee8ea4f533c2293df12d36ccfc6437e040
+                ;;
+            orangepi5-plus)
+                ARMBIAN_VERSION=26.8.2
+                EXPECTED_SHA=2dc168178ade58fe1d0a08a6b61cf0fa1c6cca2b5cf88cab091805f793eb6d13
+                ;;
         esac
         IMAGE_NAME="Armbian_${ARMBIAN_VERSION}_${SLUG^}_trixie_vendor_6.1.115_minimal.img.xz"
         IMAGE_URL="https://archive.armbian.com/${SLUG}/archive/${IMAGE_NAME}"
