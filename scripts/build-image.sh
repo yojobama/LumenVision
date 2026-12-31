@@ -87,8 +87,12 @@ echo "==> [1/6] Downloading Armbian base image for $SLUG"
 EXPECTED_SHA=""
 case "$SLUG" in
     orangepi5|orangepi5-plus)
-        IMAGE_NAME="Armbian_26.11.3_${SLUG^}_trixie_vendor_6.1.172_minimal.img.xz"
-        IMAGE_URL="https://dl.armbian.com/${SLUG}/archive/${IMAGE_NAME}"
+        case "$SLUG" in
+            orangepi5) ARMBIAN_VERSION=26.8.1 ;;
+            orangepi5-plus) ARMBIAN_VERSION=26.8.2 ;;
+        esac
+        IMAGE_NAME="Armbian_${ARMBIAN_VERSION}_${SLUG^}_trixie_vendor_6.1.115_minimal.img.xz"
+        IMAGE_URL="https://archive.armbian.com/${SLUG}/archive/${IMAGE_NAME}"
         ;;
     orangepi5b|orangepi5pro|orangepi5-max)
         IMAGE_NAME="Armbian_community_26.11.0-trunk.181_${SLUG^}_trixie_vendor_6.1.172_minimal.img.xz"
